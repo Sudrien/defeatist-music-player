@@ -1745,3 +1745,27 @@ stall, a pause, a slow start, pages and playlists that are not stations.
 Under ASan, UBSan and ThreadSanitizer, and as arm64 under qemu with the
 board image's libcurl and libavcodec. *Not checked:* a real station, HTTPS,
 or a board -- this was written where neither could be reached.
+
+### 9019 -- cardputerzero/: the Radio tab
+
+The stations kept, a search by name, the two charts and the Tab5's twelve
+kinds, from radio-browser.info by `radiobrowser.h`'s URLs and its rules for
+the service: 400 ms between requests, an answer kept five minutes, and a
+play reported when it is heard, not when it is chosen.
+
+- **A search is typed**, which the Tab5 needs a phone for. Every letter and
+  digit is a letter then; Esc goes back. ASCII only.
+- **K keeps a station**, in `~/Music/stations.m3u`: the Tab5's file, its
+  order and other lines left alone. One dropped from the kept list stays
+  on the page, crossed, until the page is left, so that K again undoes it.
+- **P and N** are the stations either side of it in the list it was chosen
+  from; after a restart, in the kept ones.
+- The last station is remembered as the last track is, and Q starts it.
+- The package asks for `libcurl4t64` and `ca-certificates`.
+
+*Checked:* each page by its picture, from a made-up directory
+(`tools/radio_server.py`): the lists, a search, nothing found, no answer,
+keeping and dropping, the count sent; the app driven by keys under ASan and
+UBSan, and ThreadSanitizer, which reports LVGL's draw threads as before.
+*Not checked:* radio-browser.info itself; a board; the translations, by a
+reader.

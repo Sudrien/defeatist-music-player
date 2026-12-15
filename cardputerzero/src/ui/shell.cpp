@@ -92,7 +92,8 @@ std::string sleep_name(int step) {
 } // namespace
 
 Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Settings& settings)
-    : engine_(engine), output_(output), last_track_(settings.track), volume_(settings.volume) {
+    : engine_(engine), output_(output), last_track_(settings.track), last_station_(settings.station),
+      last_station_name_(settings.station_name), volume_(settings.volume) {
     apply_volume();
     engine_.set_order(static_cast<play_order_t>(settings.order));
 
@@ -163,13 +164,13 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
     visible(toast_, false);
 
     help_ = box(lv_layer_top(), 0, kTitleHeight, kWidth, kHeight - kTitleHeight, kBlack);
-    const std::array<const char*, 7> keys = {"F X Z C", "Enter", "Q", "W  E", "A  S  D", "P  N", "Esc"};
+    const std::array<const char*, 8> keys = {"F X Z C", "Enter", "Q", "W  E", "A  S  D", "P  N", "K", "Esc"};
     for (size_t i = 0; i < keys.size(); i++) {
         lv_obj_t* k = label(help_, 14, kLit);
         lv_label_set_text(k, keys[i]);
-        lv_obj_set_pos(k, 12, 4 + static_cast<int>(i) * 20);
+        lv_obj_set_pos(k, 12, static_cast<int>(i) * 18);
         help_words_[i] = label(help_, 14, kText);
-        lv_obj_set_pos(help_words_[i], 92, 4 + static_cast<int>(i) * 20);
+        lv_obj_set_pos(help_words_[i], 92, static_cast<int>(i) * 18);
     }
     visible(help_, false);
     set_language(language_of(settings.language));
@@ -200,9 +201,10 @@ void Shell::set_language(int language) {
         lv_label_set_text(words_[i], names[i]);
         lv_obj_align(words_[i], LV_ALIGN_CENTER, kKeyX[i] - kWidth / 2, 0);
     }
-    const std::array<const char*, 7> help = {
+    const std::array<const char*, 8> help = {
         _("up, down, left, right"), _("play, open, change"), _("play, pause"),
-        _("10 s back, 10 s on"), _("mute, quieter, louder"), _("previous, next"), _("out of a folder; held, exit"),
+        _("10 s back, 10 s on"), _("mute, quieter, louder"), _("previous, next"),
+        _("keep a station, or not"), _("out of a folder; held, exit"),
     };
     for (size_t i = 0; i < help.size(); i++) lv_label_set_text(help_words_[i], help[i]);
 }
@@ -213,6 +215,8 @@ void Shell::collect(app::Settings& s) const {
     s.language = language_ < 0 ? "" : i18n_lang_code(static_cast<i18n_lang_t>(language_));
     s.folder = folder_;
     s.track = last_track_;
+    s.station = last_station_;
+    s.station_name = last_station_name_;
 }
 
 /* ------------------------------------------------------------------ */
@@ -229,7 +233,6 @@ void Shell::show(Tab t) {
         list_->set_empty(!unreadable_.empty() ? _("This folder cannot be read.") : _("Nothing here to play."));
         break;
     case Podcast: list_->set_empty(_("Podcasts are not in this version yet.")); break;
-    case Radio:   list_->set_empty(_("Radio is not in this version yet.")); break;
     default:      break;
     }
     const auto s = engine_.status();
@@ -238,7 +241,7 @@ void Shell::show(Tab t) {
     refresh_page(s);
 }
 
-std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) const {
+std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
     std::vector<Row> v;
     switch (t) {
     case Files:
@@ -247,6 +250,10 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) const {
                                      : s.state != engine::PlayState::Stopped && s.path == e.path;
             v.push_back({e.name, e.folder ? LV_SYMBOL_RIGHT : on ? LV_SYMBOL_VOLUME_MAX : "", on});
         }
+        break;
+    case Radio:
+        v = radio_.rows(s);
+        list_->set_empty(radio_.empty());
         break;
     case Sleep:
         for (int i = 0; i <= SLEEPTIMER_STEPS; i++) {
@@ -287,10 +294,11 @@ void Shell::refresh_page(const engine::PlayerStatus& s) {
 void Shell::refresh_title() {
     std::string t = "Defeatist", a;
     if (tab_ == Files && !folder_.empty()) t = base(folder_).empty() ? folder_ : base(folder_);
+    if (tab_ == Radio && !radio_.title().empty()) t = radio_.title();
     if (list_->rows().size() > 1) a = LV_SYMBOL_UP " " LV_SYMBOL_DOWN;
     const size_t i = static_cast<size_t>(list_->selected());
-    if (tab_ == SettingsTab || (tab_ == Files && !folder_.empty())) a += " " LV_SYMBOL_LEFT;
-    if (tab_ == SettingsTab || (tab_ == Files && i < entries_.size() && entries_[i].folder)) a += " " LV_SYMBOL_RIGHT;
+    if (tab_ == SettingsTab || (tab_ == Files && !folder_.empty()) || (tab_ == Radio && radio_.inside() && !radio_.typing())) a += " " LV_SYMBOL_LEFT;
+    if (tab_ == SettingsTab || (tab_ == Files && i < entries_.size() && entries_[i].folder) || (tab_ == Radio && !radio_.inside())) a += " " LV_SYMBOL_RIGHT;
     if (!lv_obj_has_flag(help_, LV_OBJ_FLAG_HIDDEN)) a.clear();
     set_text(arrows_, a);
     lv_point_t size;
@@ -305,8 +313,18 @@ void Shell::refresh_title() {
 void Shell::refresh_now(const engine::PlayerStatus& s) {
     const bool on = s.state != engine::PlayState::Stopped;
     set_text(now_mark_, !on ? "" : s.state == engine::PlayState::Paused ? LV_SYMBOL_PAUSE : LV_SYMBOL_PLAY);
-    if (!on && !s.error.empty()) set_text(now_text_, std::string(_("Would not play: ")) + base(s.error));
+    if (s.live) {
+        const std::string name = s.station.empty() ? s.path : s.station;
+        const char* state = !on                                              ? _("No signal")
+                          : s.state == engine::PlayState::Paused             ? nullptr
+                          : s.live_state == engine::LiveState::Connecting   ? _("Connecting")
+                          : s.live_state == engine::LiveState::Buffering    ? _("Buffering")
+                          : s.live_state == engine::LiveState::Reconnecting ? _("Reconnecting")
+                                                                            : nullptr;
+        set_text(now_text_, state ? std::string(state) + ": " + name : s.title.empty() ? name : s.title + "  -  " + name);
+    } else if (!on && !s.error.empty()) set_text(now_text_, std::string(_("Would not play: ")) + base(s.error));
     else if (on) set_text(now_text_, base(s.path));
+    else if (!last_station_.empty()) set_text(now_text_, last_station_name_);
     else set_text(now_text_, last_track_.empty() ? _("Nothing playing") : base(last_track_));
     std::string t = on ? clock_text(s.pos_ms / 1000) : "";
     if (on && s.len_sec) t += " / " + clock_text(s.len_sec);
@@ -342,7 +360,16 @@ void Shell::refresh_status() {
 void Shell::tick() {
     run_sleep();
     const auto s = engine_.status();
-    if (s.state != engine::PlayState::Stopped && !s.path.empty()) last_track_ = s.path;
+    if (s.state != engine::PlayState::Stopped && !s.path.empty()) {
+        if (s.live) {
+            last_station_ = s.path;
+            last_station_name_ = s.station.empty() ? s.path : s.station;
+            if (s.live_state == engine::LiveState::Heard) radio_.heard(s.path);
+        } else {
+            last_track_ = s.path;
+            last_station_.clear();
+        }
+    }
     refresh_now(s);
     refresh_page(s);
     if (++ticks_ % 20 == 0) refresh_status();
@@ -407,8 +434,28 @@ void Shell::up() {
     }
 }
 
+void Shell::play_station(const station_t* s) {
+    if (s) engine_.open_station(s->url, s->name);
+}
+
+void Shell::radio_up() {
+    const int row = radio_.up();
+    refresh_page(engine_.status());
+    list_->select(row);
+    refresh_title();
+}
+
 void Shell::activate() {
     const int i = list_->selected();
+    if (tab_ == Radio) {
+        const bool was_inside = radio_.inside();
+        play_station(radio_.activate(i));
+        if (!was_inside) {
+            list_->select(0);
+            refresh_page(engine_.status());
+        }
+        return;
+    }
     if (tab_ == Files && i < static_cast<int>(entries_.size())) {
         const app::Entry e = entries_[static_cast<size_t>(i)];
         if (e.folder) enter_folder(e.path, "");
@@ -444,6 +491,7 @@ void Shell::change(int by) {
 void Shell::play_pause() {
     const auto s = engine_.status();
     if (s.state != engine::PlayState::Stopped) engine_.set_paused(!engine_.paused());
+    else if (!last_station_.empty()) engine_.open_station(last_station_, last_station_name_);
     else if (!last_track_.empty()) engine_.open(last_track_);
 }
 
@@ -466,7 +514,13 @@ void Shell::key(uint32_t k, bool held) {
         help(false);
         return;
     }
-    const uint32_t sec = static_cast<uint32_t>(engine_.status().pos_ms / 1000);
+    if (tab_ == Radio && radio_.typing() && k != LV_KEY_ESC && (k < 0x80 || k == LV_KEY_BACKSPACE || k == LV_KEY_ENTER)) {
+        radio_.type(k);
+        refresh_page(engine_.status());
+        return;
+    }
+    const auto status = engine_.status();
+    const uint32_t sec = static_cast<uint32_t>(status.pos_ms / 1000);
     switch (k) {
     case '4': case '5': case '6': case '7': case '8':
         show(static_cast<Tab>(k - '4'));
@@ -475,29 +529,48 @@ void Shell::key(uint32_t k, bool held) {
     case 'x': case LV_KEY_DOWN:  list_->move(1); refresh_title(); break;
     case 'z': case LV_KEY_LEFT:
         if (tab_ == Files) up();
+        else if (tab_ == Radio && radio_.inside()) radio_up();
         else if (tab_ == SettingsTab) change(-1);
         break;
     case 'c': case LV_KEY_RIGHT: {
         const size_t i = static_cast<size_t>(list_->selected());
         if (tab_ == SettingsTab) change(1);
         else if (tab_ == Files && i < entries_.size() && entries_[i].folder) activate();
+        else if (tab_ == Radio && !radio_.inside()) activate();
         break;
     }
     case LV_KEY_ENTER:     activate(); break;
-    case LV_KEY_BACKSPACE: if (tab_ == Files) up(); break;
+    case LV_KEY_BACKSPACE:
+        if (tab_ == Files) up();
+        else if (tab_ == Radio && radio_.inside()) radio_up();
+        break;
     case LV_KEY_ESC:
         /* Held, it exits from anywhere; it says so where there is nothing
          * to go back to. */
         held_ = k;
-        if (tab_ != Files) show(Files);
+        if (tab_ == Radio && radio_.inside()) radio_up();
+        else if (tab_ != Files) show(Files);
         else if (!folder_.empty()) up();
         else toast(_("Hold Esc to exit"), 4000);
         break;
     case 'l': list_->move(-kPage); refresh_title(); break;
     case 'm': list_->move(kPage); refresh_title(); break;
     case 'q': case ' ': play_pause(); break;
-    case 'n': engine_.next(); break;
-    case 'p': engine_.prev(); break;
+    case 'n': case 'p':
+        if (status.live) play_station(radio_.step(last_station_, k == 'n' ? 1 : -1));
+        else if (k == 'n') engine_.next();
+        else engine_.prev();
+        break;
+    case 'k':
+        if (tab_ != Radio) break;
+        switch (radio_.toggle_keep(list_->selected())) {
+        case RadioPage::Keep::Kept:    toast(_("Kept"), 1000); break;
+        case RadioPage::Keep::Dropped: toast(_("No longer kept"), 1000); break;
+        case RadioPage::Keep::Failed:  toast(_("It could not be kept"), 1800); break;
+        default: break;
+        }
+        refresh_page(status);
+        break;
     case 'w': engine_.seek(sec > 10 ? sec - 10 : 0); break;
     case 'e': engine_.seek(sec + 10); break;
     case 'a':

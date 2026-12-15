@@ -31,6 +31,8 @@ void Settings::load() {
         else if (k == "language") language = v;
         else if (k == "folder") folder = v;
         else if (k == "track") track = v;
+        else if (k == "station") station = v;
+        else if (k == "station_name") station_name = v;
     }
 }
 
@@ -44,7 +46,8 @@ bool Settings::save() const {
         std::ifstream f(at);
         for (std::string line; std::getline(f, line);) {
             const std::string k = line.substr(0, line.find('='));
-            if (k != "volume" && k != "order" && k != "language" && k != "folder" && k != "track") kept.push_back(line);
+            if (k != "volume" && k != "order" && k != "language" && k != "folder" && k != "track" &&
+                k != "station" && k != "station_name") kept.push_back(line);
         }
     }
     FILE* f = std::fopen(tmp.c_str(), "w");
@@ -55,6 +58,9 @@ bool Settings::save() const {
     /* A name with a line break in it cannot be a line. */
     if (folder.find('\n') == std::string::npos) std::fprintf(f, "folder=%s\n", folder.c_str());
     if (track.find('\n') == std::string::npos) std::fprintf(f, "track=%s\n", track.c_str());
+    if (!station.empty() && (station + station_name).find('\n') == std::string::npos) {
+        std::fprintf(f, "station=%s\nstation_name=%s\n", station.c_str(), station_name.c_str());
+    }
     const bool ok = std::fflush(f) == 0 && fsync(fileno(f)) == 0;
     if (std::fclose(f) != 0 || !ok) return false;
     return std::rename(tmp.c_str(), at.c_str()) == 0;

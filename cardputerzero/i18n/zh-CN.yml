@@ -12,12 +12,32 @@ zh-CN:
     "%d min": "%d 分钟"
     # ui/shell.cpp
     "10 s back, 10 s on": "后退、前进 10 秒"
+    # ui/radio_page.cpp
+    "A station's name, then Enter:": "电台名称，然后按 Enter："
+    # ui/radio_page.cpp
+    "Asking radio-browser.info": "正在询问 radio-browser.info"
     # ui/shell.cpp
     "Bluetooth": "蓝牙"
     # ui/shell.cpp
+    "Buffering": "缓冲中"
+    # ui/shell.cpp
+    "Connecting": "连接中"
+    # ui/shell.cpp
     "Hold Esc to exit": "按住 Esc 退出"
     # ui/shell.cpp
+    "It could not be kept": "无法保存"
+    # ui/radio_page.cpp
+    "It knows no such station.": "没有找到这样的电台。"
+    # ui/shell.cpp
+    "Kept": "已保存"
+    # ui/shell.cpp
     "Language": "语言"
+    # ui/shell.cpp
+    "No longer kept": "已取消保存"
+    # ui/shell.cpp
+    "No signal": "无信号"
+    # ui/radio_page.cpp
+    "None yet. K keeps a station from the lists.": "还没有。在列表中按 K 保存电台。"
     # ui/shell.cpp
     "Nothing here to play.": "这里没有可播放的内容。"
     # ui/shell.cpp
@@ -29,7 +49,7 @@ zh-CN:
     # ui/shell.cpp
     "Podcasts are not in this version yet.": "此版本尚无播客功能。"
     # ui/shell.cpp
-    "Radio is not in this version yet.": "此版本尚无电台功能。"
+    "Reconnecting": "重新连接中"
     # ui/shell.cpp
     "Screenshot saved": "截图已保存"
     # ui/shell.cpp
@@ -46,20 +66,46 @@ zh-CN:
     "Volume": "音量"
     # ui/shell.cpp
     "Would not play: ": "无法播放："
+    # ui/radio_page.cpp
+    "ambient": "氛围"
     # ui/shell.cpp
     "as the system": "跟随系统"
     # ui/shell.cpp
     "built in": "内置"
     # ui/shell.cpp
     "cannot be opened": "无法打开"
+    # ui/radio_page.cpp
+    "classical": "古典"
+    # ui/radio_page.cpp
+    "country": "乡村"
+    # ui/radio_page.cpp
+    "dance": "舞曲"
+    # ui/radio_page.cpp
+    "electronic": "电子"
     # ui/shell.cpp
     "files": "文件"
+    # ui/radio_page.cpp
+    "jazz": "爵士"
+    # ui/shell.cpp
+    "keep a station, or not": "保存电台或取消"
+    # ui/radio_page.cpp
+    "kept stations": "已保存的电台"
+    # ui/radio_page.cpp
+    "metal": "金属"
+    # ui/radio_page.cpp
+    "most listened": "收听最多"
+    # ui/radio_page.cpp
+    "most voted": "得票最多"
     # ui/shell.cpp
     "mute, quieter, louder": "静音、减小、增大音量"
+    # ui/radio_page.cpp
+    "news": "新闻"
     # ui/shell.cpp
     "none found": "未找到"
     # ui/shell.cpp
     "off": "关"
+    # ui/radio_page.cpp
+    "oldies": "老歌"
     # ui/shell.cpp
     "one track": "单曲"
     # ui/shell.cpp
@@ -70,14 +116,22 @@ zh-CN:
     "play, pause": "播放、暂停"
     # ui/shell.cpp
     "podcast": "播客"
+    # ui/radio_page.cpp
+    "pop": "流行"
     # ui/shell.cpp
     "previous, next": "上一首、下一首"
     # ui/shell.cpp
     "radio": "电台"
+    # ui/radio_page.cpp
+    "radio-browser.info does not answer. Is there a network?": "radio-browser.info 没有响应。网络连接了吗？"
     # ui/shell.cpp
     "repeat the folder": "循环文件夹"
     # ui/shell.cpp
     "repeat the track": "单曲循环"
+    # ui/radio_page.cpp
+    "rock": "摇滚"
+    # ui/radio_page.cpp
+    "search by name": "按名称搜索"
     # ui/shell.cpp
     "settings": "设置"
     # ui/shell.cpp
@@ -86,6 +140,8 @@ zh-CN:
     "sleep": "睡眠"
     # ui/shell.cpp
     "system default": "系统默认"
+    # ui/radio_page.cpp
+    "talk": "谈话"
     # ui/shell.cpp
     "the folder once": "文件夹一遍"
     # ui/shell.cpp

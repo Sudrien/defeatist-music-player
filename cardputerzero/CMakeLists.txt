@@ -174,10 +174,13 @@ if(DEFEATIST_APP)
         src/app/main.cpp
         src/app/folder.cpp
         src/app/settings.cpp
+        src/app/stations.cpp
+        src/net/directory.cpp
         "${TAB5}/main/i18n.c"
         src/i18n/i18n_tab.c
         src/ui/fonts.cpp
         src/ui/list_view.cpp
+        src/ui/radio_page.cpp
         src/ui/shell.cpp
         src/ui/store_assets/store_status_assets.c
         src/ui/store_assets/cp0_status_ethernet.c

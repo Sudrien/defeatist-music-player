@@ -12,12 +12,32 @@ ja:
     "%d min": "%d 分"
     # ui/shell.cpp
     "10 s back, 10 s on": "10 秒戻る、進む"
+    # ui/radio_page.cpp
+    "A station's name, then Enter:": "局の名前を入力して Enter："
+    # ui/radio_page.cpp
+    "Asking radio-browser.info": "radio-browser.info に問い合わせ中"
     # ui/shell.cpp
     "Bluetooth": "Bluetooth"
     # ui/shell.cpp
+    "Buffering": "バッファ中"
+    # ui/shell.cpp
+    "Connecting": "接続中"
+    # ui/shell.cpp
     "Hold Esc to exit": "Esc 長押しで終了"
     # ui/shell.cpp
+    "It could not be kept": "保存できませんでした"
+    # ui/radio_page.cpp
+    "It knows no such station.": "そのような局は見つかりません。"
+    # ui/shell.cpp
+    "Kept": "保存しました"
+    # ui/shell.cpp
     "Language": "言語"
+    # ui/shell.cpp
+    "No longer kept": "保存をやめました"
+    # ui/shell.cpp
+    "No signal": "信号なし"
+    # ui/radio_page.cpp
+    "None yet. K keeps a station from the lists.": "まだありません。一覧で K を押すと保存します。"
     # ui/shell.cpp
     "Nothing here to play.": "ここには再生できるものがありません。"
     # ui/shell.cpp
@@ -29,7 +49,7 @@ ja:
     # ui/shell.cpp
     "Podcasts are not in this version yet.": "ポッドキャストはまだ使えません。"
     # ui/shell.cpp
-    "Radio is not in this version yet.": "ラジオはまだ使えません。"
+    "Reconnecting": "再接続中"
     # ui/shell.cpp
     "Screenshot saved": "画面を保存しました"
     # ui/shell.cpp
@@ -46,20 +66,46 @@ ja:
     "Volume": "音量"
     # ui/shell.cpp
     "Would not play: ": "再生できません："
+    # ui/radio_page.cpp
+    "ambient": "アンビエント"
     # ui/shell.cpp
     "as the system": "システムと同じ"
     # ui/shell.cpp
     "built in": "内蔵"
     # ui/shell.cpp
     "cannot be opened": "開けません"
+    # ui/radio_page.cpp
+    "classical": "クラシック"
+    # ui/radio_page.cpp
+    "country": "カントリー"
+    # ui/radio_page.cpp
+    "dance": "ダンス"
+    # ui/radio_page.cpp
+    "electronic": "エレクトロニック"
     # ui/shell.cpp
     "files": "ファイル"
+    # ui/radio_page.cpp
+    "jazz": "ジャズ"
+    # ui/shell.cpp
+    "keep a station, or not": "局を保存、やめる"
+    # ui/radio_page.cpp
+    "kept stations": "保存した局"
+    # ui/radio_page.cpp
+    "metal": "メタル"
+    # ui/radio_page.cpp
+    "most listened": "よく聴かれる局"
+    # ui/radio_page.cpp
+    "most voted": "投票の多い局"
     # ui/shell.cpp
     "mute, quieter, louder": "消音、音量を下げる、上げる"
+    # ui/radio_page.cpp
+    "news": "ニュース"
     # ui/shell.cpp
     "none found": "見つかりません"
     # ui/shell.cpp
     "off": "オフ"
+    # ui/radio_page.cpp
+    "oldies": "オールディーズ"
     # ui/shell.cpp
     "one track": "1 曲だけ"
     # ui/shell.cpp
@@ -70,14 +116,22 @@ ja:
     "play, pause": "再生、一時停止"
     # ui/shell.cpp
     "podcast": "番組"
+    # ui/radio_page.cpp
+    "pop": "ポップ"
     # ui/shell.cpp
     "previous, next": "前へ、次へ"
     # ui/shell.cpp
     "radio": "ラジオ"
+    # ui/radio_page.cpp
+    "radio-browser.info does not answer. Is there a network?": "radio-browser.info が応答しません。ネットワークにつながっていますか？"
     # ui/shell.cpp
     "repeat the folder": "フォルダを繰り返す"
     # ui/shell.cpp
     "repeat the track": "1 曲を繰り返す"
+    # ui/radio_page.cpp
+    "rock": "ロック"
+    # ui/radio_page.cpp
+    "search by name": "名前で検索"
     # ui/shell.cpp
     "settings": "設定"
     # ui/shell.cpp
@@ -86,6 +140,8 @@ ja:
     "sleep": "スリープ"
     # ui/shell.cpp
     "system default": "システムの既定"
+    # ui/radio_page.cpp
+    "talk": "トーク"
     # ui/shell.cpp
     "the folder once": "フォルダを 1 回"
     # ui/shell.cpp

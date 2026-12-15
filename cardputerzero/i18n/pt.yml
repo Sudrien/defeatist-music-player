@@ -12,12 +12,32 @@ pt:
     "%d min": "%d min"
     # ui/shell.cpp
     "10 s back, 10 s on": "10 s para trás, à frente"
+    # ui/radio_page.cpp
+    "A station's name, then Enter:": "Nome da rádio, depois Enter:"
+    # ui/radio_page.cpp
+    "Asking radio-browser.info": "Consultando radio-browser.info"
     # ui/shell.cpp
     "Bluetooth": "Bluetooth"
     # ui/shell.cpp
+    "Buffering": "Carregando"
+    # ui/shell.cpp
+    "Connecting": "Conectando"
+    # ui/shell.cpp
     "Hold Esc to exit": "Segure Esc para sair"
     # ui/shell.cpp
+    "It could not be kept": "Não foi possível guardar"
+    # ui/radio_page.cpp
+    "It knows no such station.": "Não conhece nenhuma rádio assim."
+    # ui/shell.cpp
+    "Kept": "Guardada"
+    # ui/shell.cpp
     "Language": "Idioma"
+    # ui/shell.cpp
+    "No longer kept": "Não está mais guardada"
+    # ui/shell.cpp
+    "No signal": "Sem sinal"
+    # ui/radio_page.cpp
+    "None yet. K keeps a station from the lists.": "Nenhuma ainda. K guarda uma rádio das listas."
     # ui/shell.cpp
     "Nothing here to play.": "Nada para tocar aqui."
     # ui/shell.cpp
@@ -29,7 +49,7 @@ pt:
     # ui/shell.cpp
     "Podcasts are not in this version yet.": "Esta versão ainda não tem podcasts."
     # ui/shell.cpp
-    "Radio is not in this version yet.": "Esta versão ainda não tem rádio."
+    "Reconnecting": "Reconectando"
     # ui/shell.cpp
     "Screenshot saved": "Captura salva"
     # ui/shell.cpp
@@ -46,20 +66,46 @@ pt:
     "Volume": "Volume"
     # ui/shell.cpp
     "Would not play: ": "Não foi possível tocar: "
+    # ui/radio_page.cpp
+    "ambient": "ambiente"
     # ui/shell.cpp
     "as the system": "o do sistema"
     # ui/shell.cpp
     "built in": "integrada"
     # ui/shell.cpp
     "cannot be opened": "não abre"
+    # ui/radio_page.cpp
+    "classical": "clássica"
+    # ui/radio_page.cpp
+    "country": "country"
+    # ui/radio_page.cpp
+    "dance": "dance"
+    # ui/radio_page.cpp
+    "electronic": "eletrônica"
     # ui/shell.cpp
     "files": "arquivos"
+    # ui/radio_page.cpp
+    "jazz": "jazz"
+    # ui/shell.cpp
+    "keep a station, or not": "guardar rádio, ou não"
+    # ui/radio_page.cpp
+    "kept stations": "rádios guardadas"
+    # ui/radio_page.cpp
+    "metal": "metal"
+    # ui/radio_page.cpp
+    "most listened": "mais ouvidas"
+    # ui/radio_page.cpp
+    "most voted": "mais votadas"
     # ui/shell.cpp
     "mute, quieter, louder": "mudo, mais baixo, mais alto"
+    # ui/radio_page.cpp
+    "news": "notícias"
     # ui/shell.cpp
     "none found": "nenhuma"
     # ui/shell.cpp
     "off": "não"
+    # ui/radio_page.cpp
+    "oldies": "das antigas"
     # ui/shell.cpp
     "one track": "uma faixa"
     # ui/shell.cpp
@@ -70,14 +116,22 @@ pt:
     "play, pause": "tocar, pausar"
     # ui/shell.cpp
     "podcast": "podcast"
+    # ui/radio_page.cpp
+    "pop": "pop"
     # ui/shell.cpp
     "previous, next": "anterior, próxima"
     # ui/shell.cpp
     "radio": "rádio"
+    # ui/radio_page.cpp
+    "radio-browser.info does not answer. Is there a network?": "radio-browser.info não responde. Há rede?"
     # ui/shell.cpp
     "repeat the folder": "repetir a pasta"
     # ui/shell.cpp
     "repeat the track": "repetir a faixa"
+    # ui/radio_page.cpp
+    "rock": "rock"
+    # ui/radio_page.cpp
+    "search by name": "buscar por nome"
     # ui/shell.cpp
     "settings": "ajustes"
     # ui/shell.cpp
@@ -86,6 +140,8 @@ pt:
     "sleep": "repouso"
     # ui/shell.cpp
     "system default": "a do sistema"
+    # ui/radio_page.cpp
+    "talk": "conversa"
     # ui/shell.cpp
     "the folder once": "a pasta uma vez"
     # ui/shell.cpp

@@ -15,9 +15,12 @@
  *     L  M                           a page of rows up, down
  *     P  N                           the start of the track, and again
  *                                    soon, the one before; next
+ *     K                              on a station: keep it, or no longer
  *     Esc, Backspace                 out of a folder; held 3 s, Esc exits
  *     Fn and U, Fn and I             the screen dimmer, brighter
  *     H, Help                        these
+ *
+ * While a station's name is typed, every letter and digit is one.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -34,6 +37,7 @@
 #include "list_view.h"
 #include "lvgl.h"
 #include "player_engine.h"
+#include "radio_page.h"
 #include "settings.h"
 
 namespace ui {
@@ -66,11 +70,13 @@ private:
 
     void enter_folder(const std::string& dir, const std::string& select);
     void up();
+    void radio_up();
+    void play_station(const station_t* s);
     void activate();
     void change(int by);
     void play_pause();
     void run_sleep();
-    std::vector<Row> rows_for(Tab t, const engine::PlayerStatus& s) const;
+    std::vector<Row> rows_for(Tab t, const engine::PlayerStatus& s);
 
     engine::PlayerEngine& engine_;
     platform::AudioPlay& output_;
@@ -84,7 +90,7 @@ private:
     lv_obj_t *now_text_, *now_mark_, *now_time_, *now_line_;
     std::array<lv_obj_t*, TabCount> words_{}, marks_{};
     lv_obj_t *toast_, *help_;
-    std::array<lv_obj_t*, 7> help_words_{};
+    std::array<lv_obj_t*, 8> help_words_{};
     int language_ = -1;         /* i18n_lang_t; -1: as the system */
     uint32_t toast_until_ = 0;
     uint32_t ticks_ = 0;
@@ -93,6 +99,8 @@ private:
     std::vector<app::Entry> entries_;
     std::string unreadable_;
     std::string last_track_;
+    RadioPage radio_;
+    std::string last_station_, last_station_name_;  /* played after last_track_, or "" */
 
     int64_t sleep_at_us_ = 0;               /* 0: off */
     int sleep_step_ = 0;

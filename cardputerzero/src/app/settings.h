@@ -17,6 +17,8 @@ struct Settings {
     std::string language;   /* "ja"; empty: as the system */
     std::string folder;     /* where the Files page was */
     std::string track;      /* what was playing */
+    std::string station;    /* or the station's URL, and its name */
+    std::string station_name;
 
     void load();
     /* Written beside and moved over, so that a battery giving out leaves

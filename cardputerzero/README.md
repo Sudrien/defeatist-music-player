@@ -2,9 +2,9 @@
 
 The player for M5Stack's CardputerZero: the Tab5's decoder and playlist,
 unchanged, with an engine, an output and a screen of its own. It plays
-folders; podcasts and radio are to come. Not yet tried on a board.
+folders and internet radio; podcasts are to come. Not yet tried on a board.
 
-![Files](screenshot/files.png) ![Sleep](screenshot/sleep.png) ![Settings](screenshot/settings.png) ![In Japanese](screenshot/japanese.png)
+![Files](screenshot/files.png) ![Sleep](screenshot/sleep.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![In Japanese](screenshot/japanese.png)
 
 *Pictures from the PC build, whose battery and network are made up.*
 
@@ -18,6 +18,7 @@ folders; podcasts and radio are to come. Not yet tried on a board.
 | A, S, D | mute, quieter, louder |
 | P, N | the track's start, and again soon, the one before; next |
 | L, M | five rows up, down |
+| K | on a station: keep it, or no longer |
 | Esc | out of a folder; held 3 s, exit |
 | Fn and U, Fn and I | the screen dimmer, brighter |
 | H, Help | the keys |
@@ -32,6 +33,16 @@ has the next one. Unplugging USB pauses.
 In English, 简体中文, 日本語, Español, Português, Français and Italiano: the
 system's, or Settings' choice. The words are in `i18n`; `src/ui/tr.h` says
 how to change them.
+
+## Radio
+
+Stations come from [radio-browser.info](https://www.radio-browser.info): by
+name, by kind, the most voted, the most listened. MP3, AAC, Ogg (Vorbis,
+Opus, FLAC) and HLS of the first two play. Pausing lets go of the station;
+going on is what is on then. P and N are the stations beside it in its list.
+
+The ones kept with K are in `~/Music/stations.m3u`, the Tab5's file, which
+may be edited or copied between the two.
 
 ## Build and check on a PC
 
@@ -76,7 +87,7 @@ board, then:
 
 - `../m5tab5/main`: the decoder and its seeking, shared with the Tab5.
 - `src/codec`: `esp_audio_codec`'s calls, on libavcodec.
-- `src/engine`: playback. `src/platform`: the sound card, keys, status.
+- `src/engine`: playback. `src/net`: stations and their directory, on libcurl. `src/platform`: the sound card, keys, status.
 - `src/app`, `src/ui`: the screen.
 - `src/idf`: what the Tab5's files use of ESP-IDF, on Linux.
 - M5Stack's, MIT (`LICENSE.template`): `cmake/toolchains`, with one addition
@@ -85,5 +96,5 @@ board, then:
   `screenshot_service` in `src/platform`.
 - errant-moving-map's: `backlight` in `src/platform`.
 
-libavcodec is the system's, linked and not included: Debian's build is
+libcurl is the system's. So is libavcodec, linked and not included: Debian's build is
 GPL, so it is never part of our package.
