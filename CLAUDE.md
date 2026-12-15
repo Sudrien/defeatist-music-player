@@ -21,6 +21,12 @@ stations.m3u.example stay at the top. ARCHITECTURE.md's history keeps
 the paths as they were when it was written.
 
 
+**The CardputerZero port is in `cardputerzero/`** (9012), and builds the
+Tab5's files from `m5tab5/main` where they are: a change there can break
+it, and `cardputerzero/README.md` has the check to run. A library that is
+GPL, or may be, is linked from the system and named in the package's
+Depends; it is never in our `.deb`, nor built into what is.
+
 Claude should create `git am`-able patches authored as
 `Claude <noreply@anthropic.com>`.
 

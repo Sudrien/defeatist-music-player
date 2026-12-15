@@ -1549,3 +1549,38 @@ the pitch after a seek with the second the seek says it reached.
 
 *Checked:* `oggseektest` has the case, five files; all five fail it
 without the change. *Not checked:* an ESP-IDF build, the board.
+
+### 9012 -- cardputerzero/: the decoder, on Linux
+
+The start of a port to M5Stack's CardputerZero (a Raspberry Pi CM0, Debian
+13): `decoder.c` and the eight files it needs, built from `m5tab5/main`
+with nothing in them changed. No sound output and no screen yet.
+
+- **`esp_audio_codec` is libavcodec there.** It is licensed for
+  Espressif's chips alone, and decoder.c calls six functions of it, so
+  `src/codec/simple_dec_av.c` answers those six. Framing (ADTS, FLAC, WAV,
+  Ogg, and TS through `tsdemux.h`) is in that file and not libavformat's,
+  which pulls from a file, where this interface is pushed, and after a
+  seek is pushed a header decoder.c wrote followed by bytes from the
+  middle. Every seek mechanism is therefore the Tab5's own.
+- **libavcodec is never in the package.** Debian's build is GPL; the
+  owner's rule is that such a library is an external dependency. It is
+  linked as the system's shared library, and the .deb, when there is one,
+  names it in Depends. The board's image has the library and no headers,
+  so the cross build fetches FFmpeg 7.1.1's, the same major versions.
+- **`src/idf/`** is what those files use of IDF and FreeRTOS, with real
+  mutexes. `storage_linux.c` is the storage arbiter's calls over stdio.
+- **`decode_check`** plays 34 of `test_audio_files` and seeks in them. The
+  left channel's pitch says which second it is (`gen.py`), so each second
+  is checked against the formula, and so is where each seek says it
+  landed. It found 9011.
+
+Differences from the board: a fragmented MP4 (16) is refused, because
+there is no M4A parser behind `mp4seek.c`; and the 64-bit build has none
+of the Tab5's 2 GB `long` limit.
+
+*Checked:* `decode_check` passes on x86-64 (libavcodec 60), under ASan and
+UBSan too, and as an arm64 build under qemu against the board image's own
+libavcodec 61; 154 cut or corrupted files under the sanitizers, no crash
+or hang. *Not checked:* a CardputerZero. Speed there is not known: qemu
+says nothing about it, and Monkey's Audio at Insane is what to time first.
