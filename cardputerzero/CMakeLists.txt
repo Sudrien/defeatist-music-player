@@ -140,9 +140,14 @@ add_library(defeatist_player STATIC
     "${TAB5}/main/netdec.c"
     src/net/http.cpp
     src/net/netstream_curl.cpp
+    src/app/podcasts.cpp
+    src/app/settings.cpp
+    src/net/downloads.cpp
+    src/net/pod_source.cpp
+    src/net/podparse.c
     src/platform/audio_play.cpp
 )
-target_include_directories(defeatist_player PUBLIC src/engine src/net src/platform)
+target_include_directories(defeatist_player PUBLIC src/app src/engine src/net src/platform)
 target_compile_definitions(defeatist_player PUBLIC "DEFEATIST_VERSION=\"${DEFEATIST_VERSION}\"")
 target_include_directories(defeatist_player SYSTEM PRIVATE "${miniaudio_SOURCE_DIR}")
 target_compile_options(defeatist_player PRIVATE -Wall -Wextra)
@@ -181,13 +186,13 @@ if(DEFEATIST_APP)
     add_executable(defeatist
         src/app/main.cpp
         src/app/folder.cpp
-        src/app/settings.cpp
         src/app/stations.cpp
         src/net/directory.cpp
         "${TAB5}/main/i18n.c"
         src/i18n/i18n_tab.c
         src/ui/fonts.cpp
         src/ui/list_view.cpp
+        src/ui/podcast_page.cpp
         src/ui/radio_page.cpp
         src/ui/shell.cpp
         src/ui/store_assets/store_status_assets.c
@@ -227,6 +232,11 @@ add_executable(radio_check tools/radio_check.cpp)
 target_compile_options(radio_check PRIVATE -Wall -Wextra)
 target_link_libraries(radio_check PRIVATE defeatist_player)
 add_test(NAME radio COMMAND radio_check "${TAB5}/test_audio_files")
+
+add_executable(podcast_check tools/podcast_check.cpp)
+target_compile_options(podcast_check PRIVATE -Wall -Wextra)
+target_link_libraries(podcast_check PRIVATE defeatist_player)
+add_test(NAME podcast COMMAND podcast_check "${TAB5}/test_audio_files" "${CMAKE_CURRENT_BINARY_DIR}/podcast_check.tmp")
 
 add_executable(decode_check tools/decode_check.c)
 target_compile_options(decode_check PRIVATE -Wall -Wextra)

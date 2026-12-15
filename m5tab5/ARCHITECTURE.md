@@ -1794,3 +1794,38 @@ Different from Errant's:
 bad names; the build steps in a clean clone, from the sysroot's download on.
 *Not checked:* the workflow, which only GitHub can run; the packing step,
 of which only CPack's settings and the installed files were looked at.
+
+### 9021 -- cardputerzero/: podcasts
+
+The Podcast tab: the podcasts kept, then a search and the most listened by
+Podcast Index, and *add by address*, which the Tab5 needs its web page for.
+The Tab5's headers do the reading -- `podauth.h`, `podfeeds.h`, `podeps.h`,
+`podrss.h`, `podpath.h` -- unchanged, through `podparse.c`, as they are C
+that C++ does not take. `podindex.c` and `poddl.c` are bound to ESP-IDF, so
+`pod_source.cpp` and `downloads.cpp` are theirs again, on libcurl.
+
+- **`~/Podcasts` is the Tab5's folder**: names, `.podcast` links, `.partial`.
+- **A key is needed only for Podcast Index**, the listener's own, as on the
+  Tab5: kept when it has once been answered, in a file only they can read.
+  A podcast added by its address is read from its own feed, always, where
+  the Tab5 asks the index about it first.
+- **An episode is fetched whole, then played**; not while it comes, as the
+  Tab5 can (8050). A drop is gone on from with `Range` and `If-Range`, so
+  that a file changed meanwhile, as one with new advertisements in it is,
+  is not sewn to the old one. Closing the app throws a half away.
+- **The place in an episode is remembered**, for files under `~/Podcasts`
+  only, in `~/.local/state/defeatist/positions`. New: the Tab5 has none.
+- **Typed text has capitals and marks.** `linux_input` dropped Shift. Linux
+  has no code for `:`, only Shift and `;`, so that is how Sym is expected
+  to arrive; if the board's keyboard does otherwise, `text_key()` is the
+  one place.
+
+Not here: categories, pictures, show notes.
+
+*Checked:* `podcast_check` -- a feed, the index signed and refusing, keeping
+and dropping, redirects, a cut gone on with, a file changed, a page for a
+recording, a stop, and the place kept -- on the PC, under ASan, UBSan and
+ThreadSanitizer, and as arm64 under qemu. Three faults put in on purpose
+were each found. The pages by their pictures. *Not checked:* a real feed,
+Podcast Index, a board, its Shift, Sym and Del; the translations, by a
+reader.

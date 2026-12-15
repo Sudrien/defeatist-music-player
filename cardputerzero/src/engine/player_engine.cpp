@@ -91,9 +91,9 @@ void PlayerEngine::send(Command c) {
 
 /* Choosing something is asking to hear it, paused before or not
  * (player.c, choose_to_hear()); next, previous and seek stay paused. */
-void PlayerEngine::open(const std::string& path) {
+void PlayerEngine::open(const std::string& path, uint32_t at) {
     playing_ = true;
-    send({Command::Open, path, 0});
+    send({Command::Open, path, static_cast<int>(at)});
 }
 void PlayerEngine::open_station(const std::string& url, const std::string& name) {
     playing_ = true;
@@ -472,6 +472,12 @@ void PlayerEngine::handle(const Command& c) {
             std::lock_guard<std::mutex> l(ring_mutex_);
             active_ = false;
             error_ = c.path;
+        }
+        uint32_t cs = 0;
+        if (c.value > 0 && dec_ && dec_path_ == (at >= 0 ? path : file) &&
+            decoder_seek_sec_at_cs(dec_, static_cast<uint32_t>(c.value), &cs) == ESP_OK) {
+            dec_base_ms_ = uint64_t{cs} * 10;
+            dec_begins_ = false;
         }
         break;
     }

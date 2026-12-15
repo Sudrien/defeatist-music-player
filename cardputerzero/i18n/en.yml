@@ -6,14 +6,24 @@
 
 en:
   singular:
-    # ui/shell.cpp
+    # ui/podcast_page.cpp, ui/shell.cpp
     "%d h %02d": ~
-    # ui/shell.cpp
+    # ui/podcast_page.cpp, ui/shell.cpp
     "%d min": ~
     # ui/shell.cpp
     "10 s back, 10 s on": ~
+    # ui/podcast_page.cpp
+    "A podcast's name, then Enter:": ~
     # ui/radio_page.cpp
     "A station's name, then Enter:": ~
+    # ui/shell.cpp
+    "Again, to delete it": ~
+    # ui/podcast_page.cpp
+    "And its secret, then Enter:": ~
+    # ui/podcast_page.cpp
+    "Asking Podcast Index": ~
+    # ui/podcast_page.cpp
+    "Asking for its feed": ~
     # ui/radio_page.cpp
     "Asking radio-browser.info": ~
     # ui/shell.cpp
@@ -23,15 +33,23 @@ en:
     # ui/shell.cpp
     "Connecting": ~
     # ui/shell.cpp
+    "Deleted": ~
+    # ui/shell.cpp
     "Hold Esc to exit": ~
     # ui/shell.cpp
     "It could not be kept": ~
+    # ui/podcast_page.cpp
+    "It has no episodes.": ~
+    # ui/podcast_page.cpp
+    "It knows no such podcast.": ~
     # ui/radio_page.cpp
     "It knows no such station.": ~
     # ui/shell.cpp
     "Kept": ~
     # ui/shell.cpp
     "Language": ~
+    # ui/podcast_page.cpp
+    "No answer. Is there a network?": ~
     # ui/shell.cpp
     "No longer kept": ~
     # ui/shell.cpp
@@ -46,18 +64,30 @@ en:
     "Output": ~
     # ui/shell.cpp
     "Play": ~
-    # ui/shell.cpp
-    "Podcasts are not in this version yet.": ~
+    # ui/podcast_page.cpp
+    "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": ~
+    # ui/podcast_page.cpp
+    "Podcast Index refused the key. Is the clock right?": ~
     # ui/shell.cpp
     "Reconnecting": ~
     # ui/shell.cpp
     "Screenshot saved": ~
     # ui/shell.cpp
+    "Stopped": ~
+    # ui/podcast_page.cpp
+    "That address is not a podcast's feed.": ~
+    # ui/podcast_page.cpp
+    "The address of its feed, then Enter:": ~
+    # ui/shell.cpp
     "The brightness cannot be changed": ~
+    # ui/shell.cpp
+    "The download failed": ~
     # ui/shell.cpp
     "The screenshot could not be saved": ~
     # ui/shell.cpp
     "There is no other output.": ~
+    # ui/shell.cpp
+    "There is no room for it": ~
     # ui/shell.cpp
     "This folder cannot be read.": ~
     # ui/shell.cpp
@@ -68,6 +98,8 @@ en:
     "Volume": ~
     # ui/shell.cpp
     "Would not play: ": ~
+    # ui/podcast_page.cpp
+    "add by address": ~
     # ui/radio_page.cpp
     "ambient": ~
     # ui/shell.cpp
@@ -89,12 +121,12 @@ en:
     # ui/radio_page.cpp
     "jazz": ~
     # ui/shell.cpp
-    "keep a station, or not": ~
+    "keep a station or a podcast": ~
     # ui/radio_page.cpp
     "kept stations": ~
     # ui/radio_page.cpp
     "metal": ~
-    # ui/radio_page.cpp
+    # ui/podcast_page.cpp, ui/radio_page.cpp
     "most listened": ~
     # ui/radio_page.cpp
     "most voted": ~
@@ -132,7 +164,7 @@ en:
     "repeat the track": ~
     # ui/radio_page.cpp
     "rock": ~
-    # ui/radio_page.cpp
+    # ui/podcast_page.cpp, ui/radio_page.cpp
     "search by name": ~
     # ui/shell.cpp
     "settings": ~

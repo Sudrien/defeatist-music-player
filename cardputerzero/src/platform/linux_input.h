@@ -22,6 +22,9 @@ using GlobalKeyListener = bool (*)(uint32_t key,
 
 void init_key_input(lv_display_t* display);
 void attach_key_router(lv_indev_t* indev);
+/* While text is typed, a key is the character on it: capitals with Shift,
+ * and the blue marks with Sym. */
+void set_text_entry(bool on);
 void set_nav_shortcut_mode(bool enabled);
 void press_nav_key(uint32_t key);
 void register_nav_button(size_t index, lv_obj_t* button);

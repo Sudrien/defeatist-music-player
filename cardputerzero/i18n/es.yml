@@ -6,14 +6,24 @@
 
 es:
   singular:
-    # ui/shell.cpp
+    # ui/podcast_page.cpp, ui/shell.cpp
     "%d h %02d": "%d h %02d"
-    # ui/shell.cpp
+    # ui/podcast_page.cpp, ui/shell.cpp
     "%d min": "%d min"
     # ui/shell.cpp
     "10 s back, 10 s on": "10 s atrás, adelante"
+    # ui/podcast_page.cpp
+    "A podcast's name, then Enter:": "Nombre del pódcast, luego Enter:"
     # ui/radio_page.cpp
     "A station's name, then Enter:": "Nombre de la emisora, luego Enter:"
+    # ui/shell.cpp
+    "Again, to delete it": "Otra vez para borrarlo"
+    # ui/podcast_page.cpp
+    "And its secret, then Enter:": "Y su secreto, luego Enter:"
+    # ui/podcast_page.cpp
+    "Asking Podcast Index": "Consultando Podcast Index"
+    # ui/podcast_page.cpp
+    "Asking for its feed": "Pidiendo su feed"
     # ui/radio_page.cpp
     "Asking radio-browser.info": "Consultando radio-browser.info"
     # ui/shell.cpp
@@ -23,15 +33,23 @@ es:
     # ui/shell.cpp
     "Connecting": "Conectando"
     # ui/shell.cpp
+    "Deleted": "Borrado"
+    # ui/shell.cpp
     "Hold Esc to exit": "Mantén Esc para salir"
     # ui/shell.cpp
     "It could not be kept": "No se pudo guardar"
+    # ui/podcast_page.cpp
+    "It has no episodes.": "No tiene episodios."
+    # ui/podcast_page.cpp
+    "It knows no such podcast.": "No conoce ningún pódcast así."
     # ui/radio_page.cpp
     "It knows no such station.": "No conoce ninguna emisora así."
     # ui/shell.cpp
     "Kept": "Guardada"
     # ui/shell.cpp
     "Language": "Idioma"
+    # ui/podcast_page.cpp
+    "No answer. Is there a network?": "Sin respuesta. ¿Hay red?"
     # ui/shell.cpp
     "No longer kept": "Ya no está guardada"
     # ui/shell.cpp
@@ -46,18 +64,30 @@ es:
     "Output": "Salida"
     # ui/shell.cpp
     "Play": "Orden"
-    # ui/shell.cpp
-    "Podcasts are not in this version yet.": "Esta versión aún no tiene pódcasts."
+    # ui/podcast_page.cpp
+    "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": "Podcast Index pide una clave, gratis en api.podcastindex.org. La clave, luego Enter:"
+    # ui/podcast_page.cpp
+    "Podcast Index refused the key. Is the clock right?": "Podcast Index rechazó la clave. ¿Está bien la hora?"
     # ui/shell.cpp
     "Reconnecting": "Reconectando"
     # ui/shell.cpp
     "Screenshot saved": "Captura guardada"
     # ui/shell.cpp
+    "Stopped": "Detenida"
+    # ui/podcast_page.cpp
+    "That address is not a podcast's feed.": "Esa dirección no es el feed de un pódcast."
+    # ui/podcast_page.cpp
+    "The address of its feed, then Enter:": "La dirección de su feed, luego Enter:"
+    # ui/shell.cpp
     "The brightness cannot be changed": "No se puede cambiar el brillo"
+    # ui/shell.cpp
+    "The download failed": "La descarga falló"
     # ui/shell.cpp
     "The screenshot could not be saved": "No se pudo guardar la captura"
     # ui/shell.cpp
     "There is no other output.": "No hay otra salida."
+    # ui/shell.cpp
+    "There is no room for it": "No hay espacio"
     # ui/shell.cpp
     "This folder cannot be read.": "No se puede leer esta carpeta."
     # ui/shell.cpp
@@ -68,6 +98,8 @@ es:
     "Volume": "Volumen"
     # ui/shell.cpp
     "Would not play: ": "No se pudo reproducir: "
+    # ui/podcast_page.cpp
+    "add by address": "añadir por dirección"
     # ui/radio_page.cpp
     "ambient": "ambient"
     # ui/shell.cpp
@@ -89,12 +121,12 @@ es:
     # ui/radio_page.cpp
     "jazz": "jazz"
     # ui/shell.cpp
-    "keep a station, or not": "guardar emisora, o no"
+    "keep a station or a podcast": "guardar emisora o pódcast"
     # ui/radio_page.cpp
     "kept stations": "emisoras guardadas"
     # ui/radio_page.cpp
     "metal": "metal"
-    # ui/radio_page.cpp
+    # ui/podcast_page.cpp, ui/radio_page.cpp
     "most listened": "más escuchadas"
     # ui/radio_page.cpp
     "most voted": "más votadas"
@@ -132,7 +164,7 @@ es:
     "repeat the track": "repetir la pista"
     # ui/radio_page.cpp
     "rock": "rock"
-    # ui/radio_page.cpp
+    # ui/podcast_page.cpp, ui/radio_page.cpp
     "search by name": "buscar por nombre"
     # ui/shell.cpp
     "settings": "ajustes"

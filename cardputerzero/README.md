@@ -2,9 +2,9 @@
 
 The player for M5Stack's CardputerZero: the Tab5's decoder and playlist,
 unchanged, with an engine, an output and a screen of its own. It plays
-folders and internet radio; podcasts are to come. Not yet tried on a board.
+folders, podcasts and internet radio. Not yet tried on a board.
 
-![Files](screenshot/files.png) ![Sleep](screenshot/sleep.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![In Japanese](screenshot/japanese.png)
+![Files](screenshot/files.png) ![Sleep](screenshot/sleep.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![Podcast](screenshot/podcast.png) ![In Japanese](screenshot/japanese.png)
 
 *Pictures from the PC build, whose battery and network are made up.*
 
@@ -18,7 +18,8 @@ folders and internet radio; podcasts are to come. Not yet tried on a board.
 | A, S, D | mute, quieter, louder |
 | P, N | the track's start, and again soon, the one before; next |
 | L, M | five rows up, down |
-| K | on a station: keep it, or no longer |
+| K | on a station or a podcast: keep it, or no longer |
+| Fn and Del | on an episode: stop its download; pressed twice, delete it |
 | Esc | out of a folder; held 3 s, exit |
 | Fn and U, Fn and I | the screen dimmer, brighter |
 | H, Help | the keys |
@@ -33,6 +34,22 @@ has the next one. Unplugging USB pauses.
 In English, 简体中文, 日本語, Español, Português, Français and Italiano: the
 system's, or Settings' choice. The words are in `i18n`; `src/ui/tr.h` says
 how to change them.
+
+## Podcasts
+
+Enter on an episode fetches it to `~/Podcasts`, and plays it when it has
+come, if nothing else plays by then. After that it needs no network, and is
+gone on with from where it was left. At its end comes the next by date.
+
+*Add by address* takes the address of a podcast's feed, and needs no
+account. The search and *most listened* are [Podcast
+Index](https://podcastindex.org)'s, which asks for a key of your own: free,
+from api.podcastindex.org. Type the two parts when asked, capitals with
+Shift and the blue marks with Sym, or put them on two lines in
+`~/.config/defeatist/podcastindex`.
+
+The folder is laid out as the Tab5's `Podcasts` is, and may be copied
+between the two.
 
 ## Radio
 
@@ -90,7 +107,8 @@ board, then:
 
 - `../m5tab5/main`: the decoder and its seeking, shared with the Tab5.
 - `src/codec`: `esp_audio_codec`'s calls, on libavcodec.
-- `src/engine`: playback. `src/net`: stations and their directory, on libcurl. `src/platform`: the sound card, keys, status.
+- `src/engine`: playback. `src/net`: stations,
+  podcasts and their directories, on libcurl. `src/platform`: the sound card, keys, status.
 - `src/app`, `src/ui`: the screen.
 - `src/idf`: what the Tab5's files use of ESP-IDF, on Linux.
 - M5Stack's, MIT (`LICENSE.template`): `cmake/toolchains`, with one addition

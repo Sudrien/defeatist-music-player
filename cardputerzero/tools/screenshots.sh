@@ -32,7 +32,10 @@ python3 "$here/tools/radio_server.py" "$files/03 mp3-cbr-noxing.mp3" "$t/port" 2
 server=$!
 while [ ! -s "$t/port" ]; do sleep 0.1; done
 DEFEATIST_DIRECTORY=http://127.0.0.1:$(cat "$t/port")
-export DEFEATIST_DIRECTORY
+DEFEATIST_PODCASTINDEX=$DEFEATIST_DIRECTORY
+export DEFEATIST_DIRECTORY DEFEATIST_PODCASTINDEX
+mkdir -p "$t/Podcasts/The Handrail"
+printf 'url %s/feed\nThe Handrail\n' "$DEFEATIST_DIRECTORY" > "$t/Podcasts/The Handrail/.podcast"
 
 # shot <name> <ms> <keys> [keep]: keep the settings of the one before
 lang=C
@@ -49,7 +52,7 @@ shot files    6000 "$album\\n"
 shot next     7000 "$album\\nnn"
 shot restart  2500 '' keep
 shot pause    7500 "$album\\nee d"
-shot podcast  5500 "$album\\n5"
+shot podcast  5500 '5\n\w\nx\n'
 shot radio    2500 '6x'
 shot stations 6500 '6xxxxxxx\nkxxk\n'
 shot search   3500 '6x\nattic'

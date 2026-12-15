@@ -231,7 +231,7 @@ Session::End Session::connect() {
     uint8_t tag[10];
     size_t tag_n = 0, tag_left = 0;
 
-    const net::Reply r = net::get(url_, true, cancel_, [&](const net::Reply& r, const uint8_t* p, size_t n) {
+    const net::Reply r = net::get({url_, true}, cancel_, [&](const net::Reply& r, const uint8_t* p, size_t n) {
         if (first) {
             first = false;
             state = NETSTREAM_BUFFERING;
@@ -398,7 +398,7 @@ Session::End Session::segment(const std::string& url, bool* gone) {
         out.resize(n + TSDEMUX_OUT_SLACK);
         return put(out.data(), tsdemux_feed(ts.get(), p, n, out.data())) && !ts->err;
     };
-    const net::Reply r = net::get(url, false, cancel_, [&](const net::Reply&, const uint8_t* p, size_t n) {
+    const net::Reply r = net::get({url}, cancel_, [&](const net::Reply&, const uint8_t* p, size_t n) {
         if (s.kind == HLSSEG_TS) return from_ts(p, n);
         const uint8_t* part[2];
         size_t len[2];

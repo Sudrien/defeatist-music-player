@@ -6,14 +6,24 @@
 
 ja:
   singular:
-    # ui/shell.cpp
+    # ui/podcast_page.cpp, ui/shell.cpp
     "%d h %02d": "%d 時間 %02d 分"
-    # ui/shell.cpp
+    # ui/podcast_page.cpp, ui/shell.cpp
     "%d min": "%d 分"
     # ui/shell.cpp
     "10 s back, 10 s on": "10 秒戻る、進む"
+    # ui/podcast_page.cpp
+    "A podcast's name, then Enter:": "ポッドキャストの名前を入力して Enter："
     # ui/radio_page.cpp
     "A station's name, then Enter:": "局の名前を入力して Enter："
+    # ui/shell.cpp
+    "Again, to delete it": "もう一度押すと削除します"
+    # ui/podcast_page.cpp
+    "And its secret, then Enter:": "続いてシークレットを入力して Enter："
+    # ui/podcast_page.cpp
+    "Asking Podcast Index": "Podcast Index に問い合わせ中"
+    # ui/podcast_page.cpp
+    "Asking for its feed": "フィードを取得中"
     # ui/radio_page.cpp
     "Asking radio-browser.info": "radio-browser.info に問い合わせ中"
     # ui/shell.cpp
@@ -23,15 +33,23 @@ ja:
     # ui/shell.cpp
     "Connecting": "接続中"
     # ui/shell.cpp
+    "Deleted": "削除しました"
+    # ui/shell.cpp
     "Hold Esc to exit": "Esc 長押しで終了"
     # ui/shell.cpp
     "It could not be kept": "保存できませんでした"
+    # ui/podcast_page.cpp
+    "It has no episodes.": "エピソードがありません。"
+    # ui/podcast_page.cpp
+    "It knows no such podcast.": "そのようなポッドキャストは見つかりません。"
     # ui/radio_page.cpp
     "It knows no such station.": "そのような局は見つかりません。"
     # ui/shell.cpp
     "Kept": "保存しました"
     # ui/shell.cpp
     "Language": "言語"
+    # ui/podcast_page.cpp
+    "No answer. Is there a network?": "応答がありません。ネットワークにつながっていますか？"
     # ui/shell.cpp
     "No longer kept": "保存をやめました"
     # ui/shell.cpp
@@ -46,18 +64,30 @@ ja:
     "Output": "出力"
     # ui/shell.cpp
     "Play": "再生順"
-    # ui/shell.cpp
-    "Podcasts are not in this version yet.": "ポッドキャストはまだ使えません。"
+    # ui/podcast_page.cpp
+    "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": "Podcast Index にはキーが必要です（api.podcastindex.org で無料）。キーを入力して Enter："
+    # ui/podcast_page.cpp
+    "Podcast Index refused the key. Is the clock right?": "Podcast Index がキーを拒否しました。時計は合っていますか？"
     # ui/shell.cpp
     "Reconnecting": "再接続中"
     # ui/shell.cpp
     "Screenshot saved": "画面を保存しました"
     # ui/shell.cpp
+    "Stopped": "中止しました"
+    # ui/podcast_page.cpp
+    "That address is not a podcast's feed.": "そのアドレスはポッドキャストのフィードではありません。"
+    # ui/podcast_page.cpp
+    "The address of its feed, then Enter:": "フィードのアドレスを入力して Enter："
+    # ui/shell.cpp
     "The brightness cannot be changed": "明るさを変えられません"
+    # ui/shell.cpp
+    "The download failed": "ダウンロードに失敗しました"
     # ui/shell.cpp
     "The screenshot could not be saved": "画面を保存できませんでした"
     # ui/shell.cpp
     "There is no other output.": "ほかの出力はありません。"
+    # ui/shell.cpp
+    "There is no room for it": "空き容量が足りません"
     # ui/shell.cpp
     "This folder cannot be read.": "このフォルダは読めません。"
     # ui/shell.cpp
@@ -68,6 +98,8 @@ ja:
     "Volume": "音量"
     # ui/shell.cpp
     "Would not play: ": "再生できません："
+    # ui/podcast_page.cpp
+    "add by address": "アドレスで追加"
     # ui/radio_page.cpp
     "ambient": "アンビエント"
     # ui/shell.cpp
@@ -89,12 +121,12 @@ ja:
     # ui/radio_page.cpp
     "jazz": "ジャズ"
     # ui/shell.cpp
-    "keep a station, or not": "局を保存、やめる"
+    "keep a station or a podcast": "局や番組を保存"
     # ui/radio_page.cpp
     "kept stations": "保存した局"
     # ui/radio_page.cpp
     "metal": "メタル"
-    # ui/radio_page.cpp
+    # ui/podcast_page.cpp, ui/radio_page.cpp
     "most listened": "よく聴かれる局"
     # ui/radio_page.cpp
     "most voted": "投票の多い局"
@@ -132,7 +164,7 @@ ja:
     "repeat the track": "1 曲を繰り返す"
     # ui/radio_page.cpp
     "rock": "ロック"
-    # ui/radio_page.cpp
+    # ui/podcast_page.cpp, ui/radio_page.cpp
     "search by name": "名前で検索"
     # ui/shell.cpp
     "settings": "設定"

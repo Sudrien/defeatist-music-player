@@ -43,6 +43,8 @@ size_t on_header(char* p, size_t size, size_t n, void* user) {
     const size_t at = line.find_first_not_of(' ', colon + 1);
     const std::string v = at == std::string::npos ? "" : line.substr(at);
     if (!strcasecmp(k.c_str(), "content-type")) t->r.type = v;
+    else if (!strcasecmp(k.c_str(), "etag")) t->r.etag = v;
+    else if (!strcasecmp(k.c_str(), "last-modified")) t->r.modified = v;
     else if (!strcasecmp(k.c_str(), "icy-metaint")) t->r.metaint = std::atoi(v.c_str());
     else if (!strcasecmp(k.c_str(), "icy-name")) t->r.name = v;
     else if (!strcasecmp(k.c_str(), "icy-br")) t->r.kbps = std::atoi(v.c_str());
@@ -59,6 +61,9 @@ size_t on_body(char* p, size_t size, size_t n, void* user) {
         curl_easy_getinfo(t->c, CURLINFO_EFFECTIVE_URL, &at);
         t->r.status = static_cast<int>(status);
         t->r.url = at ? at : "";
+        curl_off_t n = -1;
+        curl_easy_getinfo(t->c, CURLINFO_CONTENT_LENGTH_DOWNLOAD_T, &n);
+        t->r.length = n;
     }
     if (netplan_action(t->r.status) != NETPLAN_PLAY) return 0;      /* an error's page */
     return (*t->body)(t->r, reinterpret_cast<const uint8_t*>(p), size * n) ? size * n : 0;
@@ -79,7 +84,7 @@ const std::string& user_agent() {
 
 } // namespace
 
-Reply get(const std::string& url, bool icy, const std::atomic<bool>& cancel,
+Reply get(const Ask& ask, const std::atomic<bool>& cancel,
           const std::function<bool(const Reply&, const uint8_t*, size_t)>& body) {
     static std::once_flag once;
     std::call_once(once, [] { curl_global_init(CURL_GLOBAL_DEFAULT); });
@@ -88,10 +93,12 @@ Reply get(const std::string& url, bool icy, const std::atomic<bool>& cancel,
         t.r.error = "libcurl would not start";
         return t.r;
     }
-    curl_slist* headers = icy ? curl_slist_append(nullptr, "Icy-MetaData: 1") : nullptr;
+    curl_slist* headers = ask.icy ? curl_slist_append(nullptr, "Icy-MetaData: 1") : nullptr;
+    for (const auto& h : ask.headers) headers = curl_slist_append(headers, h.c_str());
     /* Shoutcast's status line, which is not HTTP's. */
     curl_slist* aliases = curl_slist_append(nullptr, "ICY 200 OK");
-    curl_easy_setopt(t.c, CURLOPT_URL, url.c_str());
+    curl_easy_setopt(t.c, CURLOPT_URL, ask.url.c_str());
+    if (ask.packed) curl_easy_setopt(t.c, CURLOPT_ACCEPT_ENCODING, "");
     curl_easy_setopt(t.c, CURLOPT_PROTOCOLS_STR, "http,https");
     curl_easy_setopt(t.c, CURLOPT_REDIR_PROTOCOLS_STR, "http,https");
     curl_easy_setopt(t.c, CURLOPT_FOLLOWLOCATION, 1L);
@@ -128,14 +135,15 @@ Reply get(const std::string& url, bool icy, const std::atomic<bool>& cancel,
 }
 
 bool get_text(const std::string& url, size_t max, const std::atomic<bool>& cancel, std::string& out,
-              std::string& error) {
+              std::string& error, const std::vector<std::string>& headers, int* status) {
     out.clear();
     bool long_one = false;
-    const Reply r = get(url, false, cancel, [&](const Reply&, const uint8_t* p, size_t n) {
+    const Reply r = get({url, false, true, headers}, cancel, [&](const Reply&, const uint8_t* p, size_t n) {
         long_one = out.size() + n > max;
         if (!long_one) out.append(reinterpret_cast<const char*>(p), n);
         return !long_one;
     });
+    if (status) *status = r.status;
     if (r.whole && netplan_action(r.status) == NETPLAN_PLAY) return true;
     error = long_one ? "too long" : r.status && netplan_action(r.status) != NETPLAN_PLAY
                                         ? "HTTP " + std::to_string(r.status) : r.error;

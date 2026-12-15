@@ -15,12 +15,15 @@
  *     L  M                           a page of rows up, down
  *     P  N                           the start of the track, and again
  *                                    soon, the one before; next
- *     K                              on a station: keep it, or no longer
+ *     K                              on a station or a podcast: keep it,
+ *                                    or no longer
+ *     Fn and Del                     on an episode: stop its download, or
+ *                                    delete it, if pressed twice
  *     Esc, Backspace                 out of a folder; held 3 s, Esc exits
  *     Fn and U, Fn and I             the screen dimmer, brighter
  *     H, Help                        these
  *
- * While a station's name is typed, every letter and digit is one.
+ * While a name or an address is typed, every letter and digit is one.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -37,6 +40,7 @@
 #include "list_view.h"
 #include "lvgl.h"
 #include "player_engine.h"
+#include "podcast_page.h"
 #include "radio_page.h"
 #include "settings.h"
 
@@ -70,7 +74,11 @@ private:
 
     void enter_folder(const std::string& dir, const std::string& select);
     void up();
-    void radio_up();
+    void page_up();
+    void play_file(const std::string& path);
+    bool inside() const;
+    bool typing() const;
+    void look_at_podcasts(const engine::PlayerStatus& s);
     void play_station(const station_t* s);
     void activate();
     void change(int by);
@@ -100,6 +108,8 @@ private:
     std::string unreadable_;
     std::string last_track_;
     RadioPage radio_;
+    PodcastPage podcast_;
+    app::Positions positions_;
     std::string last_station_, last_station_name_;  /* played after last_track_, or "" */
 
     int64_t sleep_at_us_ = 0;               /* 0: off */

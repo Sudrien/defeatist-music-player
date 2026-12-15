@@ -3,7 +3,7 @@
  * in a window on a PC, and the player behind it.
  *
  * For pictures and tests, on either: DEFEATIST_KEYS types, one key every
- * 400 ms from 1 s (\n Enter, \e Esc, \b \B the brightness, \w nothing), and
+ * 400 ms from 1 s (\n Enter, \e Esc, \d Del, \b \B the brightness, \w nothing), and
  * DEFEATIST_SHOT_MS=5000 takes a screenshot then, and ends.
  *
  * SPDX-License-Identifier: MIT
@@ -60,6 +60,7 @@ uint32_t scripted(const std::string& keys, size_t& at) {
     switch (keys[at++]) {
     case 'n': return LV_KEY_ENTER;
     case 'e': return LV_KEY_ESC;
+    case 'd': return LV_KEY_DEL;
     case 'b': return platform::kKeyBrightnessDown;
     case 'B': return platform::kKeyBrightnessUp;
     default:  return 0;

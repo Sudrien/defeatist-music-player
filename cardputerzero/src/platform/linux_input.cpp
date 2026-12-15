@@ -26,6 +26,10 @@ std::array<lv_obj_t*, kNavKeyCount> nav_buttons{};
 uint32_t last_key = 0;
 bool last_key_pressed = false;
 bool nav_shortcut_mode = false;
+bool text_entry = false;
+#if !USE_DESKTOP
+bool shift_down = false;
+#endif
 uint32_t pressed_key = 0;
 uint32_t press_started_at = 0;
 bool long_press_sent = false;
@@ -144,7 +148,7 @@ void route_key_state(uint32_t key, bool pressed) {
             dispatch_nav_key(key);
         }
     }
-    else if (pressed && repeats(key)) {
+    else if (pressed && (text_entry ? key == LV_KEY_BACKSPACE : repeats(key))) {
         emit_global_key(key, false);
     }
     else if (!pressed && last_key_pressed && pressed_key == key) {
@@ -194,6 +198,29 @@ void key_event_cb(lv_event_t* event) {
 }
 
 #if !USE_DESKTOP
+/* The character a key types. Linux has no codes for : or ~, only Shift
+ * with ; and `, as a US keyboard has them; so the keyboard's Sym must come
+ * as that. Not tried on a board. */
+uint32_t text_key(uint16_t code, bool shift) {
+    static const struct { uint16_t code; char plain, shifted; } kKeys[] = {
+        {KEY_A, 'a', 'A'}, {KEY_B, 'b', 'B'}, {KEY_C, 'c', 'C'}, {KEY_D, 'd', 'D'}, {KEY_E, 'e', 'E'},
+        {KEY_F, 'f', 'F'}, {KEY_G, 'g', 'G'}, {KEY_H, 'h', 'H'}, {KEY_I, 'i', 'I'}, {KEY_J, 'j', 'J'},
+        {KEY_K, 'k', 'K'}, {KEY_L, 'l', 'L'}, {KEY_M, 'm', 'M'}, {KEY_N, 'n', 'N'}, {KEY_O, 'o', 'O'},
+        {KEY_P, 'p', 'P'}, {KEY_Q, 'q', 'Q'}, {KEY_R, 'r', 'R'}, {KEY_S, 's', 'S'}, {KEY_T, 't', 'T'},
+        {KEY_U, 'u', 'U'}, {KEY_V, 'v', 'V'}, {KEY_W, 'w', 'W'}, {KEY_X, 'x', 'X'}, {KEY_Y, 'y', 'Y'},
+        {KEY_Z, 'z', 'Z'}, {KEY_1, '1', '!'}, {KEY_2, '2', '@'}, {KEY_3, '3', '#'}, {KEY_4, '4', '$'},
+        {KEY_5, '5', '%'}, {KEY_6, '6', '^'}, {KEY_7, '7', '&'}, {KEY_8, '8', '*'}, {KEY_9, '9', '('},
+        {KEY_0, '0', ')'}, {KEY_MINUS, '-', '_'}, {KEY_EQUAL, '=', '+'}, {KEY_LEFTBRACE, '[', '{'},
+        {KEY_RIGHTBRACE, ']', '}'}, {KEY_SEMICOLON, ';', ':'}, {KEY_APOSTROPHE, '\'', '"'},
+        {KEY_GRAVE, '`', '~'}, {KEY_BACKSLASH, '\\', '|'}, {KEY_COMMA, ',', '<'}, {KEY_DOT, '.', '>'},
+        {KEY_SLASH, '/', '?'}, {KEY_SPACE, ' ', ' '},
+    };
+    for (const auto& k : kKeys) {
+        if (k.code == code) return static_cast<uint32_t>(shift ? k.shifted : k.plain);
+    }
+    return 0;
+}
+
 uint32_t map_evdev_key(uint16_t code) {
     /* The download page's search: every letter (lower case; the search
      * folds case anyway) and digit, and a few marks names use. */
@@ -211,6 +238,8 @@ uint32_t map_evdev_key(uint16_t code) {
         }
     }
     switch (code) {
+        case KEY_DELETE:
+            return LV_KEY_DEL;
         case KEY_BACKSPACE:
             return LV_KEY_BACKSPACE;
         case KEY_ESC:
@@ -320,8 +349,14 @@ void evdev_read_cb(lv_indev_t* indev, lv_indev_data_t* data) {
             continue;
         }
 
-        const auto key = map_evdev_key(input.code);
-        if (!key || (input.value == 2 && !repeats(key))) {
+        if (input.code == KEY_LEFTSHIFT || input.code == KEY_RIGHTSHIFT) {
+            shift_down = input.value != 0;
+            continue;
+        }
+        const uint32_t text = text_entry ? text_key(input.code, shift_down) : 0;
+        const auto key = text ? text : map_evdev_key(input.code);
+        const bool again = text_entry ? key == LV_KEY_BACKSPACE : repeats(key);
+        if (!key || (input.value == 2 && !again)) {
             continue;
         }
 
@@ -439,6 +474,10 @@ void attach_key_router(lv_indev_t* indev) {
     }
 
     lv_indev_add_event_cb(indev, key_event_cb, LV_EVENT_KEY, nullptr);
+}
+
+void set_text_entry(bool on) {
+    text_entry = on;
 }
 
 void set_nav_shortcut_mode(bool enabled) {

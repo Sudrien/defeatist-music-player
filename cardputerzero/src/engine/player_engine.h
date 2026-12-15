@@ -76,7 +76,8 @@ public:
     /* --- controls --------------------------------------------------- */
 
     /* A folder from its first track, or a file and its folder from there. */
-    void open(const std::string& path);
+    /* `at` seconds in, if it is a file and can seek. */
+    void open(const std::string& path, uint32_t at = 0);
     /* A station, by the name to show until it gives its own. */
     void open_station(const std::string& url, const std::string& name);
     void play_index(int index);
