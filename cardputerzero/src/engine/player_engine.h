@@ -15,6 +15,10 @@
  *     the start of the track, and another soon after it to the one
  *     before (player.c, 6174).
  *
+ * Or one radio station, through the Tab5's netdec.c, in the same ring. It
+ * has no length and no place to go back to, so next, previous and seek do
+ * nothing to it, and a pause lets go of it: going on is what is on then.
+ *
  * One thread decodes. The controls may be called from any other; those
  * that need the decoder are queued for it. playlist.c is one list for the
  * process, so there is one engine.
@@ -40,6 +44,8 @@
 namespace engine {
 
 enum class PlayState { Stopped, Playing, Paused };
+/* A station, while nothing of it is heard. */
+enum class LiveState { Heard, Connecting, Buffering, Reconnecting };
 
 struct PlayerStatus {
     PlayState state = PlayState::Stopped;
@@ -51,7 +57,13 @@ struct PlayerStatus {
     uint32_t rate = 0;
     uint32_t tracks = 0;        /* tracks begun, as heard: moves when one does */
     uint32_t underruns = 0;     /* times the ring ran dry inside a track */
-    std::string error;          /* the last file that would not play */
+    std::string error;          /* the last file, or station, that would not play */
+
+    bool live = false;          /* a station: path is its URL; also after it failed */
+    LiveState live_state = LiveState::Heard;
+    std::string station;        /* its own name for itself, or the list's */
+    std::string title;          /* what it says is on; empty if it does not */
+    int kbps = 0;
 };
 
 class PlayerEngine {
@@ -65,6 +77,8 @@ public:
 
     /* A folder from its first track, or a file and its folder from there. */
     void open(const std::string& path);
+    /* A station, by the name to show until it gives its own. */
+    void open_station(const std::string& url, const std::string& name);
     void play_index(int index);
     void next();
     void prev();
@@ -105,9 +119,10 @@ private:
         bool begins;            /* a track's start, not a seek in one */
     };
     struct Command {
-        enum Kind { Open, Index, Next, Prev, Seek, Stop } kind;
+        enum Kind { Open, Station, Index, Next, Prev, Seek, Stop } kind;
         std::string path;
         int value;
+        std::string name = {};
     };
 
     void send(Command c);
@@ -121,6 +136,12 @@ private:
     bool heard(Segment* out, bool* more) const;
     bool locate(const Segment& s);
     void decode_block();
+    void queue_block(int n, int ch, uint32_t rate);
+    void start_station();
+    void decode_live();
+    void on_comments(const uint8_t* p, size_t n);
+    LiveState live_state() const;
+    void queue_title(const std::string& t);
     bool push();
     void drop_queued();
     void close_decoder();
@@ -140,6 +161,9 @@ private:
     std::vector<int16_t> pend_; /* stereo, waiting for room */
     size_t pend_pos_ = 0;
     int64_t prev_at_us_ = 0;
+    bool live_ = false;         /* a station is being decoded */
+    bool parked_ = false;       /* or was, and is paused */
+    std::string live_url_, live_name_;
 
     mutable std::mutex cmd_mutex_;
     std::condition_variable cmd_cv_;
@@ -154,6 +178,13 @@ private:
     bool active_ = false;       /* something is playing or about to */
     bool ended_ = false;        /* nothing follows what is in the ring */
     bool dry_ = false;
+    bool filling_ = false;      /* a station's, silent until there is enough */
+    bool rebuffer_ = false;     /* not for the first time */
+    bool live_shown_ = false;
+    std::string station_, title_;
+    /* Titles of what is in the ring: each is shown from where it was when
+     * it came. */
+    std::deque<std::pair<uint64_t, std::string>> titles_;
     uint32_t tracks_ = 0;
     uint32_t underruns_ = 0;
     std::string error_;

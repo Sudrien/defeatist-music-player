@@ -13,6 +13,14 @@
 
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "netstream_curl.h"
+#include "simple_dec_av.h"
+
+extern "C" {
+#include "bufferplan.h"
+#include "netdec.h"
+#include "netstream.h"
+}
 
 namespace engine {
 namespace {
@@ -65,6 +73,7 @@ PlayerEngine::~PlayerEngine() {
     cmd_cv_.notify_all();
     thread_.join();
     close_decoder();
+    net::shutdown();
     playlist_clear();
 }
 
@@ -86,6 +95,10 @@ void PlayerEngine::open(const std::string& path) {
     playing_ = true;
     send({Command::Open, path, 0});
 }
+void PlayerEngine::open_station(const std::string& url, const std::string& name) {
+    playing_ = true;
+    send({Command::Station, url, 0, name});
+}
 void PlayerEngine::play_index(int index) {
     playing_ = true;
     send({Command::Index, {}, index});
@@ -96,7 +109,11 @@ void PlayerEngine::seek(uint32_t sec) { send({Command::Seek, {}, static_cast<int
 void PlayerEngine::stop() { send({Command::Stop, {}, 0}); }
 
 void PlayerEngine::set_paused(bool paused) {
-    playing_ = !paused;
+    {
+        std::lock_guard<std::mutex> l(cmd_mutex_);      /* run() waits on it, for a station */
+        playing_ = !paused;
+    }
+    cmd_cv_.notify_all();
     wake();
 }
 
@@ -113,6 +130,13 @@ void PlayerEngine::wake() {
     if (wake_) wake_();
 }
 
+LiveState PlayerEngine::live_state() const {        /* ring_mutex_ held */
+    if (!filling_ && rpos_ != wpos_) return LiveState::Heard;
+    const netstream_state_t n = netstream_state();
+    if (!rebuffer_) return LiveState::Connecting;
+    return n == NETSTREAM_RETRYING || n == NETSTREAM_CONNECTING ? LiveState::Reconnecting : LiveState::Buffering;
+}
+
 PlayerStatus PlayerEngine::status() const {
     PlayerStatus s;
     s.count = playlist_count();
@@ -121,6 +145,13 @@ PlayerStatus PlayerEngine::status() const {
     s.tracks = tracks_;
     s.underruns = underruns_;
     s.error = error_;
+    if (live_shown_) {
+        s.live = true;
+        s.live_state = live_state();
+        s.station = station_;
+        s.title = title_;
+        s.kbps = netstream_actual_kbps() ? netstream_actual_kbps() : netstream_declared_kbps();
+    }
     if (!segs_.empty()) {
         const Segment& g = segs_.front();
         s.path = g.path;
@@ -149,7 +180,7 @@ uint32_t PlayerEngine::wanted_rate() const {
 
 bool PlayerEngine::wants_output() const {
     std::lock_guard<std::mutex> l(ring_mutex_);
-    return playing_ && wpos_ != rpos_;
+    return playing_ && wpos_ != rpos_ && !filling_;
 }
 
 size_t PlayerEngine::render(int32_t* out, size_t frames, uint32_t rate) {
@@ -169,7 +200,7 @@ size_t PlayerEngine::render(int32_t* out, size_t frames, uint32_t rate) {
     }
     if (!playing && rpos_ == wpos_) fade_ = 0;      /* whatever comes waits */
 
-    while (n < frames && rpos_ < wpos_ && segs_.front().rate == rate) {
+    while (n < frames && !filling_ && rpos_ < wpos_ && segs_.front().rate == rate) {
         if (!playing && fade_ <= 0) break;
         uint64_t end = wpos_;
         if (segs_.size() > 1) end = std::min(end, segs_[1].start);
@@ -197,6 +228,10 @@ size_t PlayerEngine::render(int32_t* out, size_t frames, uint32_t rate) {
         }
     }
     if (n) dry_ = false;
+    while (!titles_.empty() && titles_.front().first <= rpos_) {
+        title_ = titles_.front().second;
+        titles_.pop_front();
+    }
 
     if (rpos_ == wpos_ && active_) {
         if (ended_) {
@@ -204,6 +239,7 @@ size_t PlayerEngine::render(int32_t* out, size_t frames, uint32_t rate) {
         } else if (playing && n < frames && !dry_ && !segs_.empty() && rpos_ > segs_.front().start) {
             dry_ = true;
             underruns_++;
+            if (live_shown_) filling_ = rebuffer_ = true;
         }
     }
     std::memset(out + n * 2, 0, (frames - n) * 2 * sizeof *out);
@@ -225,14 +261,33 @@ void PlayerEngine::run() {
             l.lock();
             continue;
         }
+        if (live_ && !playing_) {
+            l.unlock();
+            drop_queued();
+            close_decoder();
+            l.lock();
+            parked_ = true;
+            continue;
+        }
+        if (parked_ && playing_) {
+            l.unlock();
+            start_station();
+            l.lock();
+            continue;
+        }
+        if (parked_) {
+            cmd_cv_.wait(l, [this] { return quit_ || !cmds_.empty() || playing_; });
+            continue;
+        }
         const bool waiting = pend_pos_ < pend_.size();
-        if (!waiting && (!dec_ || ended_)) {
+        if (!waiting && ((!dec_ && !live_) || ended_)) {
             cmd_cv_.wait(l, [this] { return quit_ || !cmds_.empty(); });
             continue;
         }
         l.unlock();
         bool moved = true;
         if (waiting) moved = push();
+        else if (live_) decode_live();
         else decode_block();
         l.lock();
         /* The ring is full, seconds of it: looked at again shortly rather
@@ -246,6 +301,11 @@ void PlayerEngine::run() {
 void PlayerEngine::close_decoder() {
     if (dec_) decoder_close(dec_);
     dec_ = nullptr;
+    if (live_) {
+        netdec_close();
+        netstream_stop();
+    }
+    live_ = parked_ = false;
 }
 
 /* Open a track to be decoded next, after what is queued. */
@@ -266,6 +326,7 @@ bool PlayerEngine::start(const std::string& path, int index) {
     std::lock_guard<std::mutex> l(ring_mutex_);
     active_ = true;
     ended_ = false;
+    live_shown_ = filling_ = false;
     opening_ = path;
     opening_index_ = index;
     return true;
@@ -347,7 +408,7 @@ bool PlayerEngine::locate(const Segment& s) {
 void PlayerEngine::seek_heard(uint32_t sec) {
     Segment h;
     bool more = false;
-    if (!heard(&h, &more)) return;
+    if (live_ || parked_ || !heard(&h, &more)) return;
 
     /* The decoder may be a track further on; then the one heard is opened
      * again, and what it was doing is given up only if the seek works. */
@@ -414,11 +475,18 @@ void PlayerEngine::handle(const Command& c) {
         }
         break;
     }
+    case Command::Station:
+        drop_queued();
+        close_decoder();
+        live_url_ = c.path;
+        live_name_ = c.name;
+        start_station();
+        break;
     case Command::Index:
         if (playlist_path_copy(c.value, path, sizeof path)) jump(path, c.value);
         break;
     case Command::Next: {
-        if (!heard(&h, &more)) break;
+        if (live_ || parked_ || !heard(&h, &more)) break;
         {
             /* Already decoded: drop this track's samples and no more. */
             std::lock_guard<std::mutex> l(ring_mutex_);
@@ -443,7 +511,7 @@ void PlayerEngine::handle(const Command& c) {
         break;
     }
     case Command::Prev:
-        if (!heard(&h, &more)) break;
+        if (live_ || parked_ || !heard(&h, &more)) break;
         if (run_on && locate(h) && playlist_current() > 0) {
             const int at = playlist_current() - 1;
             if (playlist_path_copy(at, path, sizeof path)) jump(path, at);
@@ -479,20 +547,25 @@ void PlayerEngine::decode_block() {
         return;
     }
     fruitless_ = 0;
-    const int ch = info.channels;
+    queue_block(n, info.channels, static_cast<uint32_t>(info.sample_rate));
+}
+
+/* `n` samples of block_, to be pushed; a segment of their own if they are a
+ * track's first, or at another rate than the last. */
+void PlayerEngine::queue_block(int n, int ch, uint32_t rate) {
     const size_t frames = static_cast<size_t>(n / ch);
     pend_.resize(frames * 2);
     pend_pos_ = 0;
     for (size_t i = 0; i < frames; i++) to_stereo(&block_[i * static_cast<size_t>(ch)], ch, &pend_[i * 2]);
 
-    if (dec_new_ || static_cast<uint32_t>(info.sample_rate) != dec_rate_) {
+    if (dec_new_ || rate != dec_rate_) {
         std::lock_guard<std::mutex> l(ring_mutex_);
         uint64_t base = dec_base_ms_;
         if (!dec_new_ && !segs_.empty()) {              /* the rate changed inside a file */
             const Segment& g = segs_.back();
             base = g.base_ms + (wpos_ - g.start) * 1000 / g.rate;
         }
-        dec_rate_ = static_cast<uint32_t>(info.sample_rate);
+        dec_rate_ = rate;
         const bool begins = dec_new_ && dec_begins_;
         /* A track with nothing before it in the ring is heard from now;
          * one behind another when render() gets there. */
@@ -504,10 +577,103 @@ void PlayerEngine::decode_block() {
     }
 }
 
+/* ------------------------------------------------------------------ */
+/* A station                                                           */
+/* ------------------------------------------------------------------ */
+
+void PlayerEngine::start_station() {
+    close_decoder();
+    dec_path_ = live_url_;
+    dec_index_ = -1;
+    dec_base_ms_ = 0;
+    dec_len_ = 0;
+    dec_begins_ = dec_new_ = true;
+    simple_dec_av_live([](const uint8_t* p, size_t n, void* me) { static_cast<PlayerEngine*>(me)->on_comments(p, n); }, this);
+    live_ = netdec_open() && netstream_play(live_url_.c_str(), live_name_.c_str());
+    if (!live_) netdec_close();
+    std::lock_guard<std::mutex> l(ring_mutex_);
+    active_ = live_;
+    ended_ = rebuffer_ = false;
+    live_shown_ = filling_ = true;
+    station_ = live_name_;
+    title_.clear();
+    titles_.clear();
+    opening_ = live_url_;
+    opening_index_ = -1;
+    error_ = live_ ? "" : live_url_;
+}
+
+/* An Ogg station's title, which is in the stream: "ARTIST=", "TITLE=". */
+void PlayerEngine::on_comments(const uint8_t* p, size_t n) {
+    const auto u32 = [&](size_t at) { return p[at] | p[at + 1] << 8 | p[at + 2] << 16 | static_cast<uint32_t>(p[at + 3]) << 24; };
+    std::string artist, title;
+    size_t at = 0;
+    if (n < 8 || u32(0) > n - 8) return;
+    at = 4 + u32(0);
+    uint32_t count = u32(at);
+    at += 4;
+    for (; count && n - at >= 4; count--) {
+        const size_t len = u32(at);
+        at += 4;
+        if (len > n - at) break;
+        std::string c(reinterpret_cast<const char*>(p + at), len);
+        at += len;
+        for (size_t i = 0; i < c.size() && c[i] != '='; i++) c[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(c[i])));
+        if (c.compare(0, 7, "ARTIST=") == 0 && artist.empty()) artist = c.substr(7);
+        if (c.compare(0, 6, "TITLE=") == 0 && title.empty()) title = c.substr(6);
+    }
+    if (title.empty()) return;
+    queue_title(artist.empty() ? title : artist + " - " + title);
+}
+
+void PlayerEngine::queue_title(const std::string& t) {
+    std::lock_guard<std::mutex> l(ring_mutex_);
+    if (t == (titles_.empty() ? title_ : titles_.back().second)) return;
+    if (rpos_ == wpos_) title_ = t;
+    else titles_.emplace_back(wpos_, t);
+}
+
+void PlayerEngine::decode_live() {
+    netdec_info_t info{};
+    const int n = netdec_read(block_.data(), static_cast<int>(block_.size()), &info);
+    if (netstream_has_title()) {
+        char t[NETSTREAM_TITLE_MAX];
+        netstream_title(t, sizeof t);
+        queue_title(t);
+    }
+    if (n > 0) {
+        char s[NETSTREAM_NAME_MAX];
+        netstream_name(s, sizeof s);
+        {
+            std::lock_guard<std::mutex> l(ring_mutex_);
+            station_ = s;
+        }
+        queue_block(n, info.channels, static_cast<uint32_t>(info.sample_rate));
+        return;
+    }
+    /* The bytes before a drop have all been decoded: on to those after. */
+    if (n == 0 && net::next_body()) {
+        netdec_reconnect();
+        return;
+    }
+    if (n == 0 && !net::ended()) return;
+
+    /* Not a station at all, given up, or over: what is queued is played. */
+    const bool failed = n < 0 || netstream_state() == NETSTREAM_FAILED;
+    if (failed) ESP_LOGW(TAG, "%s: %s", live_url_.c_str(), n < 0 ? "nothing here to decode" : net::failure().c_str());
+    close_decoder();
+    std::lock_guard<std::mutex> l(ring_mutex_);
+    if (failed) error_ = live_url_;
+    ended_ = true;
+    filling_ = false;
+    if (rpos_ == wpos_) active_ = false;
+}
+
 /* What fits of the pending block. */
 bool PlayerEngine::push() {
     bool was_empty;
     size_t n;
+    bool filled = false;
     {
         std::lock_guard<std::mutex> l(ring_mutex_);
         was_empty = rpos_ == wpos_;
@@ -520,8 +686,12 @@ bool PlayerEngine::push() {
             wpos_ += run;
             done += run;
         }
+        if (filling_ && dec_rate_ && wpos_ - rpos_ >= uint64_t{dec_rate_} * (rebuffer_ ? BUFPLAN_RESUME_MS : BUFPLAN_START_MIN_MS) / 1000) {
+            filling_ = false;
+            filled = true;
+        }
     }
-    if (was_empty && n) wake();
+    if ((was_empty && n) || filled) wake();
     return n > 0;
 }
 

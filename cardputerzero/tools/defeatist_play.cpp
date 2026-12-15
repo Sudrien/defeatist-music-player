@@ -2,7 +2,7 @@
  * defeatist_play.cpp -- the engine and the output from a terminal, for a
  * board with no screen of ours yet.
  *
- *     defeatist_play [-v volume] [-o one|all|shuffle|repeat-one|repeat] <folder or file>
+ *     defeatist_play [-v volume] [-o one|all|shuffle|repeat-one|repeat] <folder, file or station's URL>
  *
  * Space pauses, n and p are next and previous, left and right are 10 s,
  * up and down the volume, o the next output, q the end. Without a
@@ -31,7 +31,7 @@ volatile sig_atomic_t s_stop;
 void on_signal(int) { s_stop = 1; }
 
 int usage(const char* me) {
-    std::fprintf(stderr, "usage: %s [-v 0-100] [-o one|all|shuffle|repeat-one|repeat] <folder or file>\n", me);
+    std::fprintf(stderr, "usage: %s [-v 0-100] [-o one|all|shuffle|repeat-one|repeat] <folder, file or URL>\n", me);
     return 2;
 }
 
@@ -75,12 +75,14 @@ int main(int argc, char** argv) {
     platform::AudioPlay out(e);
     e.set_volume(volume);
     e.set_order(order);
-    e.open(argv[optind]);
+    const std::string what = argv[optind];
+    if (what.rfind("http://", 0) == 0 || what.rfind("https://", 0) == 0) e.open_station(what, what);
+    else e.open(what);
 
     uint32_t track = 0;
     int idle = 0;
     bool paused = false;
-    std::string last_out;
+    std::string last_out, title;
     while (!s_stop) {
         pollfd p{STDIN_FILENO, POLLIN, 0};
         char k[8] = {};
@@ -110,6 +112,10 @@ int main(int argc, char** argv) {
             paused = e.paused();
             std::printf("%s%d/%d %s, %u Hz -> %s%s\n", tty ? "\r\033[K" : "", s.index + 1, s.count,
                         name ? name + 1 : s.path.c_str(), s.rate, where.c_str(), paused ? ", paused" : "");
+        }
+        if (s.live && s.title != title) {
+            title = s.title;
+            std::printf("%s%s: %s\n", tty ? "\r\033[K" : "", s.station.c_str(), title.c_str());
         }
         if (tty) {
             std::printf("\r\033[K%s %02u:%02u / %02u:%02u  vol %d%s", e.paused() ? "||" : "> ", sec / 60, sec % 60,

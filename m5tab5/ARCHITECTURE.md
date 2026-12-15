@@ -1712,3 +1712,36 @@ takes the codes such a key could send.
 
 *Checked:* each letter, by pictures from the PC build; the list in five
 languages. *Not checked:* a board: what Fn and Q, W, E send.
+
+### 9018 -- cardputerzero/: a station plays
+
+`netdec.c` is the Tab5's, unchanged, and so are the headers that decide:
+`netplan.h`, `icydemux.h`, `hlsplay.h`, `hlsseg.h`, `tsdemux.h`,
+`bufferplan.h`'s times. `netstream.c` is bound to ESP-IDF's HTTP client, so
+`src/net/netstream_curl.cpp` is `netstream.h` again, on the system's
+libcurl. `radiobrowser.h` gets two casts, for C++.
+
+- **It goes through the engine's ring**, as files do: sound after 4 s of it,
+  and 4 s again if it runs dry. No next, previous or seek. A pause closes
+  the connection.
+- **Titles wait.** The network is ahead of the decoder and the decoder of
+  the ear, up to 24 s; each title is kept with its place in both rings, and
+  shown within about a second of when it is heard.
+- **Ogg goes on into the next stream**, for stations only: there it is the
+  next song, and its comments hold the title (`simple_dec_av.h`). A file
+  still ends with its first, as on the Tab5.
+- **Two things `netdec.c` would do to a station, kept from it here**, and
+  perhaps worth a look on the Tab5. It decides what a stream is from its
+  first read, for good, so a first read of 189 bytes is "Unrecognised
+  stream": nothing is given to it until there are 2 KB. And a body that
+  begins with an ID3 tag is "Reading tag" for ever: the tag is dropped.
+
+Not here: `netstream.c`'s splice, so a reconnect may repeat a few seconds;
+FLAC outside Ogg, and HLS in MP4 or encrypted, as on the Tab5.
+
+*Checked:* `radio_check`, against a server of its own: MP3, AAC, chained
+Ogg, Opus, HLS both ways, redirects, Shoutcast's status line, a drop, a
+stall, a pause, a slow start, pages and playlists that are not stations.
+Under ASan, UBSan and ThreadSanitizer, and as arm64 under qemu with the
+board image's libcurl and libavcodec. *Not checked:* a real station, HTTPS,
+or a board -- this was written where neither could be reached.

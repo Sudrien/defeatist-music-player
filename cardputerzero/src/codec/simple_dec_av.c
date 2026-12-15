@@ -35,6 +35,7 @@
 #include <libavutil/log.h>
 
 #include "esp_log.h"
+#include "simple_dec_av.h"
 #include "tsdemux.h"
 
 static const char *TAG = "simple_dec";
@@ -96,6 +97,8 @@ typedef struct {
         int64_t pos;            /* granule at the end of the last page */
         bool ended;
     } ogg;
+    simple_dec_av_comments_t comments;  /* a station's Ogg: simple_dec_av.h */
+    void *comments_ctx;
 
     tsdemux_t ts;
     buf_t es;                   /* what the transport stream carried */
@@ -459,6 +462,7 @@ static esp_audio_err_t ogg_packet(dec_t *d, const uint8_t *p, size_t n)
             return n < 255 && buf_add(&d->ogg.ident, p, n) ? ESP_AUDIO_ERR_OK
                                                           : ESP_AUDIO_ERR_FAIL;
         }
+        if (d->ogg.headers && d->comments && n > 7) d->comments(p + 7, n - 7, d->comments_ctx);
         return d->ogg.headers ? ESP_AUDIO_ERR_OK : vorbis_open(d, p, n);
     case OGG_OPUS:
         if (!d->ogg.headers) return decode(d, p, n);
@@ -467,12 +471,14 @@ static esp_audio_err_t ogg_packet(dec_t *d, const uint8_t *p, size_t n)
             d->ogg.pre_skip = le16(p + 10);
             return av_open(d, AV_CODEC_ID_OPUS, p, n, 48000, p[9], false);
         }
+        if (d->comments && n > 8) d->comments(p + 8, n - 8, d->comments_ctx);
         return ESP_AUDIO_ERR_OK;
     case OGG_FLAC:
         if (!d->c) {
             if (n < 17 + FLAC_STREAMINFO) return ESP_AUDIO_ERR_FAIL;
             return av_open(d, AV_CODEC_ID_FLAC, p + 17, FLAC_STREAMINFO, 0, 0, false);
         }
+        if (d->comments && n > 4 && (p[0] & 0x7f) == 4) d->comments(p + 4, n - 4, d->comments_ctx);
         return p[0] == 0xff ? decode(d, p, n) : ESP_AUDIO_ERR_OK;
     }
     return ESP_AUDIO_ERR_FAIL;
@@ -527,9 +533,21 @@ static void ogg_trim(dec_t *d, int64_t granule, bool eos)
     d->ogg.pos = granule;
 }
 
+/* Ready for the next stream in a chain. */
+static void ogg_again(dec_t *d)
+{
+    avcodec_free_context(&d->c);
+    av_packet_free(&d->pkt);
+    av_frame_free(&d->fr);
+    buf_free(&d->ogg.part);
+    buf_free(&d->ogg.ident);
+    memset(&d->ogg, 0, sizeof d->ogg);
+}
+
 /* One page. */
 static esp_audio_err_t ogg_step(dec_t *d)
 {
+    if (d->ogg.ended && d->comments) ogg_again(d);
     if (d->ogg.ended) {                 /* a chained stream: not played */
         d->in_pos = d->in.n;
         return ESP_AUDIO_ERR_OK;
@@ -553,6 +571,7 @@ static esp_audio_err_t ogg_step(dec_t *d)
         const uint8_t *q = lace + segs;
         d->in_pos += whole;
 
+        if (d->ogg.have && d->comments && serial != d->ogg.serial && (flags & 2)) ogg_again(d);
         if (!d->ogg.have) {
             if (!(flags & 2)) continue;
             if (body >= 30 && memcmp(q, "\x01vorbis", 7) == 0) {
@@ -709,6 +728,15 @@ esp_audio_err_t esp_audio_simple_dec_register_default(void)
     return ESP_AUDIO_ERR_OK;
 }
 
+static _Thread_local simple_dec_av_comments_t s_comments;
+static _Thread_local void *s_comments_ctx;
+
+void simple_dec_av_live(simple_dec_av_comments_t comments, void *ctx)
+{
+    s_comments = comments;
+    s_comments_ctx = ctx;
+}
+
 #define ALAC_CONFIG 24
 
 static esp_audio_err_t alac_open(dec_t *d, const esp_audio_simple_dec_cfg_t *cfg)
@@ -742,6 +770,8 @@ esp_audio_err_t esp_audio_simple_dec_open(esp_audio_simple_dec_cfg_t *cfg,
     if (!d) return ESP_AUDIO_ERR_MEM_LACK;
     d->type = cfg->dec_type;
     d->frame_mode = cfg->use_frame_dec;
+    d->comments = s_comments;
+    d->comments_ctx = s_comments_ctx;
     tsdemux_init(&d->ts);
     if (alac) {
         const esp_audio_err_t e = alac_open(d, cfg);
@@ -769,6 +799,14 @@ esp_audio_err_t esp_audio_simple_dec_process(esp_audio_simple_dec_handle_t dec,
         if (d->last_taken && !raw->eos) {
             const esp_audio_err_t e = restart(d);
             if (e != ESP_AUDIO_ERR_OK) return e;
+        }
+
+        /* A station's is used up before more is taken, so that what has
+         * been read is what is about to be heard. */
+        if (d->comments && in_left(d)) {
+            const esp_audio_err_t e = run(d);
+            if (e != ESP_AUDIO_ERR_OK) return e;
+            if (d->out.n) goto give;
         }
 
         /* All of it but the last byte; that one too at the end, unsaid. */
@@ -805,6 +843,7 @@ esp_audio_err_t esp_audio_simple_dec_process(esp_audio_simple_dec_handle_t dec,
         if (!d->out.n) return ESP_AUDIO_ERR_OK;
     }
 
+give:;
     const size_t fb = frame_bytes(d);
     size_t n = d->out.n - d->out_pos;
     if (n > frame->len) n = frame->len - frame->len % fb;

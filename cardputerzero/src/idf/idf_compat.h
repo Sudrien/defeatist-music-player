@@ -75,12 +75,14 @@ uint32_t esp_random(void);
 static inline void *heap_caps_malloc(size_t n, uint32_t caps) { (void)caps; return malloc(n); }
 static inline void *heap_caps_calloc(size_t n, size_t sz, uint32_t caps) { (void)caps; return calloc(n, sz); }
 static inline void *heap_caps_realloc(void *p, size_t n, uint32_t caps) { (void)caps; return realloc(p, n); }
+static inline size_t heap_caps_get_free_size(uint32_t caps) { (void)caps; return 0; }   /* for a log */
 static inline void heap_caps_free(void *p) { free(p); }
 
 /* --- FreeRTOS ----------------------------------------------------------- */
 typedef int BaseType_t;
 typedef unsigned UBaseType_t;
 typedef uint32_t TickType_t;
+typedef unsigned char StackType_t;
 #define pdTRUE                      1
 #define pdFALSE                     0
 #define pdPASS                      1
@@ -91,6 +93,19 @@ static inline void vTaskDelay(TickType_t t)
 {
     const struct timespec d = { (time_t)(t / 1000), (long)(t % 1000) * 1000000 };
     nanosleep(&d, NULL);
+}
+/* The stack's low end, for netdec.c's check of what is left of it. */
+static inline StackType_t *xTaskGetStackStart(void *task)
+{
+    (void)task;
+    pthread_attr_t a;
+    void *low = NULL;
+    size_t n = 0;
+    if (pthread_getattr_np(pthread_self(), &a) == 0) {
+        pthread_attr_getstack(&a, &low, &n);
+        pthread_attr_destroy(&a);
+    }
+    return (StackType_t *)low;
 }
 static inline TickType_t xTaskGetTickCount(void) { return (TickType_t)(esp_timer_get_time() / 1000); }
 

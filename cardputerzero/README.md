@@ -36,7 +36,7 @@ how to change them.
 ## Build and check on a PC
 
 Needs CMake 3.25, Ninja, a C++ compiler, and on Debian and Ubuntu
-`libavcodec-dev libavutil-dev libsdl2-dev libfreetype-dev libpng-dev
+`libavcodec-dev libavutil-dev libcurl4-openssl-dev libsdl2-dev libfreetype-dev libpng-dev
 zlib1g-dev`. `build/pc/defeatist` is then the app in a window.
 
     cmake -S . -B build/pc -G Ninja
@@ -61,8 +61,8 @@ configure downloads M5Stack's sysroot (435 MB) into `.cache/`;
     cmake/check-deb.sh dist/*.deb
 
 On the board, `sudo apt install ./defeatist-music-player_*_arm64.deb`, by
-which apt also fetches libavcodec. `defeatist_play <folder>` is the player
-without its screen, for a terminal.
+which apt also fetches libavcodec. `defeatist_play <folder or station's URL>` is the
+player without its screen, for a terminal.
 
 To check the decoder there, copy `build/cp0/decode_check` and `../m5tab5/test_audio_files` to the
 board, then:

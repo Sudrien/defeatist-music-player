@@ -665,9 +665,9 @@ static inline bool radiobrowser_art_refused_host(const char *url)
     if (!h) return false;
     h += 3;
     size_t n = strcspn(h, "/?#");
-    const char *at = memchr(h, '@', n);          /* userinfo@host */
+    const char *at = (const char *)memchr(h, '@', n);   /* userinfo@host */
     if (at) { n -= (size_t)(at + 1 - h); h = at + 1; }
-    const char *colon = memchr(h, ':', n);       /* host:port */
+    const char *colon = (const char *)memchr(h, ':', n);   /* host:port */
     if (colon) n = (size_t)(colon - h);
     while (n && h[n - 1] == '.') n--;            /* "host." is the host */
     for (size_t i = 0; i < sizeof k_refused / sizeof *k_refused; i++) {

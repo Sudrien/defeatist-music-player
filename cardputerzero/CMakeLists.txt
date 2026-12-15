@@ -21,7 +21,8 @@ if(DEFEATIST_TSAN)
     add_link_options(-fsanitize=thread)
 endif()
 if(DEFEATIST_SANITIZE)
-    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    # Locals on the stack, where netdec.c measures what is left of it.
+    add_compile_options(-fsanitize=address,undefined --param=asan-use-after-return=0 -fno-omit-frame-pointer -g)
     add_link_options(-fsanitize=address,undefined)
 endif()
 
@@ -79,6 +80,15 @@ else()
 endif()
 find_package(Threads REQUIRED)
 
+# libcurl: the system's too, for radio, and by the same rule.
+if(CMAKE_CROSSCOMPILING)
+    add_library(curl_system INTERFACE)
+    target_link_libraries(curl_system INTERFACE "${_lib}/libcurl.so.4")
+else()
+    pkg_check_modules(CURL REQUIRED IMPORTED_TARGET "libcurl>=7.85")
+    add_library(curl_system ALIAS PkgConfig::CURL)
+endif()
+
 # The decoder: the Tab5's files, and what they stand on here.
 set(TAB5_DECODER_SOURCES
     "${TAB5}/main/decoder.c"
@@ -119,12 +129,16 @@ set_source_files_properties(${TAB5_PLAYLIST_SOURCES} PROPERTIES COMPILE_OPTIONS 
 add_library(defeatist_player STATIC
     ${TAB5_PLAYLIST_SOURCES}
     src/engine/player_engine.cpp
+    "${TAB5}/main/netdec.c"
+    src/net/http.cpp
+    src/net/netstream_curl.cpp
     src/platform/audio_play.cpp
 )
-target_include_directories(defeatist_player PUBLIC src/engine src/platform)
+target_include_directories(defeatist_player PUBLIC src/engine src/net src/platform)
+target_compile_definitions(defeatist_player PUBLIC "DEFEATIST_VERSION=\"${PROJECT_VERSION}\"")
 target_include_directories(defeatist_player SYSTEM PRIVATE "${miniaudio_SOURCE_DIR}")
 target_compile_options(defeatist_player PRIVATE -Wall -Wextra)
-target_link_libraries(defeatist_player PUBLIC defeatist_decoder ${CMAKE_DL_LIBS})
+target_link_libraries(defeatist_player PUBLIC defeatist_decoder curl_system ${CMAKE_DL_LIBS})
 
 add_executable(defeatist_play tools/defeatist_play.cpp)
 target_compile_options(defeatist_play PRIVATE -Wall -Wextra)
@@ -197,6 +211,11 @@ add_executable(engine_check tools/engine_check.cpp)
 target_compile_options(engine_check PRIVATE -Wall -Wextra)
 target_link_libraries(engine_check PRIVATE defeatist_player)
 add_test(NAME engine COMMAND engine_check "${TAB5}/test_audio_files" "${CMAKE_CURRENT_BINARY_DIR}/engine_check.tmp")
+
+add_executable(radio_check tools/radio_check.cpp)
+target_compile_options(radio_check PRIVATE -Wall -Wextra)
+target_link_libraries(radio_check PRIVATE defeatist_player)
+add_test(NAME radio COMMAND radio_check "${TAB5}/test_audio_files")
 
 add_executable(decode_check tools/decode_check.c)
 target_compile_options(decode_check PRIVATE -Wall -Wextra)
