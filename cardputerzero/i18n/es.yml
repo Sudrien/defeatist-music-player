@@ -63,6 +63,8 @@ es:
     # ui/shell.cpp
     "USB": "USB"
     # ui/shell.cpp
+    "Version": "Versión"
+    # ui/shell.cpp
     "Volume": "Volumen"
     # ui/shell.cpp
     "Would not play: ": "No se pudo reproducir: "

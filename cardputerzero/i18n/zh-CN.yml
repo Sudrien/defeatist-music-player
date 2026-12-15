@@ -63,6 +63,8 @@ zh-CN:
     # ui/shell.cpp
     "USB": "USB"
     # ui/shell.cpp
+    "Version": "版本"
+    # ui/shell.cpp
     "Volume": "音量"
     # ui/shell.cpp
     "Would not play: ": "无法播放："

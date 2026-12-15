@@ -5,7 +5,15 @@
 # screen of its own. README.md has the commands.
 
 cmake_minimum_required(VERSION 3.25)
-project(defeatist_cp0 VERSION 0.1.0 LANGUAGES C CXX)
+project(defeatist_cp0 LANGUAGES C CXX)
+
+# The tag it is built from; the workflow says (.github/workflows/
+# cardputerzero.yml), and no file here is changed for a release.
+set(DEFEATIST_RELEASE v0.0.0-dev CACHE STRING "Version, as a tag: vX.Y.Z or vX.Y.Z-suffix")
+if(NOT DEFEATIST_RELEASE MATCHES "^v([0-9]+\\.[0-9]+\\.[0-9]+(-[A-Za-z0-9.]+)?)$")
+    message(FATAL_ERROR "DEFEATIST_RELEASE is ${DEFEATIST_RELEASE}, not vX.Y.Z or vX.Y.Z-suffix")
+endif()
+set(DEFEATIST_VERSION "${CMAKE_MATCH_1}")
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_EXTENSIONS ON)
@@ -135,7 +143,7 @@ add_library(defeatist_player STATIC
     src/platform/audio_play.cpp
 )
 target_include_directories(defeatist_player PUBLIC src/engine src/net src/platform)
-target_compile_definitions(defeatist_player PUBLIC "DEFEATIST_VERSION=\"${PROJECT_VERSION}\"")
+target_compile_definitions(defeatist_player PUBLIC "DEFEATIST_VERSION=\"${DEFEATIST_VERSION}\"")
 target_include_directories(defeatist_player SYSTEM PRIVATE "${miniaudio_SOURCE_DIR}")
 target_compile_options(defeatist_player PRIVATE -Wall -Wextra)
 target_link_libraries(defeatist_player PUBLIC defeatist_decoder curl_system ${CMAKE_DL_LIBS})

@@ -275,6 +275,7 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
         v.push_back({_("Play"), order_name(engine_.order()), false});
         v.push_back({_("Output"), kind, false});
         v.push_back({_("Language"), language_ < 0 ? _("as the system") : i18n_lang_name(static_cast<i18n_lang_t>(language_)), false});
+        v.push_back({_("Version"), DEFEATIST_VERSION, false});
         break;
     }
     default:

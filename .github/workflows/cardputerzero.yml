@@ -1,0 +1,172 @@
+# SPDX-License-Identifier: MIT
+name: Build the CardputerZero package
+
+# The player in cardputerzero/ as an arm64 .deb (9020). A v* tag tests,
+# builds, installs it once on a Debian 13, and adds it to that tag's
+# release, beside the Tab5's files that main.yml puts there. A manual run
+# does the same for any ref, and releases only when asked.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      git_ref:
+        description: 'Git tag, branch, or commit to build (e.g. v0.9.0-pre1)'
+        required: true
+        default: 'main'
+        type: string
+      release:
+        description: 'Also add the .deb to the release of this tag'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  REF: ${{ inputs.git_ref || github.ref_name }}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.git_ref || github.ref }}
+
+      - name: Install the libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build pkg-config libavcodec-dev libavutil-dev \
+            libcurl4-openssl-dev libsdl2-dev libfreetype-dev libpng-dev zlib1g-dev
+
+      - name: Build and test on the runner
+        working-directory: cardputerzero
+        run: |
+          cmake -S . -B build/pc -G Ninja
+          cmake --build build/pc
+          ctest --test-dir build/pc --output-on-failure
+
+  package:
+    needs: test
+    runs-on: ubuntu-24.04
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      file: ${{ steps.deb.outputs.file }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.git_ref || github.ref }}
+
+      # v0.9.0-pre1 is Debian's 0.9.0~pre1, which apt puts before 0.9.0.
+      # What is not a tag is 0.0.0~<commit>, before every release.
+      - name: Work out the version
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          if { [ "$EVENT" = push ] && [ "$REF_TYPE" = tag ]; } ||
+             git ls-remote --exit-code --tags origin "refs/tags/$REF" > /dev/null; then
+            version=$REF
+            if ! [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]]; then
+              echo "::error::tag '$REF' is not vX.Y.Z or vX.Y.Z-suffix, so it gives no package version"
+              exit 1
+            fi
+            if [ "$EVENT" = push ] || [ "$RELEASE" = true ]; then release=true; fi
+          elif [ "$RELEASE" = true ]; then
+            echo "::error::'$REF' is not a tag; a release can only be made from a tag"
+            exit 1
+          else
+            version=v0.0.0-g$(git rev-parse --short HEAD)
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release=${release:-false}" >> "$GITHUB_OUTPUT"
+
+      - name: Install the cross compiler
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build g++-aarch64-linux-gnu
+
+      # The first configure downloads M5Stack's sysroot, 435 MB.
+      - name: Build the package
+        working-directory: cardputerzero
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          cmake -S . -B build/cp0 -G Ninja -DDEFEATIST_RELEASE="$VERSION" \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/toolchains/cp0-aarch64-linux-gnu.cmake"
+          cmake --build build/cp0
+          cpack --config build/cp0/CPackConfig.cmake -B dist
+
+      - name: Check that no library is in it
+        id: deb
+        working-directory: cardputerzero
+        run: |
+          deb=$(ls dist/*.deb)
+          cmake/check-deb.sh "$deb"
+          dpkg-deb -I "$deb"
+          dpkg-deb -c "$deb"
+          echo "file=$(basename "$deb")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: defeatist-cardputerzero
+          path: cardputerzero/dist/*.deb
+          if-no-files-found: error
+
+  # The board's system, if not the board: that apt finds everything in
+  # Depends, and that the programs start with what it found.
+  install:
+    needs: package
+    runs-on: ubuntu-24.04-arm
+    container: debian:trixie
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: defeatist-cardputerzero
+
+      - name: Install and start it
+        env:
+          DEB: ${{ needs.package.outputs.file }}
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends "./$DEB"
+          defeatist --version
+          defeatist_play --version
+
+  release:
+    needs: [package, install]
+    if: needs.package.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    # attestations and id-token: a signed record that this .deb was built
+    # here, from this commit, as main.yml's are:
+    #   gh attestation verify <file> --repo Sudrien/defeatist-music-player-for-m5tab5
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: defeatist-cardputerzero
+
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ needs.package.outputs.file }}
+
+      # Whichever workflow is first makes the release, and the other adds
+      # to it. A tag with a suffix is a prerelease; main.yml does not say,
+      # which leaves this as it is.
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.REF }}
+          name: ${{ env.REF }}
+          prerelease: ${{ contains(env.REF, '-') }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: ${{ needs.package.outputs.file }}

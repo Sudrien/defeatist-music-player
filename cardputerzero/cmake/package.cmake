@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: MIT
 #
-# defeatist-music-player_<version>_arm64.deb, with CPack:
-#
-#     cpack --config build/cp0/CPackConfig.cmake -B dist
+# defeatist-music-player_<version>_arm64.deb, with CPack. The package is
+# made by .github/workflows/cardputerzero.yml, from a tag.
 #
 # FFmpeg's libraries are in Depends and not in the package: Debian's build
 # of them is GPL (ARCHITECTURE.md, 9012). cmake/check-deb.sh looks.
@@ -20,12 +19,14 @@ install(FILES "${miniaudio_SOURCE_DIR}/LICENSE" DESTINATION ${_doc} RENAME LICEN
 
 set(CPACK_GENERATOR DEB)
 set(CPACK_PACKAGE_NAME defeatist-music-player)
-set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+# 0.9.0~pre1 is before 0.9.0 to apt, and 0.9.0-pre1 is after it. The file's
+# name has the -, as GitHub would change a ~ there.
+string(REPLACE "-" "~" CPACK_PACKAGE_VERSION "${DEFEATIST_VERSION}")
 set(CPACK_PACKAGING_INSTALL_PREFIX /usr)
 set(CPACK_STRIP_FILES ON)
 set(CPACK_INSTALL_DEFAULT_DIRECTORY_PERMISSIONS
     OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+set(CPACK_DEBIAN_FILE_NAME "defeatist-music-player_${DEFEATIST_VERSION}_arm64.deb")
 set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE arm64)
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Sudrien <_+github@sudrien.net>")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Music player for the CardputerZero")

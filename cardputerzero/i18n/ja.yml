@@ -63,6 +63,8 @@ ja:
     # ui/shell.cpp
     "USB": "USB"
     # ui/shell.cpp
+    "Version": "バージョン"
+    # ui/shell.cpp
     "Volume": "音量"
     # ui/shell.cpp
     "Would not play: ": "再生できません："

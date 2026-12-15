@@ -63,6 +63,8 @@ pt:
     # ui/shell.cpp
     "USB": "USB"
     # ui/shell.cpp
+    "Version": "Versão"
+    # ui/shell.cpp
     "Volume": "Volume"
     # ui/shell.cpp
     "Would not play: ": "Não foi possível tocar: "

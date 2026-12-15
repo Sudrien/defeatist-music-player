@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include <csignal>
+#include <cstdio>
 #include <cstdlib>
 #include <string>
 
@@ -67,7 +68,11 @@ uint32_t scripted(const std::string& keys, size_t& at) {
 
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 1 && std::string(argv[1]) == "--version") {
+        std::printf("defeatist %s\n", DEFEATIST_VERSION);
+        return 0;
+    }
     compat_log_level = ESP_LOG_INFO;
     if (const char* l = std::getenv("DEFEATIST_LOG")) compat_log_level = static_cast<esp_log_level_t>(std::atoi(l));
     struct sigaction sa {};

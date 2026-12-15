@@ -1769,3 +1769,28 @@ keeping and dropping, the count sent; the app driven by keys under ASan and
 UBSan, and ThreadSanitizer, which reports LVGL's draw threads as before.
 *Not checked:* radio-browser.info itself; a board; the translations, by a
 reader.
+
+### 9020 -- the CardputerZero package, made by a tag
+
+`.github/workflows/cardputerzero.yml`, after errant-moving-map's. A `v*`
+tag tests on the runner, cross builds, checks that no library is in the
+package, installs it in a Debian 13 arm64 container and starts both
+programs there, and then attests it and adds it to the release that
+`main.yml` puts the Tab5's files in. Either may finish first.
+
+Different from Errant's:
+
+- **`v0.9.0-pre1` is Debian's `0.9.0~pre1`.** As `0.9.0-pre1` it would be
+  newer than `0.9.0`, and whoever had the prerelease would keep it. The
+  file's name has the `-`, since GitHub changes a `~` there.
+- **No file holds the version**, so none is changed and nothing is pushed to
+  main: `-DDEFEATIST_RELEASE=<tag>`. Any other build says 0.0.0. `defeatist
+  --version` and Settings' last row have it.
+- **A tag with a suffix is marked a prerelease.** `main.yml` does not mark
+  its release, so until the CardputerZero's job has run, some ten minutes,
+  such a release is shown as a full one.
+
+*Checked:* actionlint; the version step's script with tags, branches and
+bad names; the build steps in a clean clone, from the sysroot's download on.
+*Not checked:* the workflow, which only GitHub can run; the packing step,
+of which only CPack's settings and the installed files were looked at.

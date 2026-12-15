@@ -38,6 +38,10 @@ int usage(const char* me) {
 } // namespace
 
 int main(int argc, char** argv) {
+    if (argc > 1 && std::string(argv[1]) == "--version") {
+        std::printf("defeatist_play %s\n", DEFEATIST_VERSION);
+        return 0;
+    }
     if (const char* l = std::getenv("DEFEATIST_LOG")) compat_log_level = static_cast<esp_log_level_t>(std::atoi(l));
     int volume = 60;
     play_order_t order = PLAY_ORDER_ALL;
