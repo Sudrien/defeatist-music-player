@@ -55,9 +55,7 @@ fr:
     # ui/shell.cpp
     "files": "fichiers"
     # ui/shell.cpp
-    "louder, quieter": "plus fort, moins fort"
-    # ui/shell.cpp
-    "next, previous": "suivant, précédent"
+    "mute, quieter, louder": "muet, moins fort, plus fort"
     # ui/shell.cpp
     "none found": "aucune"
     # ui/shell.cpp
@@ -67,11 +65,13 @@ fr:
     # ui/shell.cpp
     "out of a folder; held, exit": "remonter ; maintenue, quitter"
     # ui/shell.cpp
-    "pause": "pause"
-    # ui/shell.cpp
     "play, open, change": "lire, ouvrir, changer"
     # ui/shell.cpp
+    "play, pause": "lecture, pause"
+    # ui/shell.cpp
     "podcast": "podcast"
+    # ui/shell.cpp
+    "previous, next": "précédent, suivant"
     # ui/shell.cpp
     "radio": "radio"
     # ui/shell.cpp

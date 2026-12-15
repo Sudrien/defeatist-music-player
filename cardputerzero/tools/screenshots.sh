@@ -41,7 +41,7 @@ album='\n\n\n'      # Music, Albums, the album
 shot files    6000 "$album\\n"
 shot next     7000 "$album\\nnn"
 shot restart  2500 '' keep
-shot pause    7500 "$album\\n// ;"
+shot pause    7500 "$album\\nee d"
 shot podcast  5500 "$album\\n5"
 shot radio    5500 "$album\\n6"
 shot sleep    7000 "$album\\n7xx\\n"

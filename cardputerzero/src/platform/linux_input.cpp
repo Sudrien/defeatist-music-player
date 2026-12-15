@@ -102,7 +102,8 @@ void dispatch_nav_key(uint32_t key) {
  * and a list. Not the volume, which would be at the top in half a second. */
 bool repeats(uint32_t key) {
     return key == kKeyBrightnessDown || key == kKeyBrightnessUp ||
-           key == LV_KEY_UP || key == LV_KEY_DOWN || key == 'f' || key == 'x';
+           key == LV_KEY_UP || key == LV_KEY_DOWN || key == 'f' || key == 'x' ||
+           key == 'l' || key == 'm';
 }
 
 bool emit_global_key(uint32_t key, bool long_pressed) {
@@ -252,6 +253,29 @@ uint32_t map_evdev_key(uint16_t code) {
             return '7';
         case KEY_8:
             return '8';
+        /* Fn and a key the keyboard prints a player's mark on is that key.
+         * Which of two codes the keyboard sends for a mark is not known
+         * here, so both are taken; mute and the volume are the launcher's. */
+        case KEY_PLAYPAUSE:
+        case KEY_PLAY:
+        case KEY_PAUSE:
+            return 'q';
+        case KEY_REWIND:
+        case KEY_PREVIOUSSONG:
+            return 'w';
+        case KEY_FASTFORWARD:
+        case KEY_NEXTSONG:
+            return 'e';
+        case KEY_MUTE:
+            return 'a';
+        case KEY_VOLUMEDOWN:
+            return 's';
+        case KEY_VOLUMEUP:
+            return 'd';
+        case KEY_PAGEUP:
+            return 'l';
+        case KEY_PAGEDOWN:
+            return 'm';
         case KEY_SYSRQ:
             return kKeyPrintScreen;
         case KEY_HELP:

@@ -13,13 +13,17 @@ folders; podcasts and radio are to come. Not yet tried on a board.
 | 4 5 6 7 8 | files, podcast, radio, sleep, settings |
 | F X Z C, or Fn and an arrow | up, down, left, right: those that do something are shown after the title |
 | Enter | play, open, change |
-| Space | pause |
-| N, P | next; the track's start, and again soon, the one before |
-| , / | 10 s back, 10 s on |
-| ; . | louder, quieter |
+| Q, Space | play, pause |
+| W, E | 10 s back, 10 s on |
+| A, S, D | mute, quieter, louder |
+| P, N | the track's start, and again soon, the one before; next |
+| L, M | five rows up, down |
 | Esc | out of a folder; held 3 s, exit |
 | Fn and U, Fn and I | the screen dimmer, brighter |
 | H, Help | the keys |
+
+Q W E, A S D, F X Z C, L and M are where the keyboard has those marks in
+red, and work with Fn or without.
 
 Sound goes to a USB sound card if there is one (with the Host/Slave switch
 at Host), else a Bluetooth headset, else the speaker or the jack; Settings

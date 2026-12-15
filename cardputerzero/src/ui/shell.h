@@ -9,11 +9,12 @@
  *     F X Z C, or Fn and an arrow    up, down, left, right on a page: those
  *                                    that do something are after its title
  *     Enter                          play, open, change
- *     Space                          pause
- *     N  P                           next; the start of the track, and
- *                                    again soon, the one before
- *     , /   the arrow keys' own      10 s back and on
- *     ; .   marks, without Fn        volume
+ *     Q, Space                       play, pause       As the keyboard has
+ *     W  E                           10 s back and on  them in red, with Fn
+ *     A  S  D                        mute, volume      or without
+ *     L  M                           a page of rows up, down
+ *     P  N                           the start of the track, and again
+ *                                    soon, the one before; next
  *     Esc, Backspace                 out of a folder; held 3 s, Esc exits
  *     Fn and U, Fn and I             the screen dimmer, brighter
  *     H, Help                        these
@@ -55,6 +56,8 @@ private:
     void tick();                /* four times a second */
     void refresh_status();
     void set_language(int language);
+    void apply_volume();
+    void step_volume(int by);
     void refresh_title();
     void refresh_now(const engine::PlayerStatus& s);
     void refresh_page(const engine::PlayerStatus& s);
@@ -94,6 +97,7 @@ private:
     int64_t sleep_at_us_ = 0;               /* 0: off */
     int sleep_step_ = 0;
     int sleep_from_ = -1;                   /* the volume before the fade */
+    bool muted_ = false;
     int volume_ = 60;                       /* the listener's, through the fade too */
 
     uint32_t held_ = 0;

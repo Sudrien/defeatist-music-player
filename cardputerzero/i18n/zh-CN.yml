@@ -55,9 +55,7 @@ zh-CN:
     # ui/shell.cpp
     "files": "文件"
     # ui/shell.cpp
-    "louder, quieter": "增大、减小音量"
-    # ui/shell.cpp
-    "next, previous": "下一首、上一首"
+    "mute, quieter, louder": "静音、减小、增大音量"
     # ui/shell.cpp
     "none found": "未找到"
     # ui/shell.cpp
@@ -67,11 +65,13 @@ zh-CN:
     # ui/shell.cpp
     "out of a folder; held, exit": "上级文件夹；按住退出"
     # ui/shell.cpp
-    "pause": "暂停"
-    # ui/shell.cpp
     "play, open, change": "播放、打开、更改"
     # ui/shell.cpp
+    "play, pause": "播放、暂停"
+    # ui/shell.cpp
     "podcast": "播客"
+    # ui/shell.cpp
+    "previous, next": "上一首、下一首"
     # ui/shell.cpp
     "radio": "电台"
     # ui/shell.cpp

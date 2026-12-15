@@ -55,9 +55,7 @@ ja:
     # ui/shell.cpp
     "files": "ファイル"
     # ui/shell.cpp
-    "louder, quieter": "音量を上げる、下げる"
-    # ui/shell.cpp
-    "next, previous": "次へ、前へ"
+    "mute, quieter, louder": "消音、音量を下げる、上げる"
     # ui/shell.cpp
     "none found": "見つかりません"
     # ui/shell.cpp
@@ -67,11 +65,13 @@ ja:
     # ui/shell.cpp
     "out of a folder; held, exit": "上のフォルダへ、長押しで終了"
     # ui/shell.cpp
-    "pause": "一時停止"
-    # ui/shell.cpp
     "play, open, change": "再生、開く、変更"
     # ui/shell.cpp
+    "play, pause": "再生、一時停止"
+    # ui/shell.cpp
     "podcast": "番組"
+    # ui/shell.cpp
+    "previous, next": "前へ、次へ"
     # ui/shell.cpp
     "radio": "ラジオ"
     # ui/shell.cpp

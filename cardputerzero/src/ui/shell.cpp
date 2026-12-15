@@ -25,6 +25,8 @@
 namespace ui {
 namespace {
 
+constexpr int kPage = 5;        /* the rows that show */
+
 /* The keys' centres under the screen, in its pixels (the sibling apps'). */
 constexpr std::array<int, 5> kKeyX = {54, 109, 162, 213, 266};
 
@@ -91,7 +93,7 @@ std::string sleep_name(int step) {
 
 Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Settings& settings)
     : engine_(engine), output_(output), last_track_(settings.track), volume_(settings.volume) {
-    engine_.set_volume(volume_);
+    apply_volume();
     engine_.set_order(static_cast<play_order_t>(settings.order));
 
     lv_obj_t* s = lv_screen_active();
@@ -161,7 +163,7 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
     visible(toast_, false);
 
     help_ = box(lv_layer_top(), 0, kTitleHeight, kWidth, kHeight - kTitleHeight, kBlack);
-    const std::array<const char*, 7> keys = {"F X Z C", "Enter", "Space", "N  P", ",  /", ";  .", "Esc"};
+    const std::array<const char*, 7> keys = {"F X Z C", "Enter", "Q", "W  E", "A  S  D", "P  N", "Esc"};
     for (size_t i = 0; i < keys.size(); i++) {
         lv_obj_t* k = label(help_, 14, kLit);
         lv_label_set_text(k, keys[i]);
@@ -180,6 +182,15 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
     lv_timer_create([](lv_timer_t* t) { static_cast<Shell*>(lv_timer_get_user_data(t))->tick(); }, 250, this);
 }
 
+void Shell::apply_volume() { engine_.set_volume(muted_ ? 0 : volume_); }
+
+/* A step of the volume also ends a mute. */
+void Shell::step_volume(int by) {
+    muted_ = false;
+    volume_ = std::clamp(volume_ + by, 0, 100);
+    apply_volume();
+}
+
 /* The words that are set once; the rest are set as they are shown. */
 void Shell::set_language(int language) {
     language_ = language;
@@ -190,8 +201,8 @@ void Shell::set_language(int language) {
         lv_obj_align(words_[i], LV_ALIGN_CENTER, kKeyX[i] - kWidth / 2, 0);
     }
     const std::array<const char*, 7> help = {
-        _("up, down, left, right"), _("play, open, change"), _("pause"), _("next, previous"),
-        _("10 s back, 10 s on"), _("louder, quieter"), _("out of a folder; held, exit"),
+        _("up, down, left, right"), _("play, open, change"), _("play, pause"),
+        _("10 s back, 10 s on"), _("mute, quieter, louder"), _("previous, next"), _("out of a folder; held, exit"),
     };
     for (size_t i = 0; i < help.size(); i++) lv_label_set_text(help_words_[i], help[i]);
 }
@@ -253,7 +264,7 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) const {
                          : !o.error.empty()                          ? _("cannot be opened")
                          : o.outputs                                 ? _("when something plays")
                                                                      : _("none found");
-        v.push_back({_("Volume"), std::to_string(volume_), false});
+        v.push_back({_("Volume"), muted_ ? LV_SYMBOL_MUTE : std::to_string(volume_), false});
         v.push_back({_("Play"), order_name(engine_.order()), false});
         v.push_back({_("Output"), kind, false});
         v.push_back({_("Language"), language_ < 0 ? _("as the system") : i18n_lang_name(static_cast<i18n_lang_t>(language_)), false});
@@ -299,6 +310,7 @@ void Shell::refresh_now(const engine::PlayerStatus& s) {
     else set_text(now_text_, last_track_.empty() ? _("Nothing playing") : base(last_track_));
     std::string t = on ? clock_text(s.pos_ms / 1000) : "";
     if (on && s.len_sec) t += " / " + clock_text(s.len_sec);
+    if (muted_) t = std::string(LV_SYMBOL_MUTE " ") + t;
     if (sleep_at_us_) t = std::string(LV_SYMBOL_EYE_CLOSE " ") + t;
     set_text(now_time_, t);
     lv_obj_update_layout(now_time_);
@@ -361,12 +373,12 @@ void Shell::run_sleep() {
     const int64_t now = esp_timer_get_time();
     if (now >= sleep_at_us_) {
         engine_.set_paused(true);
-        engine_.set_volume(volume_);
+        apply_volume();
         sleep_at_us_ = 0;
         sleep_step_ = 0;
         return;
     }
-    engine_.set_volume(sleeptimer_volume(now, sleep_at_us_, volume_));
+    if (!muted_) engine_.set_volume(sleeptimer_volume(now, sleep_at_us_, volume_));
 }
 
 void Shell::enter_folder(const std::string& dir, const std::string& select) {
@@ -404,7 +416,7 @@ void Shell::activate() {
     } else if (tab_ == Sleep) {
         sleep_step_ = i;
         sleep_at_us_ = i ? esp_timer_get_time() + int64_t{sleeptimer_minutes(i)} * 60 * 1000000 : 0;
-        engine_.set_volume(volume_);
+        apply_volume();
     } else if (tab_ == SettingsTab) {
         change(1);
     }
@@ -414,8 +426,7 @@ void Shell::activate() {
 void Shell::change(int by) {
     const int i = list_->selected();
     if (i == 0) {
-        volume_ = std::clamp(volume_ + by * 5, 0, 100);
-        engine_.set_volume(volume_);
+        step_volume(by * 5);
     } else if (i == 1) {
         size_t at = 0;
         while (at < kOrders.size() && kOrders[at] != engine_.order()) at++;
@@ -482,14 +493,20 @@ void Shell::key(uint32_t k, bool held) {
         else if (!folder_.empty()) up();
         else toast(_("Hold Esc to exit"), 4000);
         break;
-    case ' ': play_pause(); break;
+    case 'l': list_->move(-kPage); refresh_title(); break;
+    case 'm': list_->move(kPage); refresh_title(); break;
+    case 'q': case ' ': play_pause(); break;
     case 'n': engine_.next(); break;
     case 'p': engine_.prev(); break;
-    case ',': engine_.seek(sec > 10 ? sec - 10 : 0); break;
-    case '/': engine_.seek(sec + 10); break;
-    case ';': case '.':
-        volume_ = std::clamp(volume_ + (k == ';' ? 5 : -5), 0, 100);
-        engine_.set_volume(volume_);
+    case 'w': engine_.seek(sec > 10 ? sec - 10 : 0); break;
+    case 'e': engine_.seek(sec + 10); break;
+    case 'a':
+        muted_ = !muted_;
+        apply_volume();
+        toast(muted_ ? std::string(LV_SYMBOL_MUTE) : std::string(LV_SYMBOL_VOLUME_MAX "  ") + std::to_string(volume_), 1000);
+        break;
+    case 's': case 'd':
+        step_volume(k == 'd' ? 5 : -5);
         toast(std::string(LV_SYMBOL_VOLUME_MAX "  ") + std::to_string(volume_), 1000);
         break;
     case 'h': case platform::kKeyHelp: help(true); break;

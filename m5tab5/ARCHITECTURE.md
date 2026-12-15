@@ -1689,3 +1689,26 @@ what it did: `check` finds the Tab5's own files up to date, unchanged.
 choice kept over a restart. *Not checked:* by a reader of any of the six;
 and the font is the Japanese cut of Noto Sans CJK, so some characters in
 Chinese have their Japanese shape.
+
+### 9017 -- cardputerzero/: the player's keys where the keyboard has them
+
+9014 gave volume and seeking to ; . , / as "the arrow cluster without Fn".
+That is another Cardputer's keyboard. On the CardputerZero, by the owner's
+photograph of it, those four are Sym with A, B, V and N, and a player's
+keys are printed in red: Q play and pause, W and E back and on, A mute, S
+and D the volume, L and M a page up and down.
+
+They now do that, without Fn, as F X Z C do, and with it: the Fn codes are
+read as the same keys. ; . , / do nothing. P and N are still the previous
+and the next track, and Space still pauses.
+
+W and E are 10 s, not a track, because the marks are the double arrows of
+winding. Mute is new: it is shown beside the time, any step of the volume
+ends it, and it is not kept when the app closes.
+
+The Fn codes of A, S and D are the launcher's `KEY_MUTE`, `KEY_VOLUMEDOWN`
+and `KEY_VOLUMEUP`. Those of Q, W and E are in nothing read here, so each
+takes the codes such a key could send.
+
+*Checked:* each letter, by pictures from the PC build; the list in five
+languages. *Not checked:* a board: what Fn and Q, W, E send.
