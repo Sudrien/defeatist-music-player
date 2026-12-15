@@ -1532,3 +1532,20 @@ ui.c, fonts.c and i18n_tab.c compiled for the P4 at -O2, -Og and -Os,
 `-Wall -Werror`, against ESP-IDF 6.1.1, the registry components stubbed
 where these files do not include them; uifont_tab.c likewise. *Not
 checked:* a full build, the board.
+
+### 9011 -- an Ogg seek to the start says 0, not the first page's end
+
+(9010 is the 105 translations, 637d982, which has no entry here.)
+
+`ogg_seek_find()` reports where the audio resumes: the granule of the page
+before the one it chose. The first audio page has none before it, and the
+answer stayed that page's own granule, which is where it ENDS. Dragged to
+the start, 06, 07 and 18 in `test_audio_files` play from 0.00 and were
+reported at 0.99 s, so the clock ran a page ahead of the sound for the
+rest of the track. It is 0 now, as it already was when no page was chosen.
+
+Found by the CardputerZero port's `decode_check` (9012), which compares
+the pitch after a seek with the second the seek says it reached.
+
+*Checked:* `oggseektest` has the case, five files; all five fail it
+without the change. *Not checked:* an ESP-IDF build, the board.

@@ -619,8 +619,11 @@ long ogg_seek_find(FILE *f, const ogg_seek_t *os, uint32_t sec,
      * is visibly wrong on the bar and is not a wrong POSITION -- the
      * clock is anchored to where it landed, so the two agree.
      */
+    /* 9011: and so is choosing the first audio page. No page ends before
+     * it, so best_granule is still its own -- its END, a second in. */
     if (landed_cs) {
-        *landed_cs = have_best ? cs_of_granule(os, best_granule) : 0;
+        *landed_cs = have_best && best > os->first_audio
+                         ? cs_of_granule(os, best_granule) : 0;
     }
     return best;
 }

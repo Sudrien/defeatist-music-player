@@ -80,6 +80,10 @@ static void probe(const char *name, int want_packets)
         CHECK(os.header_len == (size_t)os.first_audio && memcmp(os.header, d, os.header_len) == 0,
               "%s: the kept header is not the file's first %ld bytes", name, os.first_audio);
         CHECK(os.last_granule > 0, "%s: no length", name);
+        /* 9011: the first page plays from 0, not from where it ends. */
+        uint32_t cs = 12345;
+        CHECK(ogg_seek_find(f, &os, 0, &cs) == os.first_audio && cs == 0,
+              "%s: a seek to 0 s says it landed at %u cs", name, (unsigned)cs);
         printf("  %-18s audio at %6ld of %6ld\n", name, os.first_audio, size);
         ogg_seek_free(&os);
     }
