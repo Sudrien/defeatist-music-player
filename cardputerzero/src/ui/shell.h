@@ -54,6 +54,7 @@ private:
     void show(Tab t);
     void tick();                /* four times a second */
     void refresh_status();
+    void set_language(int language);
     void refresh_title();
     void refresh_now(const engine::PlayerStatus& s);
     void refresh_page(const engine::PlayerStatus& s);
@@ -80,6 +81,8 @@ private:
     lv_obj_t *now_text_, *now_mark_, *now_time_, *now_line_;
     std::array<lv_obj_t*, TabCount> words_{}, marks_{};
     lv_obj_t *toast_, *help_;
+    std::array<lv_obj_t*, 7> help_words_{};
+    int language_ = -1;         /* i18n_lang_t; -1: as the system */
     uint32_t toast_until_ = 0;
     uint32_t ticks_ = 0;
 

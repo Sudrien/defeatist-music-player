@@ -1667,3 +1667,25 @@ From errant-moving-map's CardputerZero app, which has had more use.
 presses from 50 % gave 70 % in a file standing in for the backlight.
 *Not checked:* a board: those keys' codes, the repeat, and who may write
 the file.
+
+### 9016 -- cardputerzero/: seven languages, by the Tab5's i18n
+
+9014 left the CardputerZero in English, because `tools/i18n.py` read one
+folder. It now takes `--src`, `--yml` and `--out` for another program's, as
+errant-moving-map's copy does, and reads C++ there too. Without them it does
+what it did: `check` finds the Tab5's own files up to date, unchanged.
+
+- `i18n.c` is the Tab5's, unchanged. The ROM's tinfl it calls is two
+  functions over zlib here, `src/idf/miniz.h`; LVGL's PNG already needs zlib.
+- **The language** is the system's (`LC_ALL`, `LC_MESSAGES`, `LANG`) until
+  Settings says one, kept as `language=` in the settings. Traditional
+  Chinese gets English, by the Tab5's rule.
+- 43 strings. Where the Tab5 has the same one, its words. The five words
+  over the keys have 53 px each: Japanese says 番組 for podcast and Italian
+  "opzioni" for settings, since the Tab5's do not fit.
+- ctest's `i18n` fails if the words and the source part ways.
+
+*Checked:* Settings and the keys' list in all seven, by their pictures; a
+choice kept over a restart. *Not checked:* by a reader of any of the six;
+and the font is the Japanese cut of Noto Sans CJK, so some characters in
+Chinese have their Japanese shape.

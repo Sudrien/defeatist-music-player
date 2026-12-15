@@ -106,7 +106,7 @@ int main() {
         app::Settings now = settings;
         shell.collect(now);
         if (now.volume == settings.volume && now.order == settings.order && now.folder == settings.folder &&
-            now.track == settings.track) return;
+            now.track == settings.track && now.language == settings.language) return;
         settings = now;
         if (!settings.save()) ESP_LOGW(TAG, "%s cannot be written", app::Settings::path().c_str());
     };

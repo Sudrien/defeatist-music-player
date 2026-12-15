@@ -1,0 +1,95 @@
+# zh-CN -- the screen's text. Edit the values; the keys are the
+# English in the source. ~ means not translated: the screen shows the key.
+# Then run m5tab5/tools/i18n.py compile, with the --src, --yml and --out
+# that its extract was given.
+# Format: that file's docstring.
+
+zh-CN:
+  singular:
+    # ui/shell.cpp
+    "%d h %02d": "%d 时 %02d 分"
+    # ui/shell.cpp
+    "%d min": "%d 分钟"
+    # ui/shell.cpp
+    "10 s back, 10 s on": "后退、前进 10 秒"
+    # ui/shell.cpp
+    "Bluetooth": "蓝牙"
+    # ui/shell.cpp
+    "Hold Esc to exit": "按住 Esc 退出"
+    # ui/shell.cpp
+    "Language": "语言"
+    # ui/shell.cpp
+    "Nothing here to play.": "这里没有可播放的内容。"
+    # ui/shell.cpp
+    "Nothing playing": "未在播放"
+    # ui/shell.cpp
+    "Output": "输出"
+    # ui/shell.cpp
+    "Play": "播放顺序"
+    # ui/shell.cpp
+    "Podcasts are not in this version yet.": "此版本尚无播客功能。"
+    # ui/shell.cpp
+    "Radio is not in this version yet.": "此版本尚无电台功能。"
+    # ui/shell.cpp
+    "Screenshot saved": "截图已保存"
+    # ui/shell.cpp
+    "The brightness cannot be changed": "无法调节亮度"
+    # ui/shell.cpp
+    "The screenshot could not be saved": "截图无法保存"
+    # ui/shell.cpp
+    "There is no other output.": "没有其他输出。"
+    # ui/shell.cpp
+    "This folder cannot be read.": "无法读取此文件夹。"
+    # ui/shell.cpp
+    "USB": "USB"
+    # ui/shell.cpp
+    "Volume": "音量"
+    # ui/shell.cpp
+    "Would not play: ": "无法播放："
+    # ui/shell.cpp
+    "as the system": "跟随系统"
+    # ui/shell.cpp
+    "built in": "内置"
+    # ui/shell.cpp
+    "cannot be opened": "无法打开"
+    # ui/shell.cpp
+    "files": "文件"
+    # ui/shell.cpp
+    "louder, quieter": "增大、减小音量"
+    # ui/shell.cpp
+    "next, previous": "下一首、上一首"
+    # ui/shell.cpp
+    "none found": "未找到"
+    # ui/shell.cpp
+    "off": "关"
+    # ui/shell.cpp
+    "one track": "单曲"
+    # ui/shell.cpp
+    "out of a folder; held, exit": "上级文件夹；按住退出"
+    # ui/shell.cpp
+    "pause": "暂停"
+    # ui/shell.cpp
+    "play, open, change": "播放、打开、更改"
+    # ui/shell.cpp
+    "podcast": "播客"
+    # ui/shell.cpp
+    "radio": "电台"
+    # ui/shell.cpp
+    "repeat the folder": "循环文件夹"
+    # ui/shell.cpp
+    "repeat the track": "单曲循环"
+    # ui/shell.cpp
+    "settings": "设置"
+    # ui/shell.cpp
+    "shuffle": "随机"
+    # ui/shell.cpp
+    "sleep": "睡眠"
+    # ui/shell.cpp
+    "system default": "系统默认"
+    # ui/shell.cpp
+    "the folder once": "文件夹一遍"
+    # ui/shell.cpp
+    "up, down, left, right": "上、下、左、右"
+    # ui/shell.cpp
+    "when something plays": "播放时选定"
+  plural:

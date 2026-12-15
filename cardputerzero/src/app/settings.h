@@ -14,6 +14,7 @@ namespace app {
 struct Settings {
     int volume = 60;
     int order = 1;          /* play_order_t: ALL */
+    std::string language;   /* "ja"; empty: as the system */
     std::string folder;     /* where the Files page was */
     std::string track;      /* what was playing */
 

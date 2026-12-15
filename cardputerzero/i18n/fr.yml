@@ -1,0 +1,95 @@
+# fr -- the screen's text. Edit the values; the keys are the
+# English in the source. ~ means not translated: the screen shows the key.
+# Then run m5tab5/tools/i18n.py compile, with the --src, --yml and --out
+# that its extract was given.
+# Format: that file's docstring.
+
+fr:
+  singular:
+    # ui/shell.cpp
+    "%d h %02d": "%d h %02d"
+    # ui/shell.cpp
+    "%d min": "%d min"
+    # ui/shell.cpp
+    "10 s back, 10 s on": "10 s en arrière, en avant"
+    # ui/shell.cpp
+    "Bluetooth": "Bluetooth"
+    # ui/shell.cpp
+    "Hold Esc to exit": "Maintenez Esc pour quitter"
+    # ui/shell.cpp
+    "Language": "Langue"
+    # ui/shell.cpp
+    "Nothing here to play.": "Rien à lire ici."
+    # ui/shell.cpp
+    "Nothing playing": "Rien en lecture"
+    # ui/shell.cpp
+    "Output": "Sortie"
+    # ui/shell.cpp
+    "Play": "Ordre"
+    # ui/shell.cpp
+    "Podcasts are not in this version yet.": "Pas encore de podcasts dans cette version."
+    # ui/shell.cpp
+    "Radio is not in this version yet.": "Pas encore de radio dans cette version."
+    # ui/shell.cpp
+    "Screenshot saved": "Capture enregistrée"
+    # ui/shell.cpp
+    "The brightness cannot be changed": "Impossible de régler la luminosité"
+    # ui/shell.cpp
+    "The screenshot could not be saved": "La capture n'a pas pu être enregistrée"
+    # ui/shell.cpp
+    "There is no other output.": "Il n'y a pas d'autre sortie."
+    # ui/shell.cpp
+    "This folder cannot be read.": "Ce dossier est illisible."
+    # ui/shell.cpp
+    "USB": "USB"
+    # ui/shell.cpp
+    "Volume": "Volume"
+    # ui/shell.cpp
+    "Would not play: ": "Lecture impossible : "
+    # ui/shell.cpp
+    "as the system": "celle du système"
+    # ui/shell.cpp
+    "built in": "intégrée"
+    # ui/shell.cpp
+    "cannot be opened": "ne s'ouvre pas"
+    # ui/shell.cpp
+    "files": "fichiers"
+    # ui/shell.cpp
+    "louder, quieter": "plus fort, moins fort"
+    # ui/shell.cpp
+    "next, previous": "suivant, précédent"
+    # ui/shell.cpp
+    "none found": "aucune"
+    # ui/shell.cpp
+    "off": "non"
+    # ui/shell.cpp
+    "one track": "une piste"
+    # ui/shell.cpp
+    "out of a folder; held, exit": "remonter ; maintenue, quitter"
+    # ui/shell.cpp
+    "pause": "pause"
+    # ui/shell.cpp
+    "play, open, change": "lire, ouvrir, changer"
+    # ui/shell.cpp
+    "podcast": "podcast"
+    # ui/shell.cpp
+    "radio": "radio"
+    # ui/shell.cpp
+    "repeat the folder": "répéter le dossier"
+    # ui/shell.cpp
+    "repeat the track": "répéter la piste"
+    # ui/shell.cpp
+    "settings": "réglages"
+    # ui/shell.cpp
+    "shuffle": "aléatoire"
+    # ui/shell.cpp
+    "sleep": "veille"
+    # ui/shell.cpp
+    "system default": "celle du système"
+    # ui/shell.cpp
+    "the folder once": "le dossier une fois"
+    # ui/shell.cpp
+    "up, down, left, right": "haut, bas, gauche, droite"
+    # ui/shell.cpp
+    "when something plays": "à la lecture"
+  plural:

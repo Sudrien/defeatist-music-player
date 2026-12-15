@@ -1,0 +1,95 @@
+# ja -- the screen's text. Edit the values; the keys are the
+# English in the source. ~ means not translated: the screen shows the key.
+# Then run m5tab5/tools/i18n.py compile, with the --src, --yml and --out
+# that its extract was given.
+# Format: that file's docstring.
+
+ja:
+  singular:
+    # ui/shell.cpp
+    "%d h %02d": "%d 時間 %02d 分"
+    # ui/shell.cpp
+    "%d min": "%d 分"
+    # ui/shell.cpp
+    "10 s back, 10 s on": "10 秒戻る、進む"
+    # ui/shell.cpp
+    "Bluetooth": "Bluetooth"
+    # ui/shell.cpp
+    "Hold Esc to exit": "Esc 長押しで終了"
+    # ui/shell.cpp
+    "Language": "言語"
+    # ui/shell.cpp
+    "Nothing here to play.": "ここには再生できるものがありません。"
+    # ui/shell.cpp
+    "Nothing playing": "再生していません"
+    # ui/shell.cpp
+    "Output": "出力"
+    # ui/shell.cpp
+    "Play": "再生順"
+    # ui/shell.cpp
+    "Podcasts are not in this version yet.": "ポッドキャストはまだ使えません。"
+    # ui/shell.cpp
+    "Radio is not in this version yet.": "ラジオはまだ使えません。"
+    # ui/shell.cpp
+    "Screenshot saved": "画面を保存しました"
+    # ui/shell.cpp
+    "The brightness cannot be changed": "明るさを変えられません"
+    # ui/shell.cpp
+    "The screenshot could not be saved": "画面を保存できませんでした"
+    # ui/shell.cpp
+    "There is no other output.": "ほかの出力はありません。"
+    # ui/shell.cpp
+    "This folder cannot be read.": "このフォルダは読めません。"
+    # ui/shell.cpp
+    "USB": "USB"
+    # ui/shell.cpp
+    "Volume": "音量"
+    # ui/shell.cpp
+    "Would not play: ": "再生できません："
+    # ui/shell.cpp
+    "as the system": "システムと同じ"
+    # ui/shell.cpp
+    "built in": "内蔵"
+    # ui/shell.cpp
+    "cannot be opened": "開けません"
+    # ui/shell.cpp
+    "files": "ファイル"
+    # ui/shell.cpp
+    "louder, quieter": "音量を上げる、下げる"
+    # ui/shell.cpp
+    "next, previous": "次へ、前へ"
+    # ui/shell.cpp
+    "none found": "見つかりません"
+    # ui/shell.cpp
+    "off": "オフ"
+    # ui/shell.cpp
+    "one track": "1 曲だけ"
+    # ui/shell.cpp
+    "out of a folder; held, exit": "上のフォルダへ、長押しで終了"
+    # ui/shell.cpp
+    "pause": "一時停止"
+    # ui/shell.cpp
+    "play, open, change": "再生、開く、変更"
+    # ui/shell.cpp
+    "podcast": "番組"
+    # ui/shell.cpp
+    "radio": "ラジオ"
+    # ui/shell.cpp
+    "repeat the folder": "フォルダを繰り返す"
+    # ui/shell.cpp
+    "repeat the track": "1 曲を繰り返す"
+    # ui/shell.cpp
+    "settings": "設定"
+    # ui/shell.cpp
+    "shuffle": "シャッフル"
+    # ui/shell.cpp
+    "sleep": "スリープ"
+    # ui/shell.cpp
+    "system default": "システムの既定"
+    # ui/shell.cpp
+    "the folder once": "フォルダを 1 回"
+    # ui/shell.cpp
+    "up, down, left, right": "上、下、左、右"
+    # ui/shell.cpp
+    "when something plays": "再生時に決まる"
+  plural:

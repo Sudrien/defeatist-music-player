@@ -28,6 +28,7 @@ void Settings::load() {
         const std::string k = line.substr(0, eq), v = line.substr(eq + 1);
         if (k == "volume") volume = std::clamp(std::atoi(v.c_str()), 0, 100);
         else if (k == "order") order = std::clamp(std::atoi(v.c_str()), 0, static_cast<int>(PLAY_ORDER_REPEAT_ALL));
+        else if (k == "language") language = v;
         else if (k == "folder") folder = v;
         else if (k == "track") track = v;
     }
@@ -43,13 +44,14 @@ bool Settings::save() const {
         std::ifstream f(at);
         for (std::string line; std::getline(f, line);) {
             const std::string k = line.substr(0, line.find('='));
-            if (k != "volume" && k != "order" && k != "folder" && k != "track") kept.push_back(line);
+            if (k != "volume" && k != "order" && k != "language" && k != "folder" && k != "track") kept.push_back(line);
         }
     }
     FILE* f = std::fopen(tmp.c_str(), "w");
     if (!f) return false;
     for (const auto& line : kept) std::fprintf(f, "%s\n", line.c_str());
     std::fprintf(f, "volume=%d\norder=%d\n", volume, order);
+    if (!language.empty()) std::fprintf(f, "language=%s\n", language.c_str());
     /* A name with a line break in it cannot be a line. */
     if (folder.find('\n') == std::string::npos) std::fprintf(f, "folder=%s\n", folder.c_str());
     if (track.find('\n') == std::string::npos) std::fprintf(f, "track=%s\n", track.c_str());

@@ -4,7 +4,7 @@ The player for M5Stack's CardputerZero: the Tab5's decoder and playlist,
 unchanged, with an engine, an output and a screen of its own. It plays
 folders; podcasts and radio are to come. Not yet tried on a board.
 
-![Files](screenshot/files.png) ![Sleep](screenshot/sleep.png) ![Settings](screenshot/settings.png)
+![Files](screenshot/files.png) ![Sleep](screenshot/sleep.png) ![Settings](screenshot/settings.png) ![In Japanese](screenshot/japanese.png)
 
 *Pictures from the PC build, whose battery and network are made up.*
 
@@ -24,6 +24,10 @@ folders; podcasts and radio are to come. Not yet tried on a board.
 Sound goes to a USB sound card if there is one (with the Host/Slave switch
 at Host), else a Bluetooth headset, else the speaker or the jack; Settings
 has the next one. Unplugging USB pauses.
+
+In English, 简体中文, 日本語, Español, Português, Français and Italiano: the
+system's, or Settings' choice. The words are in `i18n`; `src/ui/tr.h` says
+how to change them.
 
 ## Build and check on a PC
 

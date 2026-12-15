@@ -143,12 +143,9 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
     lv_obj_align(now_text_, LV_ALIGN_LEFT_MID, 26, -1);
     now_line_ = box(now, 0, kNowHeight - 2, 0, 2, kLit);
 
-    const std::array<const char*, TabCount> names = {_("files"), _("podcast"), _("radio"), _("sleep"), _("settings")};
     lv_obj_t* nav = box(s, 0, kHeight - kNavHeight, kWidth, kNavHeight, kBlack);
     for (size_t i = 0; i < TabCount; i++) {
         words_[i] = label(nav, 12, kDim);
-        lv_label_set_text(words_[i], names[i]);
-        lv_obj_align(words_[i], LV_ALIGN_CENTER, kKeyX[i] - kWidth / 2, 0);
         marks_[i] = box(nav, kKeyX[i] - 20, kNavHeight - 3, 40, 2, kLit);
     }
 
@@ -164,24 +161,16 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
     visible(toast_, false);
 
     help_ = box(lv_layer_top(), 0, kTitleHeight, kWidth, kHeight - kTitleHeight, kBlack);
-    const std::array<std::array<const char*, 2>, 7> keys = {{
-        {"F X Z C", _("up, down, left, right")},
-        {"Enter", _("play, open, change")},
-        {"Space", _("pause")},
-        {"N  P", _("next, previous")},
-        {",  /", _("10 s back, 10 s on")},
-        {";  .", _("louder, quieter")},
-        {"Esc", _("out of a folder; held, exit")},
-    }};
+    const std::array<const char*, 7> keys = {"F X Z C", "Enter", "Space", "N  P", ",  /", ";  .", "Esc"};
     for (size_t i = 0; i < keys.size(); i++) {
         lv_obj_t* k = label(help_, 14, kLit);
-        lv_label_set_text(k, keys[i][0]);
+        lv_label_set_text(k, keys[i]);
         lv_obj_set_pos(k, 12, 4 + static_cast<int>(i) * 20);
-        lv_obj_t* t = label(help_, 14, kText);
-        lv_label_set_text(t, keys[i][1]);
-        lv_obj_set_pos(t, 92, 4 + static_cast<int>(i) * 20);
+        help_words_[i] = label(help_, 14, kText);
+        lv_obj_set_pos(help_words_[i], 92, 4 + static_cast<int>(i) * 20);
     }
     visible(help_, false);
+    set_language(language_of(settings.language));
 
     const std::string dir = settings.folder;
     if (dir.empty() || !app::read_folder(dir, entries_)) enter_folder("", "");
@@ -191,9 +180,26 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
     lv_timer_create([](lv_timer_t* t) { static_cast<Shell*>(lv_timer_get_user_data(t))->tick(); }, 250, this);
 }
 
+/* The words that are set once; the rest are set as they are shown. */
+void Shell::set_language(int language) {
+    language_ = language;
+    i18n_set_lang(language < 0 ? system_language() : static_cast<i18n_lang_t>(language));
+    const std::array<const char*, TabCount> names = {_("files"), _("podcast"), _("radio"), _("sleep"), _("settings")};
+    for (size_t i = 0; i < TabCount; i++) {
+        lv_label_set_text(words_[i], names[i]);
+        lv_obj_align(words_[i], LV_ALIGN_CENTER, kKeyX[i] - kWidth / 2, 0);
+    }
+    const std::array<const char*, 7> help = {
+        _("up, down, left, right"), _("play, open, change"), _("pause"), _("next, previous"),
+        _("10 s back, 10 s on"), _("louder, quieter"), _("out of a folder; held, exit"),
+    };
+    for (size_t i = 0; i < help.size(); i++) lv_label_set_text(help_words_[i], help[i]);
+}
+
 void Shell::collect(app::Settings& s) const {
     s.volume = volume_;
     s.order = engine_.order();
+    s.language = language_ < 0 ? "" : i18n_lang_code(static_cast<i18n_lang_t>(language_));
     s.folder = folder_;
     s.track = last_track_;
 }
@@ -250,6 +256,7 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) const {
         v.push_back({_("Volume"), std::to_string(volume_), false});
         v.push_back({_("Play"), order_name(engine_.order()), false});
         v.push_back({_("Output"), kind, false});
+        v.push_back({_("Language"), language_ < 0 ? _("as the system") : i18n_lang_name(static_cast<i18n_lang_t>(language_)), false});
         break;
     }
     default:
@@ -417,6 +424,9 @@ void Shell::change(int by) {
     } else if (i == 2) {
         if (output_.info().outputs > 1) output_.next_output();
         else toast(_("There is no other output."), 1800);
+    } else if (i == 3) {        /* -1 to the last, and round */
+        const int n = I18N_LANG_COUNT + 1;
+        set_language((language_ + 1 + n + by) % n - 1);
     }
 }
 

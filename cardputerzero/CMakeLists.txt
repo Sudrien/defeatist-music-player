@@ -160,6 +160,8 @@ if(DEFEATIST_APP)
         src/app/main.cpp
         src/app/folder.cpp
         src/app/settings.cpp
+        "${TAB5}/main/i18n.c"
+        src/i18n/i18n_tab.c
         src/ui/fonts.cpp
         src/ui/list_view.cpp
         src/ui/shell.cpp
@@ -181,6 +183,12 @@ if(DEFEATIST_APP)
 endif()
 
 enable_testing()
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+    add_test(NAME i18n COMMAND Python3::Interpreter "${TAB5}/tools/i18n.py"
+             --src src --yml i18n --out src/i18n/i18n_tab.c check
+             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
 add_executable(backlight_check tools/backlight_check.cpp src/platform/backlight.cpp)
 target_include_directories(backlight_check PRIVATE src/platform)
 target_compile_definitions(backlight_check PRIVATE USE_DESKTOP=1)

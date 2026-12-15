@@ -28,10 +28,11 @@ pcm.es8389 { type fakecard  hint { show on description "ES8389-Audio, ES8389 HiF
 ASOUND
 
 # shot <name> <ms> <keys> [keep]: keep the settings of the one before
+lang=C
 shot() {
     [ "${4:-}" = keep ] || rm -rf "$t/.config"
     rm -rf "$t/Pictures"
-    env HOME="$t" XDG_CONFIG_HOME= SDL_VIDEODRIVER=dummy DEFEATIST_KEYS="$3" DEFEATIST_SHOT_MS="$2" \
+    env LC_ALL= LC_MESSAGES= LANG="$lang" HOME="$t" XDG_CONFIG_HOME= SDL_VIDEODRIVER=dummy DEFEATIST_KEYS="$3" DEFEATIST_SHOT_MS="$2" \
         timeout 60 "$app" > "$t/log" 2>&1 || { tail -n 20 "$t/log"; echo "$1: the app failed"; exit 1; }
     mv "$t"/Pictures/Screenshots/*.png "$out/$1.png"
     echo "$1"
@@ -46,3 +47,4 @@ shot radio    5500 "$album\\n6"
 shot sleep    7000 "$album\\n7xx\\n"
 shot settings 6500 "$album\\n8xc"
 shot help     2500 'h'
+lang=ja_JP.UTF-8 shot japanese 6500 "$album\\n8xc"

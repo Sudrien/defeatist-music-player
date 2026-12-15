@@ -79,6 +79,28 @@ SRC_DIR = os.path.join(ROOT, "main")
 YML_DIR = os.path.join(ROOT, "i18n")
 OUT_C = os.path.join(SRC_DIR, "i18n_tab.c")
 
+# 9016: another program's text, with this one's i18n.c and languages -- the
+# CardputerZero app's. --src, --yml and --out set the three; without them
+# everything is as it was. The remote's page is this program's alone.
+SRC_DIRS = [SRC_DIR]
+OTHER = False
+
+
+def _sources():
+    """(path, name) of what is read for markers: main/'s own files, or all
+    under --src, named by their path there."""
+    if not OTHER:
+        return [(os.path.join(SRC_DIR, n), n) for n in sorted(os.listdir(SRC_DIR))
+                if n.endswith((".c", ".h")) and n not in ("i18n_tab.c", "i18n.h")]
+    out = []
+    for top in SRC_DIRS:
+        for d, subdirs, files in os.walk(top):
+            subdirs.sort()
+            out += [(os.path.join(d, n), os.path.relpath(os.path.join(d, n), top).replace(os.sep, "/"))
+                    for n in sorted(files)
+                    if n.endswith((".c", ".h", ".cpp", ".hpp")) and n != "i18n_tab.c"]
+    return out
+
 # Order is the i18n_lang_t order in main/i18n.h, and index 0 is the
 # fallback. Adding a locale is a line here, an enum entry there, and a
 # YAML file -- `extract` creates the file.
@@ -197,10 +219,7 @@ def scan_sources():
     whose argument is not a literal: the extractor cannot see it, so it
     would silently never be translated."""
     singular, plural, bad, same = {}, {}, [], {}
-    for name in sorted(os.listdir(SRC_DIR)):
-        if not name.endswith((".c", ".h")) or name in ("i18n_tab.c", "i18n.h"):
-            continue
-        path = os.path.join(SRC_DIR, name)
+    for path, name in _sources():
         with open(path, encoding="utf-8") as f:
             text = _strip_comments(f.read())
         found = set()
@@ -242,7 +261,8 @@ def scan_sources():
                     continue
                 bad.append(f"{name}:{line}: N_() of something that is not a "
                            "string literal")
-    scan_html(os.path.join(SRC_DIR, "remote.html"), "remote.html", singular, plural)  # 6025
+    if not OTHER:
+        scan_html(os.path.join(SRC_DIR, "remote.html"), "remote.html", singular, plural)  # 6025
     if bad:
         sys.exit("i18n: the extractor cannot read these:\n  " + "\n  ".join(bad))
     # 6021: allowed, and only said. The same English can be a console
@@ -330,8 +350,17 @@ HEADER = """\
 """
 
 
+HEADER_OTHER = """\
+# {locale} -- the screen's text. Edit the values; the keys are the
+# English in the source. ~ means not translated: the screen shows the key.
+# Then run m5tab5/tools/i18n.py compile, with the --src, --yml and --out
+# that its extract was given.
+# Format: that file's docstring.
+"""
+
+
 def write_yml(path, locale, sing, plur, where_s, where_p):
-    out = [HEADER.format(locale=locale), f"{locale}:", "  singular:"]
+    out = [(HEADER_OTHER if OTHER else HEADER).format(locale=locale), f"{locale}:", "  singular:"]
     for k in sorted(sing):
         if k in where_s:
             out.append(f"    # {', '.join(where_s[k][:3])}")
@@ -709,6 +738,9 @@ def cmd_compile(args):
     if not _same_table(old, text, raw):         # 8030: else leave the bytes be
         with open(OUT_C, "w", encoding="utf-8") as f:
             f.write(text)
+    if OTHER:
+        print(f"i18n: wrote {os.path.relpath(OUT_C)}; " + "; ".join(report))
+        return
     page = _remote_inputs()
     with open(REMOTE_OUT, "w", encoding="utf-8") as f:            # 6028
         f.write(page)
@@ -726,7 +758,10 @@ def cmd_check(args):
     text, report, raw = build_c()
     old = open(OUT_C, encoding="utf-8").read() if os.path.exists(OUT_C) else None
     if text != old and not _same_table(old, text, raw):
-        sys.exit("i18n: main/i18n_tab.c is out of date (run compile)")
+        sys.exit(f"i18n: {os.path.relpath(OUT_C, ROOT)} is out of date (run compile)")
+    if OTHER:
+        print("i18n: up to date; " + "; ".join(report))
+        return
     old = open(REMOTE_OUT, encoding="utf-8").read() if os.path.exists(REMOTE_OUT) else None
     if _remote_inputs() != old:
         sys.exit("i18n: main/remote_i18n.html is out of date (run compile)")
@@ -745,6 +780,9 @@ def cmd_check(args):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    p.add_argument("--src", action="append", help="another program's sources (may be repeated)")
+    p.add_argument("--yml", help="its YAML folder")
+    p.add_argument("--out", help="its i18n_tab.c")
     sub = p.add_subparsers(dest="cmd", required=True)
     e = sub.add_parser("extract")
     e.add_argument("--prune", action="store_true",
@@ -752,6 +790,11 @@ def main():
     sub.add_parser("compile")
     sub.add_parser("check")
     args = p.parse_args()
+    if args.src or args.yml or args.out:
+        if not (args.src and args.yml and args.out):
+            p.error("--src, --yml and --out go together")
+        global SRC_DIRS, YML_DIR, OUT_C, OTHER
+        SRC_DIRS, YML_DIR, OUT_C, OTHER = args.src, args.yml, args.out, True
     {"extract": cmd_extract, "compile": cmd_compile, "check": cmd_check}[args.cmd](args)
 
 
