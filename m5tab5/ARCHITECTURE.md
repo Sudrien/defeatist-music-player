@@ -1646,3 +1646,24 @@ volume kept; the app driven by keys under ASan and UBSan; the arm64 build
 and package. ThreadSanitizer reports races inside LVGL's own draw threads
 and none in this code. *Not checked:* a board: the display, the keyboard,
 the launcher's entry and icon, installing the package.
+
+### 9015 -- cardputerzero/: the brightness keys, and the arrows that work
+
+From errant-moving-map's CardputerZero app, which has had more use.
+
+- **Fn and U, Fn and I change the brightness.** The launcher lets go of
+  those keys while an app runs, and the kernel only reports them, so until
+  now they did nothing here. `backlight.cpp` is Errant's (its 0118): the
+  launcher's file and its steps of 10 %. Raspberry Pi OS lets the video
+  group write it, so the package asks for nothing.
+- **After the title, the arrows that do something on this page**, for F X Z
+  C. Left is there inside a folder, right on a folder's row; none while the
+  keys' list is open. They are the title's gold, as Lothesome's are.
+- **A list goes on while up or down is held.** Volume does not.
+- "Hold Esc to exit" is said only where Esc has nowhere to go back to. It
+  came up on every Esc.
+
+*Checked:* `backlight_check` in ctest; the pages by their pictures; two
+presses from 50 % gave 70 % in a file standing in for the backlight.
+*Not checked:* a board: those keys' codes, the repeat, and who may write
+the file.

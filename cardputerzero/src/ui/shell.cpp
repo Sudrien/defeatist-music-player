@@ -10,6 +10,7 @@
 #include <cstring>
 #include <ctime>
 
+#include "backlight.h"
 #include "device_status.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -102,7 +103,9 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
     title_ = label(s, 14, kGold);
     lv_obj_set_pos(title_, 5, 0);
     lv_label_set_long_mode(title_, LV_LABEL_LONG_DOT);
-    lv_obj_set_size(title_, 170, kTitleHeight);
+    lv_obj_set_height(title_, kTitleHeight);
+    arrows_ = label(s, 12, kGold);
+    lv_obj_set_style_text_font(arrows_, &lv_font_montserrat_12, 0);
     ethernet_ = lv_image_create(s);
     lv_image_set_src(ethernet_, &cp0_status_ethernet);
     lv_obj_align(ethernet_, LV_ALIGN_TOP_RIGHT, -113, 2);
@@ -258,9 +261,27 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) const {
 /* Rows that say something that moves, and the title. */
 void Shell::refresh_page(const engine::PlayerStatus& s) {
     list_->set_rows(rows_for(tab_, s));
-    std::string t = "Defeatist";
+    refresh_title();
+}
+
+/* The title, and after it which of F X Z C work here: the sibling apps'
+ * way of saying it. The title gives way to them. */
+void Shell::refresh_title() {
+    std::string t = "Defeatist", a;
     if (tab_ == Files && !folder_.empty()) t = base(folder_).empty() ? folder_ : base(folder_);
+    if (list_->rows().size() > 1) a = LV_SYMBOL_UP " " LV_SYMBOL_DOWN;
+    const size_t i = static_cast<size_t>(list_->selected());
+    if (tab_ == SettingsTab || (tab_ == Files && !folder_.empty())) a += " " LV_SYMBOL_LEFT;
+    if (tab_ == SettingsTab || (tab_ == Files && i < entries_.size() && entries_[i].folder)) a += " " LV_SYMBOL_RIGHT;
+    if (!lv_obj_has_flag(help_, LV_OBJ_FLAG_HIDDEN)) a.clear();
+    set_text(arrows_, a);
+    lv_point_t size;
+    lv_text_get_size(&size, t.c_str(), font(14), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    lv_obj_update_layout(arrows_);
+    const int w = std::min<int>(size.x + 1, 176 - lv_obj_get_width(arrows_) - 8);
+    if (lv_obj_get_width(title_) != w) lv_obj_set_width(title_, w);
     set_text(title_, t);
+    lv_obj_set_pos(arrows_, 5 + w + 8, 3);
 }
 
 void Shell::refresh_now(const engine::PlayerStatus& s) {
@@ -319,7 +340,10 @@ void Shell::toast(const std::string& text, int ms) {
     toast_until_ = (lv_tick_get() + static_cast<uint32_t>(ms)) | 1;
 }
 
-void Shell::help(bool on) { visible(help_, on); }
+void Shell::help(bool on) {
+    visible(help_, on);
+    refresh_title();
+}
 
 /* ------------------------------------------------------------------ */
 
@@ -426,8 +450,8 @@ void Shell::key(uint32_t k, bool held) {
     case '4': case '5': case '6': case '7': case '8':
         show(static_cast<Tab>(k - '4'));
         break;
-    case 'f': case LV_KEY_UP:    list_->move(-1); break;
-    case 'x': case LV_KEY_DOWN:  list_->move(1); break;
+    case 'f': case LV_KEY_UP:    list_->move(-1); refresh_title(); break;
+    case 'x': case LV_KEY_DOWN:  list_->move(1); refresh_title(); break;
     case 'z': case LV_KEY_LEFT:
         if (tab_ == Files) up();
         else if (tab_ == SettingsTab) change(-1);
@@ -441,10 +465,12 @@ void Shell::key(uint32_t k, bool held) {
     case LV_KEY_ENTER:     activate(); break;
     case LV_KEY_BACKSPACE: if (tab_ == Files) up(); break;
     case LV_KEY_ESC:
+        /* Held, it exits from anywhere; it says so where there is nothing
+         * to go back to. */
+        held_ = k;
         if (tab_ != Files) show(Files);
         else if (!folder_.empty()) up();
-        held_ = k;
-        toast(_("Hold Esc to exit"), 4000);
+        else toast(_("Hold Esc to exit"), 4000);
         break;
     case ' ': play_pause(); break;
     case 'n': engine_.next(); break;
@@ -457,6 +483,14 @@ void Shell::key(uint32_t k, bool held) {
         toast(std::string(LV_SYMBOL_VOLUME_MAX "  ") + std::to_string(volume_), 1000);
         break;
     case 'h': case platform::kKeyHelp: help(true); break;
+    /* The launcher's, which lets go of them while an app runs. */
+    case platform::kKeyBrightnessDown: case platform::kKeyBrightnessUp: {
+        std::string error;
+        const int p = platform::step_brightness(platform::backlight_directory(), k == platform::kKeyBrightnessUp ? 1 : -1, error);
+        if (p < 0) ESP_LOGW("ui", "brightness: %s", error.c_str());
+        toast(p < 0 ? std::string(_("The brightness cannot be changed")) : std::string(LV_SYMBOL_IMAGE "  ") + std::to_string(p) + "%", 1200);
+        break;
+    }
     case platform::kKeyPrintScreen: {
         const auto r = platform::screenshot::capture_active_screen();
         toast(r.success ? _("Screenshot saved") : _("The screenshot could not be saved"), 1800);

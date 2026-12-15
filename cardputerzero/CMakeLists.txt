@@ -165,6 +165,7 @@ if(DEFEATIST_APP)
         src/ui/shell.cpp
         src/ui/store_assets/store_status_assets.c
         src/ui/store_assets/cp0_status_ethernet.c
+        src/platform/backlight.cpp
         src/platform/device_status.cpp
         src/platform/linux_input.cpp
         src/platform/screenshot_service.cpp
@@ -180,6 +181,10 @@ if(DEFEATIST_APP)
 endif()
 
 enable_testing()
+add_executable(backlight_check tools/backlight_check.cpp src/platform/backlight.cpp)
+target_include_directories(backlight_check PRIVATE src/platform)
+target_compile_definitions(backlight_check PRIVATE USE_DESKTOP=1)
+add_test(NAME backlight COMMAND backlight_check "${CMAKE_CURRENT_BINARY_DIR}/backlight_check.tmp")
 add_executable(engine_check tools/engine_check.cpp)
 target_compile_options(engine_check PRIVATE -Wall -Wextra)
 target_link_libraries(engine_check PRIVATE defeatist_player)

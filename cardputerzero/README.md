@@ -11,13 +11,14 @@ folders; podcasts and radio are to come. Not yet tried on a board.
 | Key | |
 | --- | --- |
 | 4 5 6 7 8 | files, podcast, radio, sleep, settings |
-| F X Z C, or Fn and an arrow | up, down, left, right |
+| F X Z C, or Fn and an arrow | up, down, left, right: those that do something are shown after the title |
 | Enter | play, open, change |
 | Space | pause |
 | N, P | next; the track's start, and again soon, the one before |
 | , / | 10 s back, 10 s on |
 | ; . | louder, quieter |
 | Esc | out of a folder; held 3 s, exit |
+| Fn and U, Fn and I | the screen dimmer, brighter |
 | H, Help | the keys |
 
 Sound goes to a USB sound card if there is one (with the Host/Slave switch
@@ -74,6 +75,7 @@ board, then:
   marked in it; and by way of lothesome-audio-analyzer, `src/config`,
   `src/ui/store_assets`, and `linux_input`, `device_status` and
   `screenshot_service` in `src/platform`.
+- errant-moving-map's: `backlight` in `src/platform`.
 
 libavcodec is the system's, linked and not included: Debian's build is
 GPL, so it is never part of our package.

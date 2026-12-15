@@ -98,6 +98,13 @@ void dispatch_nav_key(uint32_t key) {
     lv_obj_send_event(button, LV_EVENT_CLICKED, nullptr);
 }
 
+/* Held, these go on stepping: the brightness, as on the launcher's pages,
+ * and a list. Not the volume, which would be at the top in half a second. */
+bool repeats(uint32_t key) {
+    return key == kKeyBrightnessDown || key == kKeyBrightnessUp ||
+           key == LV_KEY_UP || key == LV_KEY_DOWN || key == 'f' || key == 'x';
+}
+
 bool emit_global_key(uint32_t key, bool long_pressed) {
     return global_key_listener &&
            global_key_listener(key, describe_key(key), long_pressed, global_key_listener_user_data);
@@ -135,6 +142,9 @@ void route_key_state(uint32_t key, bool pressed) {
         if (!pressed_key_consumed) {
             dispatch_nav_key(key);
         }
+    }
+    else if (pressed && repeats(key)) {
+        emit_global_key(key, false);
     }
     else if (!pressed && last_key_pressed && pressed_key == key) {
         if (key_release_listener) {
@@ -246,6 +256,10 @@ uint32_t map_evdev_key(uint16_t code) {
             return kKeyPrintScreen;
         case KEY_HELP:
             return kKeyHelp;
+        case KEY_BRIGHTNESSDOWN:
+            return kKeyBrightnessDown;
+        case KEY_BRIGHTNESSUP:
+            return kKeyBrightnessUp;
         default:
             return 0;
     }
@@ -283,7 +297,7 @@ void evdev_read_cb(lv_indev_t* indev, lv_indev_data_t* data) {
         }
 
         const auto key = map_evdev_key(input.code);
-        if (!key || input.value == 2) {
+        if (!key || (input.value == 2 && !repeats(key))) {
             continue;
         }
 
@@ -467,6 +481,10 @@ const char* describe_key(uint32_t key) {
             return "PrintScreen";
         case kKeyHelp:
             return "Help";
+        case kKeyBrightnessDown:
+            return "BrightnessDown";
+        case kKeyBrightnessUp:
+            return "BrightnessUp";
         default:
             break;
     }

@@ -6,7 +6,8 @@
  *
  * The five are the same on every page. Keys:
  *
- *     F X Z C, or Fn and an arrow    up, down, left, right on a page
+ *     F X Z C, or Fn and an arrow    up, down, left, right on a page: those
+ *                                    that do something are after its title
  *     Enter                          play, open, change
  *     Space                          pause
  *     N  P                           next; the start of the track, and
@@ -14,6 +15,7 @@
  *     , /   the arrow keys' own      10 s back and on
  *     ; .   marks, without Fn        volume
  *     Esc, Backspace                 out of a folder; held 3 s, Esc exits
+ *     Fn and U, Fn and I             the screen dimmer, brighter
  *     H, Help                        these
  *
  * SPDX-License-Identifier: MIT
@@ -52,6 +54,7 @@ private:
     void show(Tab t);
     void tick();                /* four times a second */
     void refresh_status();
+    void refresh_title();
     void refresh_now(const engine::PlayerStatus& s);
     void refresh_page(const engine::PlayerStatus& s);
     void toast(const std::string& text, int ms);
@@ -69,7 +72,7 @@ private:
     platform::AudioPlay& output_;
 
     Tab tab_ = Files;
-    lv_obj_t *title_, *time_, *battery_, *ethernet_, *wifi_;
+    lv_obj_t *title_, *arrows_, *time_, *battery_, *ethernet_, *wifi_;
     std::array<lv_obj_t*, 4> bars_{};
     lv_obj_t* page_;
     std::unique_ptr<ListView> list_;
