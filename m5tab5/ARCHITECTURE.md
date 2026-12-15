@@ -1584,3 +1584,36 @@ UBSan too, and as an arm64 build under qemu against the board image's own
 libavcodec 61; 154 cut or corrupted files under the sanitizers, no crash
 or hang. *Not checked:* a CardputerZero. Speed there is not known: qemu
 says nothing about it, and Monkey's Audio at Insane is what to time first.
+
+### 9013 -- cardputerzero/: playback
+
+`src/engine` plays `playlist.c`'s list through `decoder.c`; `src/platform/
+audio_play.cpp` takes it to a sound card; `defeatist_play` drives both from
+a terminal. `playlist.c` and `mpdqueue.c` are the Tab5's, unchanged.
+player.c is not used: its file playback is bound up with the screen, the
+radio and the board. Its rules are kept, and named in `player_engine.h`.
+
+- **Gapless** is one ring and no step at a track's end. At another rate the
+  next track waits in the ring while the card plays out what it holds, and
+  the card is opened again: miniaudio's stop discards the card's buffer, so
+  the silence after the last sample is counted first.
+- **The card is opened exclusively, at the file's rate**, and through ALSA's
+  mixer only if that is refused: shared means dmix, which is 48 kHz. Samples
+  go out as 32-bit, so volume 100 is the file's own and less loses nothing
+  to a 24-bit card. Volume is in software, half a decibel a step.
+- **Which card**: USB, Bluetooth, the ES8389, as Lothesome chooses its
+  microphone, and by its means (a watch on `/dev/snd`, a stall check, stop
+  before uninit). HDMI, ALSA's default on the board, is never taken.
+- **A USB or Bluetooth output that goes away pauses.** Chosen: what was in
+  headphones should not carry on from the speaker. The jack does not do
+  this yet -- the board switches that itself, and nothing here looks at it.
+- Paused 5 s, the card is let go.
+
+*Checked:* `engine_check` compares samples -- joins, a rate change, pause,
+seek, next and previous, play orders, broken files, volume -- on x86-64,
+under ASan, UBSan and ThreadSanitizer, and as arm64 under qemu.
+`tools/unplug-test.sh` plays to a made-up USB card in real time: 143333
+frames arrive as they are in the files, across a change of rate, and
+pulling the card pauses in 0.23 s, or 1.65 s if ALSA still lists it. *Not
+checked:* a board: the ES8389's rates and level, a real USB card,
+Bluetooth.

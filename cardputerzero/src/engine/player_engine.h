@@ -1,0 +1,177 @@
+/*
+ * player_engine.h -- plays the Tab5's playlist through the Tab5's
+ * decoder, into a ring that whatever the sound goes to reads from.
+ *
+ * player.c does this on the Tab5 together with the screen, the radio and
+ * the board. This is its file playback alone, with the rules it has:
+ *
+ *   - Gapless is that nothing happens at a track's end. The next file is
+ *     decoded straight after it, and the samples meet in the ring.
+ *   - The clock follows the file. A track at another rate waits in the
+ *     ring until the output has been opened again at that rate.
+ *   - What is shown is what is HEARD, not what is being decoded, which
+ *     can be a track or more ahead.
+ *   - Next moves on whatever the play order is; a first Previous goes to
+ *     the start of the track, and another soon after it to the one
+ *     before (player.c, 6174).
+ *
+ * One thread decodes. The controls may be called from any other; those
+ * that need the decoder are queued for it. playlist.c is one list for the
+ * process, so there is one engine.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <atomic>
+#include <condition_variable>
+#include <cstddef>
+#include <cstdint>
+#include <deque>
+#include <functional>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "decoder.h"
+#include "playlist.h"
+
+namespace engine {
+
+enum class PlayState { Stopped, Playing, Paused };
+
+struct PlayerStatus {
+    PlayState state = PlayState::Stopped;
+    std::string path;           /* what is heard; the last one, at the list's end */
+    int index = -1;             /* its place in the list when it began */
+    int count = 0;
+    uint64_t pos_ms = 0;
+    uint32_t len_sec = 0;       /* 0: not known */
+    uint32_t rate = 0;
+    uint32_t tracks = 0;        /* tracks begun, as heard: moves when one does */
+    uint32_t underruns = 0;     /* times the ring ran dry inside a track */
+    std::string error;          /* the last file that would not play */
+};
+
+class PlayerEngine {
+public:
+    PlayerEngine();
+    ~PlayerEngine();
+    PlayerEngine(const PlayerEngine&) = delete;
+    PlayerEngine& operator=(const PlayerEngine&) = delete;
+
+    /* --- controls --------------------------------------------------- */
+
+    /* A folder from its first track, or a file and its folder from there. */
+    void open(const std::string& path);
+    void play_index(int index);
+    void next();
+    void prev();
+    void seek(uint32_t sec);
+    void stop();
+    void set_paused(bool paused);
+    bool paused() const { return !playing_; }
+    void set_order(play_order_t order);
+    play_order_t order() const { return order_; }
+    /* 0 silence, 100 the file's own samples; half a decibel a step. */
+    void set_volume(int percent);
+    int volume() const { return volume_; }
+
+    PlayerStatus status() const;
+
+    /* --- the output's side ------------------------------------------- */
+
+    /* `frames` of stereo at `rate`, all of them written, silence where
+     * there is nothing. Returns how many were sound. Samples are 16-bit
+     * at the top of 32, so that volume below 100 keeps what it divides. */
+    size_t render(int32_t* out, size_t frames, uint32_t rate);
+
+    /* The rate of what is next to be heard; 0 with nothing queued. */
+    uint32_t wanted_rate() const;
+    /* Whether there is anything for an output to be open for. */
+    bool wants_output() const;
+    /* Called when that may have become true, from any thread. */
+    void on_wake(std::function<void()> f);
+
+private:
+    struct Segment {            /* a run of the ring from one track */
+        uint64_t start;         /* ring frames, counted since the start */
+        uint32_t rate;
+        uint64_t base_ms;       /* where in the track it starts */
+        std::string path;
+        int index;
+        uint32_t len_sec;
+        bool begins;            /* a track's start, not a seek in one */
+    };
+    struct Command {
+        enum Kind { Open, Index, Next, Prev, Seek, Stop } kind;
+        std::string path;
+        int value;
+    };
+
+    void send(Command c);
+    void run();
+    void handle(const Command& c);
+    bool start(const std::string& path, int index);
+    void start_from(const std::string& path, int index);
+    void advance();
+    void jump(const std::string& path, int index);
+    void seek_heard(uint32_t sec);
+    bool heard(Segment* out, bool* more) const;
+    bool locate(const Segment& s);
+    void decode_block();
+    bool push();
+    void drop_queued();
+    void close_decoder();
+    void wake();
+
+    /* The decode thread's. */
+    decoder_t* dec_ = nullptr;
+    std::string dec_path_;
+    int dec_index_ = -1;
+    uint64_t dec_base_ms_ = 0;
+    bool dec_begins_ = false;
+    bool dec_new_ = false;      /* the next block starts a segment */
+    uint32_t dec_len_ = 0;
+    uint32_t dec_rate_ = 0;
+    int fruitless_ = 0;         /* tracks in a row that gave nothing */
+    std::vector<int16_t> block_;
+    std::vector<int16_t> pend_; /* stereo, waiting for room */
+    size_t pend_pos_ = 0;
+    int64_t prev_at_us_ = 0;
+
+    mutable std::mutex cmd_mutex_;
+    std::condition_variable cmd_cv_;
+    std::deque<Command> cmds_;
+    bool quit_ = false;
+
+    /* The ring and what describes it. Held for copies only. */
+    mutable std::mutex ring_mutex_;
+    std::vector<int16_t> ring_;
+    uint64_t rpos_ = 0, wpos_ = 0;
+    std::deque<Segment> segs_;
+    bool active_ = false;       /* something is playing or about to */
+    bool ended_ = false;        /* nothing follows what is in the ring */
+    bool dry_ = false;
+    uint32_t tracks_ = 0;
+    uint32_t underruns_ = 0;
+    std::string error_;
+    std::string opening_;
+    int opening_index_ = -1;
+    /* A few ms of what a jump dropped, going down, so that it does not click. */
+    std::vector<int32_t> tail_;
+    size_t tail_pos_ = 0;
+    uint32_t tail_rate_ = 0;
+    double fade_ = 1;           /* pause's, and a jump's, 0 to 1 */
+    double gain_ = 1;           /* towards the volume */
+
+    std::atomic<bool> playing_{true};
+    std::atomic<play_order_t> order_{PLAY_ORDER_ALL};
+    std::atomic<int> volume_{100};
+    std::mutex wake_mutex_;
+    std::function<void()> wake_;
+    std::thread thread_;
+};
+
+} // namespace engine

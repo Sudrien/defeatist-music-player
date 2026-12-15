@@ -1,17 +1,25 @@
 # SPDX-License-Identifier: MIT
 #
-# The player for the M5Stack CardputerZero, so far its decoder: the Tab5's
-# own, from ../m5tab5/main unchanged, on Linux. README.md has the commands.
+# The player for the M5Stack CardputerZero, so far without its screen: the
+# Tab5's decoder and playlist, from ../m5tab5/main unchanged, on Linux, and
+# an engine and an output of its own. README.md has the commands.
 
 cmake_minimum_required(VERSION 3.25)
-project(defeatist_cp0 VERSION 0.0.1 LANGUAGES C)
+project(defeatist_cp0 VERSION 0.0.2 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_EXTENSIONS ON)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 option(DEFEATIST_SANITIZE "Build with ASan and UBSan" OFF)
+option(DEFEATIST_TSAN "Build with ThreadSanitizer" OFF)
+if(DEFEATIST_TSAN)
+    add_compile_options(-fsanitize=thread -g)
+    add_link_options(-fsanitize=thread)
+endif()
 if(DEFEATIST_SANITIZE)
     add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -g)
     add_link_options(-fsanitize=address,undefined)
@@ -102,7 +110,32 @@ target_compile_options(defeatist_decoder PRIVATE -Wall -Wextra)
 set_source_files_properties(${TAB5_DECODER_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wno-extra;-Wno-unused-function")
 target_link_libraries(defeatist_decoder PUBLIC avcodec_system Threads::Threads m)
 
+# Playback: the Tab5's playlist, the engine over it, and the sound card.
+# miniaudio is one header, and reaches ALSA or PulseAudio with dlopen, so
+# nothing links against either.
+fetch_source(miniaudio https://github.com/mackron/miniaudio.git 0.11.25 GIT_SHALLOW TRUE)
+set(TAB5_PLAYLIST_SOURCES "${TAB5}/main/playlist.c" "${TAB5}/main/mpdqueue.c")
+set_source_files_properties(${TAB5_PLAYLIST_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wno-extra")
+add_library(defeatist_player STATIC
+    ${TAB5_PLAYLIST_SOURCES}
+    src/engine/player_engine.cpp
+    src/platform/audio_play.cpp
+)
+target_include_directories(defeatist_player PUBLIC src/engine src/platform)
+target_include_directories(defeatist_player SYSTEM PRIVATE "${miniaudio_SOURCE_DIR}")
+target_compile_options(defeatist_player PRIVATE -Wall -Wextra)
+target_link_libraries(defeatist_player PUBLIC defeatist_decoder ${CMAKE_DL_LIBS})
+
+add_executable(defeatist_play tools/defeatist_play.cpp)
+target_compile_options(defeatist_play PRIVATE -Wall -Wextra)
+target_link_libraries(defeatist_play PRIVATE defeatist_player)
+
 enable_testing()
+add_executable(engine_check tools/engine_check.cpp)
+target_compile_options(engine_check PRIVATE -Wall -Wextra)
+target_link_libraries(engine_check PRIVATE defeatist_player)
+add_test(NAME engine COMMAND engine_check "${TAB5}/test_audio_files" "${CMAKE_CURRENT_BINARY_DIR}/engine_check.tmp")
+
 add_executable(decode_check tools/decode_check.c)
 target_compile_options(decode_check PRIVATE -Wall -Wextra)
 target_link_libraries(decode_check PRIVATE defeatist_decoder)

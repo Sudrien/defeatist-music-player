@@ -1,8 +1,8 @@
 # Defeatist for the CardputerZero
 
-The player for M5Stack's CardputerZero, so far its decoder and a check of
-it: the Tab5's `decoder.c`, unchanged, on Linux. It makes no sound and has
-no screen yet.
+The player for M5Stack's CardputerZero, so far without its screen:
+the Tab5's decoder and playlist, unchanged, and playback of its own.
+`defeatist_play <folder>` plays from a terminal.
 
 ## Build and check on a PC
 

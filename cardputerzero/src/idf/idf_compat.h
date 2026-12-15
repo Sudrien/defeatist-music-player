@@ -61,6 +61,9 @@ static inline int64_t esp_timer_get_time(void)
     return (int64_t)t.tv_sec * 1000000 + t.tv_nsec / 1000;
 }
 
+/* --- esp_random.h ------------------------------------------------------ */
+uint32_t esp_random(void);
+
 /* --- esp_attr.h, esp_heap_caps.h --------------------------------------- */
 #define IRAM_ATTR
 #define DRAM_ATTR
@@ -111,6 +114,20 @@ static inline BaseType_t xSemaphoreTake(SemaphoreHandle_t s, TickType_t wait)
 }
 static inline BaseType_t xSemaphoreGive(SemaphoreHandle_t s) { return pthread_mutex_unlock(s) == 0; }
 static inline void vSemaphoreDelete(SemaphoreHandle_t s) { pthread_mutex_destroy(s); free(s); }
+
+static inline SemaphoreHandle_t xSemaphoreCreateRecursiveMutex(void)
+{
+    SemaphoreHandle_t s = (SemaphoreHandle_t)malloc(sizeof *s);
+    if (!s) return NULL;
+    pthread_mutexattr_t a;
+    pthread_mutexattr_init(&a);
+    pthread_mutexattr_settype(&a, PTHREAD_MUTEX_RECURSIVE);
+    pthread_mutex_init(s, &a);
+    pthread_mutexattr_destroy(&a);
+    return s;
+}
+#define xSemaphoreTakeRecursive(s, wait) xSemaphoreTake(s, wait)
+#define xSemaphoreGiveRecursive(s)       xSemaphoreGive(s)
 
 typedef pthread_mutex_t portMUX_TYPE;
 #define portMUX_INITIALIZER_UNLOCKED PTHREAD_MUTEX_INITIALIZER

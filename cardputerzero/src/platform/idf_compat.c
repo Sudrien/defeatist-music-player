@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: MIT */
-/* idf_compat.h's two that are not inline. */
+/* idf_compat.h's that are not inline. */
 #include "idf_compat.h"
 
 #include <stdarg.h>
 #include <stdio.h>
+#include <sys/random.h>
 
 esp_log_level_t compat_log_level = ESP_LOG_WARN;
 
@@ -33,4 +34,11 @@ const char *esp_err_to_name(esp_err_t e)
     case ESP_ERR_INVALID_RESPONSE:  return "ESP_ERR_INVALID_RESPONSE";
     default:                        return "unknown error";
     }
+}
+
+uint32_t esp_random(void)
+{
+    uint32_t v = 0;
+    if (getrandom(&v, sizeof v, 0) != (ssize_t)sizeof v) v = (uint32_t)esp_timer_get_time();
+    return v;
 }

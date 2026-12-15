@@ -1,0 +1,365 @@
+/*
+ * engine_check.cpp -- the playback engine without a sound card: this
+ * reads its ring as an output would, and compares samples.
+ *
+ *     engine_check <test_audio_files> <scratch folder>
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "esp_log.h"
+#include "player_engine.h"
+
+namespace fs = std::filesystem;
+using engine::PlayerEngine;
+using engine::PlayState;
+using Pcm = std::vector<int16_t>;       /* stereo */
+
+static int s_fail;
+#define CHECK(c, ...) do { if (!(c)) { s_fail++; std::printf("FAIL %s:%d: ", __func__, __LINE__); \
+    std::printf(__VA_ARGS__); std::printf("\n"); } } while (0)
+
+static void write_wav(const fs::path& p, const int16_t* pcm, size_t frames, uint32_t rate) {
+    std::ofstream f(p, std::ios::binary);
+    const uint32_t n = static_cast<uint32_t>(frames * 4);
+    auto u32 = [&](uint32_t v) { f.write(reinterpret_cast<char*>(&v), 4); };
+    auto u16 = [&](uint16_t v) { f.write(reinterpret_cast<char*>(&v), 2); };
+    f << "RIFF"; u32(n + 36); f << "WAVEfmt "; u32(16); u16(1); u16(2); u32(rate); u32(rate * 4); u16(4); u16(16);
+    f << "data"; u32(n);
+    f.write(reinterpret_cast<const char*>(pcm), n);
+}
+
+/* Every frame different from its neighbours, and from those of another seed. */
+static Pcm noise(size_t frames, uint32_t seed) {
+    Pcm v(frames * 2);
+    for (auto& x : v) { seed = seed * 1664525u + 1013904223u; x = static_cast<int16_t>(seed >> 17) / 2; if (!x) x = 1; }
+    return v;
+}
+
+static fs::path folder(const fs::path& scratch, const char* name) {
+    const fs::path d = scratch / name;
+    fs::remove_all(d);
+    fs::create_directories(d);
+    return d;
+}
+
+/* Wait for the decoder, as a sound card's next period would not. */
+template <class F> static bool until(F f) {
+    for (int i = 0; i < 5000; i++) {
+        if (f()) return true;
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    return false;
+}
+
+/* Sound only, from now, at `rate`: up to `frames`, less at an end or a
+ * change of rate. `unity`: every sample must be a whole 16-bit one. */
+static Pcm take(PlayerEngine& e, size_t frames, uint32_t rate, bool unity = true) {
+    Pcm got;
+    std::vector<int32_t> b(480 * 2);
+    while (got.size() / 2 < frames) {
+        if (!until([&] { return e.wants_output() || e.status().state != PlayState::Playing; })) break;
+        if (e.wanted_rate() != rate) break;
+        const size_t n = e.render(b.data(), std::min<size_t>(480, frames - got.size() / 2), rate);
+        for (size_t i = 0; i < n * 2; i++) {
+            if (unity && (b[i] & 0xffff)) { CHECK(false, "not a whole sample"); return got; }
+            got.push_back(static_cast<int16_t>(b[i] >> 16));
+        }
+    }
+    return got;
+}
+
+static void begin(PlayerEngine& e, const fs::path& p) {
+    e.open(p.string());
+    CHECK(until([&] { return e.wants_output(); }), "nothing to play in %s", p.c_str());
+}
+
+static std::string heard(PlayerEngine& e) { return fs::path(e.status().path).filename().string(); }
+
+static Pcm part(const Pcm& v, size_t from, size_t to) {
+    return Pcm(v.begin() + static_cast<long>(from * 2), v.begin() + static_cast<long>(to * 2));
+}
+
+/* An album cut from one recording comes out as the recording: no sample
+ * lost, added or changed at a join, one of them shorter than a decode
+ * block. */
+static void gapless(const fs::path& scratch) {
+    const fs::path d = folder(scratch, "gapless");
+    const Pcm all = noise(200000, 1);
+    write_wav(d / "1.wav", all.data(), 90001, 44100);
+    write_wav(d / "2.wav", all.data() + 90001 * 2, 777, 44100);
+    write_wav(d / "3.wav", all.data() + 90778 * 2, 109222, 44100);
+    PlayerEngine e;
+    begin(e, d);
+    const Pcm got = take(e, 1000000, 44100);
+    CHECK(got == all, "%zu frames of %zu, or not the same", got.size() / 2, all.size() / 2);
+    const auto s = e.status();
+    CHECK(s.tracks == 3 && s.underruns == 0, "%u tracks, %u underruns", s.tracks, s.underruns);
+    CHECK(s.state == PlayState::Stopped, "not stopped at the end");
+}
+
+/* A lossless codec too, whose decoder is opened again at the join. */
+static void gapless_flac(const fs::path& scratch, const fs::path& files) {
+    const fs::path d = folder(scratch, "flac");
+    fs::copy(files / "13 flac-short-3s.flac", d / "1.flac");
+    fs::copy(files / "13 flac-short-3s.flac", d / "2.flac");
+    PlayerEngine e;
+    begin(e, d);
+    const Pcm got = take(e, 1000000, 44100);
+    CHECK(got.size() / 2 == 2 * 132300, "%zu frames", got.size() / 2);
+    if (got.size() / 2 == 2 * 132300) CHECK(part(got, 0, 132300) == part(got, 132300, 264600), "the second is not the first");
+}
+
+/* A track at another rate waits for the output to come round to it. */
+static void rates(const fs::path& scratch) {
+    const fs::path d = folder(scratch, "rates");
+    const Pcm a = noise(30000, 2), b = noise(40000, 3);
+    write_wav(d / "1.wav", a.data(), 30000, 44100);
+    write_wav(d / "2.wav", b.data(), 40000, 48000);
+    PlayerEngine e;
+    begin(e, d);
+    CHECK(take(e, 1000000, 44100) == a, "the first is not as written");
+    CHECK(until([&] { return e.wanted_rate() == 48000; }), "48000 is not asked for, but %u", e.wanted_rate());
+    std::vector<int32_t> x(960, 7);
+    CHECK(e.render(x.data(), 480, 44100) == 0 && x[0] == 0 && x[959] == 0, "sound at the wrong rate");
+    CHECK(take(e, 1000000, 48000) == b, "the second is not as written");
+}
+
+/* A pause loses nothing but the ramps' loudness, and holds still. */
+static void pausing(const fs::path& scratch) {
+    const fs::path d = folder(scratch, "pause");
+    const Pcm a = noise(100000, 4);
+    write_wav(d / "1.wav", a.data(), 100000, 44100);
+    PlayerEngine e;
+    begin(e, d);
+    take(e, 10000, 44100);
+    e.set_paused(true);
+    std::vector<int32_t> x(4410 * 2);
+    const size_t ramp = e.render(x.data(), 4410, 44100);
+    CHECK(ramp > 100 && ramp < 300, "%zu frames of ramp", ramp);
+    const uint64_t at = e.status().pos_ms;
+    CHECK(e.render(x.data(), 4410, 44100) == 0, "sound while paused");
+    CHECK(e.status().pos_ms == at && e.status().state == PlayState::Paused, "the position moves while paused");
+    CHECK(!e.wants_output(), "an output is wanted while paused");
+    e.set_paused(false);
+    const Pcm up = take(e, 1000, 44100, false);
+    CHECK(up.size() == 2000 && std::abs(up[0]) < std::abs(a[(10000 + ramp) * 2]) / 50 + 2, "it starts again at full");
+    const Pcm rest = take(e, 1000000, 44100);
+    const size_t from = 100000 - rest.size() / 2;
+    CHECK(from >= 11000 && from <= 11400 && rest == part(a, from, 100000), "what follows the pause is not the rest");
+    (void)up;
+}
+
+static double hz(const Pcm& v, uint32_t rate) {
+    int n = -1;
+    size_t first = 0, last = 0;
+    bool low = false;
+    for (size_t i = 0; i < v.size() / 2; i++) {
+        if (v[i * 2] < -330) low = true;
+        if (v[i * 2] > 330 && low) { low = false; if (n++ < 0) first = i; last = i; }
+    }
+    return n > 0 ? double(n) * rate / double(last - first) : 0;
+}
+static double tone(double sec) { return 220 * std::pow(2, std::floor(sec) / 24); }
+
+/* Seeks: the place, the clock, and no click at the jump. */
+static void seeking(const fs::path& scratch, const fs::path& files) {
+    const fs::path d = folder(scratch, "seek");
+    fs::copy(files / "05 flac.flac", d / "1.flac");
+    fs::copy(files / "06 ogg-vorbis.ogg", d / "2.ogg");
+    PlayerEngine e;
+    begin(e, d);
+    Pcm before = take(e, 44100, 44100);
+    for (const uint32_t to : {30u, 10u, 0u, 45u}) {
+        /* Jumped from where the tone is loud, so that a bare jump shows. */
+        for (int i = 0; i < 400 && std::abs(before[before.size() - 2]) < 6000; i++) before = take(e, 1, 44100, false);
+        const int from = before[before.size() - 2];
+        CHECK(std::abs(from) >= 6000, "never loud: %d", from);
+        e.seek(to);
+        CHECK(until([&] { const auto s = e.status(); return s.pos_ms / 1000 + 1 >= to && s.pos_ms / 1000 <= to && e.wants_output(); }),
+              "the seek to %u is at %llu ms", to, (unsigned long long)e.status().pos_ms);
+        /* The jump itself, 10 ms of it: the file has a step of its own at
+         * every whole second, and a seek lands a little before one. */
+        const uint64_t left = 1000 - e.status().pos_ms % 1000;
+        const Pcm got = take(e, left > 11 ? 441 : 100, 44100, false);
+        int step = std::abs(got[0] - from);
+        for (size_t i = 1; i < got.size() / 2; i++) step = std::max(step, std::abs(got[i * 2] - got[i * 2 - 2]));
+        CHECK(step < 3000, "a step of %d at the seek to %u", step, to);
+        const uint64_t ms = e.status().pos_ms;
+        take(e, (1300 - ms % 1000) * 441 / 10, 44100, false);
+        const double now = double(e.status().pos_ms) / 1000;
+        before = take(e, 22050, 44100, false);
+        const double f = hz(before, 44100);
+        CHECK(std::fabs(f / tone(now) - 1) < 0.012, "at %.2f s it sounds at %.1f Hz, not %.1f", now, f, tone(now));
+    }
+    /* Near the end the decoder is in the next file; the seek is still in
+     * the one that is heard. */
+    e.seek(55);
+    until([&] { return e.status().pos_ms >= 54000 && e.wants_output(); });
+    take(e, 44100, 44100, false);
+    std::this_thread::sleep_for(std::chrono::milliseconds(400));
+    e.seek(20);
+    CHECK(until([&] { const auto s = e.status(); return s.pos_ms < 21000 && e.wants_output(); }), "no seek back");
+    CHECK(heard(e) == "1.flac", "the seek went to %s", heard(e).c_str());
+    const long want = static_cast<long>(120000 - e.status().pos_ms) * 441 / 10;
+    const Pcm rest = take(e, 10000000, 44100, false);
+    CHECK(heard(e) == "2.ogg" && e.status().tracks == 2, "and then %s, %u tracks", heard(e).c_str(), e.status().tracks);
+    /* The place is told in hundredths of a second. */
+    CHECK(std::labs(static_cast<long>(rest.size() / 2) - want) < 1000, "%zu frames after it, not %ld", rest.size() / 2, want);
+}
+
+static void moving(const fs::path& scratch) {
+    const fs::path d = folder(scratch, "moving");
+    std::vector<Pcm> t;
+    for (int i = 0; i < 4; i++) {
+        t.push_back(noise(60000, 10 + static_cast<uint32_t>(i)));
+        write_wav(d / (std::to_string(i + 1) + ".wav"), t.back().data(), 60000, 44100);
+    }
+    PlayerEngine e;
+    begin(e, d / "2.wav");
+    CHECK(e.status().count == 4, "the file's folder is not the list");
+    take(e, 1000, 44100);
+    CHECK(heard(e) == "2.wav", "began with %s", heard(e).c_str());
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));     /* all four are decoded */
+
+    e.next();
+    CHECK(until([&] { return heard(e) == "3.wav"; }), "next went to %s", heard(e).c_str());
+    take(e, 1000, 44100, false);
+    const Pcm got = take(e, 1000, 44100, false);
+    CHECK(got == part(t[2], 1000, 2000), "next does not play 3 from its start");
+
+    e.prev();
+    CHECK(until([&] { return e.status().pos_ms == 0; }) && heard(e) == "3.wav", "the first previous is not the start of 3");
+    e.prev();
+    CHECK(until([&] { return heard(e) == "2.wav"; }), "the second is not 2, but %s", heard(e).c_str());
+    e.prev();
+    CHECK(until([&] { return heard(e) == "1.wav"; }), "the third is not 1");
+    until([&] { return e.wants_output(); });
+    take(e, 1000, 44100, false);
+
+    e.set_paused(true);
+    std::vector<int32_t> x(4410 * 2);
+    e.render(x.data(), 4410, 44100);
+    e.play_index(3);
+    CHECK(until([&] { return heard(e) == "4.wav"; }) && !e.paused(), "a track chosen while paused does not play");
+    until([&] { return e.wants_output(); });
+    take(e, 1000, 44100, false);
+    e.next();
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    CHECK(heard(e) == "4.wav" && e.status().state == PlayState::Playing, "next at the end does something");
+
+    e.set_paused(true);
+    e.render(x.data(), 4410, 44100);
+    e.play_index(0);
+    until([&] { return heard(e) == "1.wav" && e.wants_output(); });
+    e.set_paused(true);
+    e.render(x.data(), 4410, 44100);
+    e.next();
+    CHECK(until([&] { return heard(e) == "2.wav"; }) && e.paused(), "next while paused plays, or does not move");
+    CHECK(e.render(x.data(), 4410, 44100) == 0, "sound after next while paused");
+
+    e.stop();
+    CHECK(until([&] { return e.status().state == PlayState::Stopped; }), "stop does not");
+}
+
+static void orders(const fs::path& scratch) {
+    const fs::path d = folder(scratch, "orders");
+    const Pcm a = noise(5000, 20), b = noise(5000, 21);
+    write_wav(d / "1.wav", a.data(), 5000, 44100);
+    write_wav(d / "2.wav", b.data(), 5000, 44100);
+    {
+        PlayerEngine e;
+        e.set_order(PLAY_ORDER_ONE);
+        begin(e, d);
+        CHECK(take(e, 1000000, 44100) == a, "ONE is not the one");
+    }
+    {
+        PlayerEngine e;
+        e.set_order(PLAY_ORDER_REPEAT_ONE);
+        begin(e, d);
+        const Pcm got = take(e, 15000, 44100);
+        CHECK(part(got, 10000, 15000) == a && e.status().tracks >= 3, "REPEAT_ONE does not");
+    }
+    {
+        PlayerEngine e;
+        e.set_order(PLAY_ORDER_REPEAT_ALL);
+        begin(e, d);
+        const Pcm got = take(e, 15000, 44100);
+        CHECK(part(got, 5000, 10000) == b && part(got, 10000, 15000) == a, "REPEAT_ALL does not");
+    }
+}
+
+/* Files that are not what they say are passed over, and a folder of
+ * nothing else ends rather than going round for ever. */
+static void broken(const fs::path& scratch) {
+    const fs::path d = folder(scratch, "broken");
+    const Pcm a = noise(5000, 30), b = noise(5000, 31);
+    write_wav(d / "1.wav", a.data(), 5000, 44100);
+    std::ofstream(d / "2.flac") << "not a flac at all, and longer than a header would be, for certain";
+    write_wav(d / "3.wav", b.data(), 5000, 44100);
+    {
+        PlayerEngine e;
+        begin(e, d);
+        Pcm want = a;
+        want.insert(want.end(), b.begin(), b.end());
+        CHECK(take(e, 1000000, 44100) == want, "what is around the broken file is not played whole");
+        CHECK(fs::path(e.status().error).filename() == "2.flac", "it is not named, but \"%s\"", e.status().error.c_str());
+    }
+    fs::remove(d / "1.wav");
+    fs::remove(d / "3.wav");
+    PlayerEngine e;
+    e.set_order(PLAY_ORDER_REPEAT_ALL);
+    e.open(d.string());
+    until([&] { return !e.status().error.empty(); });
+    CHECK(until([&] { return e.status().state == PlayState::Stopped; }), "a folder of broken files does not end");
+    e.open((d / "nowhere").string());
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    CHECK(e.status().state == PlayState::Stopped, "a path that is not there plays");
+}
+
+static void volume(const fs::path& scratch) {
+    const fs::path d = folder(scratch, "volume");
+    Pcm a(40000 * 2, 10000);
+    write_wav(d / "1.wav", a.data(), 40000, 44100);
+    PlayerEngine e;
+    e.set_volume(60);
+    begin(e, d);
+    std::vector<int32_t> x(2000);
+    e.render(x.data(), 1000, 44100);
+    const double want = 10000 * 65536.0 * std::pow(10, -1);
+    CHECK(std::fabs(x[0] / want - 1) < 1e-6, "60 is not -20 dB from the first sample: %d", x[0]);
+    e.set_volume(0);
+    e.render(x.data(), 1000, 44100);
+    CHECK(x[1999] == 0, "0 is not silence");
+    e.set_volume(100);
+    e.render(x.data(), 1000, 44100);
+    CHECK(x[1999] == 10000 * 65536, "100 is not the file's own");
+}
+
+int main(int argc, char** argv) {
+    if (argc != 3) return 2;
+    compat_log_level = ESP_LOG_NONE;
+    if (const char* l = std::getenv("DEFEATIST_LOG")) compat_log_level = static_cast<esp_log_level_t>(std::atoi(l));
+    std::setvbuf(stdout, nullptr, _IOLBF, 0);
+    const fs::path files = argv[1], scratch = argv[2];
+    gapless(scratch);
+    gapless_flac(scratch, files);
+    rates(scratch);
+    pausing(scratch);
+    seeking(scratch, files);
+    moving(scratch);
+    orders(scratch);
+    broken(scratch);
+    volume(scratch);
+    if (s_fail) std::printf("%d FAILED\n", s_fail);
+    else std::printf("all passed\n");
+    return s_fail != 0;
+}
