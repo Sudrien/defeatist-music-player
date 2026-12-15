@@ -153,7 +153,7 @@ Le but de ce projet est de tirer tout le potentiel de ce matériel sans le modif
 
 ## Contribuer
 
-Pour commenter les traductions ou les fonctionnalités, ouvrez une issue sur GitHub, à https://github.com/Sudrien/defeatist-music-player-for-m5tab5
+Pour commenter les traductions ou les fonctionnalités, ouvrez une issue sur GitHub, à https://github.com/Sudrien/defeatist-music-player
 
 Pour contribuer du code, lisez CONTRIBUTING.md et CLAUDE.md pour les règles de mise en forme.
 

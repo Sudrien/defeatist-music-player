@@ -218,7 +218,7 @@ Claude, do not touch this README unless explicitly asked to. Use your own file.
 
 ## Contributing
 
-Please create a github issue if you wish to comment on translations or features, at https://github.com/Sudrien/defeatist-music-player-for-m5tab5 
+Please create a github issue if you wish to comment on translations or features, at https://github.com/Sudrien/defeatist-music-player 
 
 If you wish to contribute code, please read CONTRIBUTING.md and CLAUDE.md for formatting standards.
 

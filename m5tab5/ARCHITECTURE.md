@@ -1829,3 +1829,15 @@ ThreadSanitizer, and as arm64 under qemu. Three faults put in on purpose
 were each found. The pages by their pictures. *Not checked:* a real feed,
 Podcast Index, a board, its Shift, Sym and Del; the translations, by a
 reader.
+
+### 9022 -- the repository is github.com/Sudrien/defeatist-music-player
+
+It was defeatist-music-player-for-m5tab5 until the CardputerZero came in.
+The links, the two workflows' notes, the package's homepage and the Tab5's
+About page say so now. Earlier entries keep the old name, which GitHub
+redirects. The firmware files' names, `..._music_player_for_m5tab5...`, are
+the Tab5's build and stay.
+
+*Checked:* nothing but these entries has the old name; the text
+check. *Not checked:* a build for the Tab5, whose one change is a
+shorter string.

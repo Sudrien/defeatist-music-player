@@ -145,7 +145,7 @@ jobs:
     runs-on: ubuntu-24.04
     # attestations and id-token: a signed record that this .deb was built
     # here, from this commit, as main.yml's are:
-    #   gh attestation verify <file> --repo Sudrien/defeatist-music-player-for-m5tab5
+    #   gh attestation verify <file> --repo Sudrien/defeatist-music-player
     permissions:
       contents: write
       id-token: write

@@ -121,7 +121,7 @@
 | 语言 | `English` / `简体中文` / `日本語` / `Español` / `Português` / `Français` / `Italiano` | 点按循环。每种语言以其自身文字命名，而该行的标签与标签页名称从不翻译，因此从任一语言都能找回。保存在设备中，不在卡上。目前仅部分界面已翻译，其余保持英文。 |
 
 - `app`、`version`、`built`、`idf`，以及空闲的 `heap`、`psram` 和 `uptime`。
-- **Source（源码）**：仓库，github.com/Sudrien/defeatist-music-player-for-m5tab5。
+- **Source（源码）**：仓库，github.com/Sudrien/defeatist-music-player。
 - **Libraries（库）**：本次构建中的每个组件和就地引入的库，附其版本（git 的则取其提交哈希前七位），`--` 之后是其许可。`licence not found` 表示该组件既无许可文件也无许可字段。该列表在构建配置时由 `dependencies.lock` 与就地引入的固定版本生成，因此就是实际编译的内容。
 
 ### AUDIO

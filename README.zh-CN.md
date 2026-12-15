@@ -153,7 +153,7 @@
 
 ## 参与贡献
 
-如果想对翻译或功能提出意见，请在 GitHub 上创建 issue：https://github.com/Sudrien/defeatist-music-player-for-m5tab5
+如果想对翻译或功能提出意见，请在 GitHub 上创建 issue：https://github.com/Sudrien/defeatist-music-player
 
 如果想贡献代码，请阅读 CONTRIBUTING.md 和 CLAUDE.md 了解格式规范。
 

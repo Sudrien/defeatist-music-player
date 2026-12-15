@@ -121,7 +121,7 @@ Ce qui tourne, et la langue de l'écran.
 | Langue | `English` / `简体中文` / `日本語` / `Español` / `Português` / `Français` / `Italiano` | Touchez pour faire défiler. Chaque langue est écrite dans sa propre langue, et l'étiquette de la ligne et les noms d'onglets ne sont jamais traduits, donc on retrouve le chemin du retour depuis n'importe laquelle. Gardée dans l'appareil, pas sur la carte. Seuls certains écrans sont traduits pour l'instant ; le reste reste en anglais. |
 
 - `app`, `version`, `built`, `idf`, et la mémoire libre `heap`, `psram`, et `uptime`.
-- **Source (code source)** : le dépôt, github.com/Sudrien/defeatist-music-player-for-m5tab5.
+- **Source (code source)** : le dépôt, github.com/Sudrien/defeatist-music-player.
 - **Libraries (bibliothèques)** : chaque composant et bibliothèque intégrée de cette compilation, avec sa version (ou les sept premiers caractères de son commit pour un composant git), et sa licence après `--`. `licence not found` signifie que le composant n'avait ni fichier ni champ de licence. Généré depuis `dependencies.lock` et les versions intégrées au moment de configurer la compilation, c'est donc ce qui a été compilé.
 
 ### AUDIO

@@ -153,7 +153,7 @@
 
 ## 貢献
 
-翻訳や機能についてのご意見は、GitHub の issue でお寄せください：https://github.com/Sudrien/defeatist-music-player-for-m5tab5
+翻訳や機能についてのご意見は、GitHub の issue でお寄せください：https://github.com/Sudrien/defeatist-music-player
 
 コードで貢献したい場合は、書式の基準について CONTRIBUTING.md と CLAUDE.md をお読みください。
 

@@ -121,7 +121,7 @@
 | 言語 | `English` / `简体中文` / `日本語` / `Español` / `Português` / `Français` / `Italiano` | タップで切替。各言語はそれ自身の文字で表記され、この行のラベルとタブ名は決して翻訳されないので、どの言語からでも戻り道が見つかる。カードではなく端末に保存。今のところ一部の画面のみ翻訳済みで、残りは英語のまま。 |
 
 - `app`、`version`、`built`、`idf`、および空き `heap`、`psram`、`uptime`。
-- **Source（ソース）**：リポジトリ、github.com/Sudrien/defeatist-music-player-for-m5tab5。
+- **Source（ソース）**：リポジトリ、github.com/Sudrien/defeatist-music-player。
 - **Libraries（ライブラリ）**：このビルドに含まれる各コンポーネントと同梱ライブラリ。バージョン（git なら commit の先頭 7 文字）、そして `--` の後にライセンス。`licence not found` は、コンポーネントがライセンスファイルもライセンスフィールドも同梱していないこと。ビルド構成時に `dependencies.lock` と同梱ピンから生成されるので、実際にコンパイルされた内容そのもの。
 
 ### AUDIO

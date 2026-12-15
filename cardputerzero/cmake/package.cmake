@@ -31,7 +31,7 @@ set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE arm64)
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Sudrien <_+github@sudrien.net>")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Music player for the CardputerZero")
 set(CPACK_DEBIAN_PACKAGE_SECTION sound)
-set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/Sudrien/defeatist-music-player-for-m5tab5")
+set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/Sudrien/defeatist-music-player")
 # Written out, since the build machine is not a Debian 13 to ask. libasound
 # is opened at run time. Noto is the board's own font for every script.
 string(JOIN ", " CPACK_DEBIAN_PACKAGE_DEPENDS
