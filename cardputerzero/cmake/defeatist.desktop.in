@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Defeatist
+Comment=Music player
+Exec=/usr/bin/defeatist
+Icon=share/images/defeatist.png
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+StartupNotify=false

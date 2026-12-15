@@ -1,19 +1,43 @@
 # Defeatist for the CardputerZero
 
-The player for M5Stack's CardputerZero, so far without its screen:
-the Tab5's decoder and playlist, unchanged, and playback of its own.
-`defeatist_play <folder>` plays from a terminal.
+The player for M5Stack's CardputerZero: the Tab5's decoder and playlist,
+unchanged, with an engine, an output and a screen of its own. It plays
+folders; podcasts and radio are to come. Not yet tried on a board.
+
+![Files](screenshot/files.png) ![Sleep](screenshot/sleep.png) ![Settings](screenshot/settings.png)
+
+*Pictures from the PC build, whose battery and network are made up.*
+
+| Key | |
+| --- | --- |
+| 4 5 6 7 8 | files, podcast, radio, sleep, settings |
+| F X Z C, or Fn and an arrow | up, down, left, right |
+| Enter | play, open, change |
+| Space | pause |
+| N, P | next; the track's start, and again soon, the one before |
+| , / | 10 s back, 10 s on |
+| ; . | louder, quieter |
+| Esc | out of a folder; held 3 s, exit |
+| H, Help | the keys |
+
+Sound goes to a USB sound card if there is one (with the Host/Slave switch
+at Host), else a Bluetooth headset, else the speaker or the jack; Settings
+has the next one. Unplugging USB pauses.
 
 ## Build and check on a PC
 
-Needs CMake 3.25, Ninja, a C compiler, and libavcodec's headers
-(`libavcodec-dev libavutil-dev` on Debian and Ubuntu).
+Needs CMake 3.25, Ninja, a C++ compiler, and on Debian and Ubuntu
+`libavcodec-dev libavutil-dev libsdl2-dev libfreetype-dev libpng-dev
+zlib1g-dev`. `build/pc/defeatist` is then the app in a window.
 
     cmake -S . -B build/pc -G Ninja
     cmake --build build/pc
     ctest --test-dir build/pc --output-on-failure
 
-Add `-DDEFEATIST_SANITIZE=ON` for ASan and UBSan.
+Add `-DDEFEATIST_SANITIZE=ON` for ASan and UBSan, `-DDEFEATIST_TSAN=ON`
+for ThreadSanitizer. With `libasound2-dev`, `tools/unplug-test.sh` plays
+to a made-up USB card and pulls it out, and `tools/screenshots.sh` takes
+the pictures.
 
 ## Build for the board
 
@@ -24,8 +48,14 @@ configure downloads M5Stack's sysroot (435 MB) into `.cache/`;
     cmake -S . -B build/cp0 -G Ninja \
         -DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/toolchains/cp0-aarch64-linux-gnu.cmake
     cmake --build build/cp0
+    cpack --config build/cp0/CPackConfig.cmake -B dist
+    cmake/check-deb.sh dist/*.deb
 
-Copy `build/cp0/decode_check` and `../m5tab5/test_audio_files` to the
+On the board, `sudo apt install ./defeatist-music-player_*_arm64.deb`, by
+which apt also fetches libavcodec. `defeatist_play <folder>` is the player
+without its screen, for a terminal.
+
+To check the decoder there, copy `build/cp0/decode_check` and `../m5tab5/test_audio_files` to the
 board, then:
 
     ./decode_check test_audio_files             # every format, and seeking
@@ -37,8 +67,13 @@ board, then:
 
 - `../m5tab5/main`: the decoder and its seeking, shared with the Tab5.
 - `src/codec`: `esp_audio_codec`'s calls, on libavcodec.
-- `src/idf`, `src/platform`: what those files use of ESP-IDF, on Linux.
-- `cmake/toolchains`: M5Stack's, MIT, with one addition marked in it.
+- `src/engine`: playback. `src/platform`: the sound card, keys, status.
+- `src/app`, `src/ui`: the screen.
+- `src/idf`: what the Tab5's files use of ESP-IDF, on Linux.
+- M5Stack's, MIT (`LICENSE.template`): `cmake/toolchains`, with one addition
+  marked in it; and by way of lothesome-audio-analyzer, `src/config`,
+  `src/ui/store_assets`, and `linux_input`, `device_status` and
+  `screenshot_service` in `src/platform`.
 
 libavcodec is the system's, linked and not included: Debian's build is
 GPL, so it is never part of our package.

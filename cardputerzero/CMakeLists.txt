@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
 #
-# The player for the M5Stack CardputerZero, so far without its screen: the
-# Tab5's decoder and playlist, from ../m5tab5/main unchanged, on Linux, and
-# an engine and an output of its own. README.md has the commands.
+# The player for the M5Stack CardputerZero: the Tab5's decoder and
+# playlist, from ../m5tab5/main unchanged, and an engine, an output and a
+# screen of its own. README.md has the commands.
 
 cmake_minimum_required(VERSION 3.25)
-project(defeatist_cp0 VERSION 0.0.2 LANGUAGES C CXX)
+project(defeatist_cp0 VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_EXTENSIONS ON)
@@ -129,6 +129,55 @@ target_link_libraries(defeatist_player PUBLIC defeatist_decoder ${CMAKE_DL_LIBS}
 add_executable(defeatist_play tools/defeatist_play.cpp)
 target_compile_options(defeatist_play PRIVATE -Wall -Wextra)
 target_link_libraries(defeatist_play PRIVATE defeatist_player)
+
+# The app: LVGL, compiled from its sources with src/config's settings --
+# SDL's window on a PC, the framebuffer on the board.
+option(DEFEATIST_APP "Build the app with its screen" ON)
+if(DEFEATIST_APP)
+    fetch_source(lvgl https://github.com/lvgl/lvgl.git v9.5.0 GIT_SHALLOW TRUE)
+    file(GLOB_RECURSE LVGL_SOURCES "${lvgl_SOURCE_DIR}/src/*.c")
+    add_library(lvgl STATIC ${LVGL_SOURCES})
+    target_include_directories(lvgl SYSTEM PUBLIC "${lvgl_SOURCE_DIR}")
+    target_include_directories(lvgl PUBLIC src/config)
+    target_compile_definitions(lvgl PUBLIC LV_CONF_INCLUDE_SIMPLE)
+    target_compile_options(lvgl PRIVATE -w)
+    if(CMAKE_CROSSCOMPILING)
+        target_compile_definitions(lvgl PUBLIC USE_DESKTOP=0 APP_USE_DRM=0)
+        target_include_directories(lvgl SYSTEM PUBLIC
+            "${CMAKE_SYSROOT}/usr/include/freetype2" "${CMAKE_SYSROOT}/usr/include/libpng16")
+        foreach(_name freetype png16 z)
+            find_library(LIB_${_name} NAMES ${_name} PATHS "${_lib}" NO_DEFAULT_PATH REQUIRED NO_CMAKE_FIND_ROOT_PATH)
+            target_link_libraries(lvgl PUBLIC "${LIB_${_name}}")
+        endforeach()
+    else()
+        target_compile_definitions(lvgl PUBLIC USE_DESKTOP=1)
+        pkg_check_modules(DESKTOP REQUIRED IMPORTED_TARGET sdl2 freetype2 libpng zlib)
+        target_link_libraries(lvgl PUBLIC PkgConfig::DESKTOP)
+    endif()
+    target_link_libraries(lvgl PUBLIC Threads::Threads m)
+
+    add_executable(defeatist
+        src/app/main.cpp
+        src/app/folder.cpp
+        src/app/settings.cpp
+        src/ui/fonts.cpp
+        src/ui/list_view.cpp
+        src/ui/shell.cpp
+        src/ui/store_assets/store_status_assets.c
+        src/ui/store_assets/cp0_status_ethernet.c
+        src/platform/device_status.cpp
+        src/platform/linux_input.cpp
+        src/platform/screenshot_service.cpp
+    )
+    # The template's, whose PC build makes its status up.
+    set_source_files_properties(src/platform/device_status.cpp PROPERTIES COMPILE_OPTIONS -Wno-unused-function)
+    target_include_directories(defeatist PRIVATE src/app src/ui src/ui/store_assets)
+    target_compile_options(defeatist PRIVATE -Wall -Wextra)
+    target_link_libraries(defeatist PRIVATE defeatist_player lvgl)
+    if(CMAKE_CROSSCOMPILING)
+        include(cmake/package.cmake)
+    endif()
+endif()
 
 enable_testing()
 add_executable(engine_check tools/engine_check.cpp)

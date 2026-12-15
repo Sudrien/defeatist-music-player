@@ -1,0 +1,27 @@
+/*
+ * settings.h -- what is kept between runs, in
+ * $XDG_CONFIG_HOME/defeatist/settings (else ~/.config): a line a value,
+ * "volume=60". Lines it does not know are kept as they are.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <string>
+
+namespace app {
+
+struct Settings {
+    int volume = 60;
+    int order = 1;          /* play_order_t: ALL */
+    std::string folder;     /* where the Files page was */
+    std::string track;      /* what was playing */
+
+    void load();
+    /* Written beside and moved over, so that a battery giving out leaves
+     * the old one or the new one. False if it could not be. */
+    bool save() const;
+    static std::string path();
+};
+
+} // namespace app

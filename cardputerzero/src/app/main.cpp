@@ -1,0 +1,137 @@
+/*
+ * main.cpp -- Defeatist on the CardputerZero: LVGL on its framebuffer, or
+ * in a window on a PC, and the player behind it.
+ *
+ * For pictures and tests, on either: DEFEATIST_KEYS types, one key every
+ * 400 ms from 1 s (\n Enter, \e Esc, \w nothing), and
+ * DEFEATIST_SHOT_MS=5000 takes a screenshot then, and ends.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <csignal>
+#include <cstdlib>
+#include <string>
+
+#include "lvgl.h"
+#include "src/libs/freetype/lv_freetype.h"
+#if USE_DESKTOP
+#include "src/drivers/sdl/lv_sdl_keyboard.h"
+#include "src/drivers/sdl/lv_sdl_window.h"
+#else
+#include "src/drivers/display/fb/lv_linux_fbdev.h"
+#endif
+
+#include "audio_play.h"
+#include "esp_log.h"
+#include "linux_input.h"
+#include "player_engine.h"
+#include "screenshot_service.h"
+#include "settings.h"
+#include "shell.h"
+
+namespace {
+
+const char* TAG = "app";
+volatile sig_atomic_t s_stop;
+
+lv_display_t* open_display() {
+#if USE_DESKTOP
+    lv_display_t* d = lv_sdl_window_create(320, 170);
+    if (!d) return nullptr;
+    lv_sdl_window_set_title(d, "Defeatist");
+    lv_group_t* g = lv_group_create();
+    lv_group_set_default(g);
+    lv_indev_t* k = lv_sdl_keyboard_create();
+    lv_indev_set_group(k, g);
+    platform::attach_key_router(k);
+    return d;
+#else
+    lv_display_t* d = lv_linux_fbdev_create();
+    if (!d || lv_linux_fbdev_set_file(d, "/dev/fb0") != LV_RESULT_OK) return nullptr;
+    platform::init_key_input(d);
+    return d;
+#endif
+}
+
+uint32_t scripted(const std::string& keys, size_t& at) {
+    const char c = keys[at++];
+    if (c != '\\' || at >= keys.size()) return static_cast<unsigned char>(c);
+    switch (keys[at++]) {
+    case 'n': return LV_KEY_ENTER;
+    case 'e': return LV_KEY_ESC;
+    default:  return 0;
+    }
+}
+
+} // namespace
+
+int main() {
+    compat_log_level = ESP_LOG_INFO;
+    if (const char* l = std::getenv("DEFEATIST_LOG")) compat_log_level = static_cast<esp_log_level_t>(std::atoi(l));
+    struct sigaction sa {};
+    sa.sa_handler = [](int) { s_stop = 1; };
+    sigaction(SIGINT, &sa, nullptr);
+    sigaction(SIGTERM, &sa, nullptr);
+
+    lv_init();
+    if (!open_display()) {
+        ESP_LOGE(TAG, "no display");
+        return 1;
+    }
+    app::Settings settings;
+    settings.load();
+
+    engine::PlayerEngine engine;
+    platform::AudioPlay output(engine);
+    ui::Shell shell(engine, output, settings);
+    platform::set_global_key_listener([](uint32_t k, const char*, bool held, void* u) {
+        static_cast<ui::Shell*>(u)->key(k, held);
+        return true;
+    }, &shell);
+    platform::set_key_release_listener([](uint32_t k, const char*, void* u) {
+        static_cast<ui::Shell*>(u)->released(k);
+    }, &shell);
+
+    const std::string keys = std::getenv("DEFEATIST_KEYS") ? std::getenv("DEFEATIST_KEYS") : "";
+    const char* shot = std::getenv("DEFEATIST_SHOT_MS");
+    size_t at = 0;
+    const uint32_t t0 = lv_tick_get();
+    uint32_t next_key = 1000, next_look = 2000;
+
+    /* A change of settings is written 2 s or so after it, not at each
+     * step of the volume. */
+    const auto keep = [&] {
+        app::Settings now = settings;
+        shell.collect(now);
+        if (now.volume == settings.volume && now.order == settings.order && now.folder == settings.folder &&
+            now.track == settings.track) return;
+        settings = now;
+        if (!settings.save()) ESP_LOGW(TAG, "%s cannot be written", app::Settings::path().c_str());
+    };
+
+    while (!s_stop && !shell.quitting()) {
+        const uint32_t wait = lv_timer_handler();
+        const uint32_t t = lv_tick_elaps(t0);
+        if (at < keys.size() && t >= next_key) {
+            if (const uint32_t k = scripted(keys, at)) {
+                shell.key(k, false);
+                shell.released(k);
+            }
+            next_key = t + 400;
+        }
+        if (t >= next_look) {
+            keep();
+            next_look = t + 2000;
+        }
+        if (shot && t >= static_cast<uint32_t>(std::atoi(shot))) {
+            const auto r = platform::screenshot::capture_active_screen();
+            ESP_LOGI(TAG, "screenshot: %s", r.success ? r.path.c_str() : r.error.c_str());
+            break;
+        }
+        lv_delay_ms(wait < 5 ? 5 : wait > 20 ? 20 : wait);
+    }
+    keep();
+    platform::set_global_key_listener(nullptr, nullptr);
+    platform::set_key_release_listener(nullptr, nullptr);
+    return 0;
+}

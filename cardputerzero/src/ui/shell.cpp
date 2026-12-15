@@ -1,0 +1,469 @@
+/*
+ * shell.cpp -- see shell.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "shell.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+
+#include "device_status.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "fonts.h"
+#include "linux_input.h"
+#include "screenshot_service.h"
+#include "sleeptimer.h"
+#include "store_status_assets.h"
+#include "style.h"
+#include "tr.h"
+
+namespace ui {
+namespace {
+
+/* The keys' centres under the screen, in its pixels (the sibling apps'). */
+constexpr std::array<int, 5> kKeyX = {54, 109, 162, 213, 266};
+
+constexpr std::array<play_order_t, 5> kOrders = {PLAY_ORDER_ALL, PLAY_ORDER_REPEAT_ALL, PLAY_ORDER_SHUFFLE,
+                                                 PLAY_ORDER_ONE, PLAY_ORDER_REPEAT_ONE};
+
+const char* order_name(play_order_t o) {
+    switch (o) {
+    case PLAY_ORDER_ONE:        return _("one track");
+    case PLAY_ORDER_SHUFFLE:    return _("shuffle");
+    case PLAY_ORDER_REPEAT_ONE: return _("repeat the track");
+    case PLAY_ORDER_REPEAT_ALL: return _("repeat the folder");
+    default:                    return _("the folder once");
+    }
+}
+
+lv_obj_t* box(lv_obj_t* parent, int x, int y, int w, int h, uint32_t colour) {
+    lv_obj_t* o = lv_obj_create(parent);
+    lv_obj_remove_style_all(o);
+    lv_obj_set_pos(o, x, y);
+    lv_obj_set_size(o, w, h);
+    lv_obj_set_style_bg_color(o, lv_color_hex(colour), 0);
+    lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    return o;
+}
+
+lv_obj_t* label(lv_obj_t* parent, int size, uint32_t colour) {
+    lv_obj_t* o = lv_label_create(parent);
+    lv_obj_set_style_text_font(o, font(size), 0);
+    lv_obj_set_style_text_color(o, lv_color_hex(colour), 0);
+    lv_label_set_text(o, "");
+    return o;
+}
+
+void set_text(lv_obj_t* l, const std::string& t) {
+    if (t != lv_label_get_text(l)) lv_label_set_text(l, t.c_str());
+}
+
+void visible(lv_obj_t* o, bool on) {
+    if (on) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
+std::string base(const std::string& path) { return path.substr(path.rfind('/') + 1); }
+
+std::string clock_text(uint64_t sec) {
+    char b[32];
+    if (sec >= 3600) std::snprintf(b, sizeof b, "%u:%02u:%02u", unsigned(sec / 3600), unsigned(sec / 60 % 60), unsigned(sec % 60));
+    else std::snprintf(b, sizeof b, "%u:%02u", unsigned(sec / 60), unsigned(sec % 60));
+    return b;
+}
+
+std::string sleep_name(int step) {
+    const int m = sleeptimer_minutes(step);
+    if (!m) return _("off");
+    char b[24];
+    if (m < 60) std::snprintf(b, sizeof b, _("%d min"), m);
+    else std::snprintf(b, sizeof b, _("%d h %02d"), m / 60, m % 60);
+    return b;
+}
+
+} // namespace
+
+Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Settings& settings)
+    : engine_(engine), output_(output), last_track_(settings.track), volume_(settings.volume) {
+    engine_.set_volume(volume_);
+    engine_.set_order(static_cast<play_order_t>(settings.order));
+
+    lv_obj_t* s = lv_screen_active();
+    lv_obj_set_style_bg_color(s, lv_color_hex(kBlack), 0);
+    lv_obj_remove_flag(s, LV_OBJ_FLAG_SCROLLABLE);
+
+    /* The Store's top line: the title in its gold, then what is connected,
+     * the time and the battery on its two tabs. */
+    title_ = label(s, 14, kGold);
+    lv_obj_set_pos(title_, 5, 0);
+    lv_label_set_long_mode(title_, LV_LABEL_LONG_DOT);
+    lv_obj_set_size(title_, 170, kTitleHeight);
+    ethernet_ = lv_image_create(s);
+    lv_image_set_src(ethernet_, &cp0_status_ethernet);
+    lv_obj_align(ethernet_, LV_ALIGN_TOP_RIGHT, -113, 2);
+    wifi_ = box(s, kWidth - 109, 2, 22, 15, kBlack);
+    for (int i = 0; i < 4; i++) {
+        const int h = 6 + 3 * i;
+        bars_[static_cast<size_t>(i)] = box(wifi_, i * 6, 15 - h, 4, h, kBorder);
+    }
+    const auto tab = [&](const lv_image_dsc_t* art, int x, int w) {
+        lv_obj_t* t = box(s, x, 0, w, kTitleHeight, kBlack);
+        lv_obj_set_style_bg_image_src(t, art, 0);
+        lv_obj_set_style_bg_image_opa(t, 140, 0);
+        lv_obj_t* l = lv_label_create(t);
+        lv_obj_set_style_text_font(l, &lv_font_montserrat_14, 0);
+        lv_obj_set_style_text_color(l, lv_color_white(), 0);
+        lv_label_set_text(l, "--");
+        lv_obj_center(l);
+        return l;
+    };
+    time_ = tab(&cp0_status_time_background, kWidth - 81, 40);
+    battery_ = tab(&cp0_status_battery_background, kWidth - 37, 36);
+
+    page_ = box(s, 0, kTitleHeight, kWidth, kContentHeight, kBlack);
+    list_ = std::make_unique<ListView>(page_, kContentHeight);
+
+    lv_obj_t* now = box(s, 0, kTitleHeight + kContentHeight, kWidth, kNowHeight, kCard);
+    now_mark_ = label(now, 12, kLit);
+    lv_obj_set_style_text_font(now_mark_, &lv_font_montserrat_12, 0);
+    lv_obj_align(now_mark_, LV_ALIGN_LEFT_MID, 8, -1);
+    now_time_ = label(now, 12, kDim);
+    lv_obj_align(now_time_, LV_ALIGN_RIGHT_MID, -8, -1);
+    now_text_ = label(now, 12, kText);
+    lv_label_set_long_mode(now_text_, LV_LABEL_LONG_SCROLL_CIRCULAR);
+    lv_obj_set_width(now_text_, 180);
+    lv_obj_align(now_text_, LV_ALIGN_LEFT_MID, 26, -1);
+    now_line_ = box(now, 0, kNowHeight - 2, 0, 2, kLit);
+
+    const std::array<const char*, TabCount> names = {_("files"), _("podcast"), _("radio"), _("sleep"), _("settings")};
+    lv_obj_t* nav = box(s, 0, kHeight - kNavHeight, kWidth, kNavHeight, kBlack);
+    for (size_t i = 0; i < TabCount; i++) {
+        words_[i] = label(nav, 12, kDim);
+        lv_label_set_text(words_[i], names[i]);
+        lv_obj_align(words_[i], LV_ALIGN_CENTER, kKeyX[i] - kWidth / 2, 0);
+        marks_[i] = box(nav, kKeyX[i] - 20, kNavHeight - 3, 40, 2, kLit);
+    }
+
+    toast_ = label(lv_layer_top(), 14, kText);
+    lv_obj_set_style_bg_color(toast_, lv_color_hex(kCard), 0);
+    lv_obj_set_style_bg_opa(toast_, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_color(toast_, lv_color_hex(kWarn), 0);
+    lv_obj_set_style_border_width(toast_, 1, 0);
+    lv_obj_set_style_radius(toast_, 4, 0);
+    lv_obj_set_style_pad_hor(toast_, 10, 0);
+    lv_obj_set_style_pad_ver(toast_, 5, 0);
+    lv_obj_set_style_max_width(toast_, kWidth - 24, 0);
+    visible(toast_, false);
+
+    help_ = box(lv_layer_top(), 0, kTitleHeight, kWidth, kHeight - kTitleHeight, kBlack);
+    const std::array<std::array<const char*, 2>, 7> keys = {{
+        {"F X Z C", _("up, down, left, right")},
+        {"Enter", _("play, open, change")},
+        {"Space", _("pause")},
+        {"N  P", _("next, previous")},
+        {",  /", _("10 s back, 10 s on")},
+        {";  .", _("louder, quieter")},
+        {"Esc", _("out of a folder; held, exit")},
+    }};
+    for (size_t i = 0; i < keys.size(); i++) {
+        lv_obj_t* k = label(help_, 14, kLit);
+        lv_label_set_text(k, keys[i][0]);
+        lv_obj_set_pos(k, 12, 4 + static_cast<int>(i) * 20);
+        lv_obj_t* t = label(help_, 14, kText);
+        lv_label_set_text(t, keys[i][1]);
+        lv_obj_set_pos(t, 92, 4 + static_cast<int>(i) * 20);
+    }
+    visible(help_, false);
+
+    const std::string dir = settings.folder;
+    if (dir.empty() || !app::read_folder(dir, entries_)) enter_folder("", "");
+    else enter_folder(dir, last_track_);
+    show(Files);
+    refresh_status();
+    lv_timer_create([](lv_timer_t* t) { static_cast<Shell*>(lv_timer_get_user_data(t))->tick(); }, 250, this);
+}
+
+void Shell::collect(app::Settings& s) const {
+    s.volume = volume_;
+    s.order = engine_.order();
+    s.folder = folder_;
+    s.track = last_track_;
+}
+
+/* ------------------------------------------------------------------ */
+
+void Shell::show(Tab t) {
+    place_[tab_] = list_->selected();
+    tab_ = t;
+    for (size_t i = 0; i < TabCount; i++) {
+        lv_obj_set_style_text_color(words_[i], lv_color_hex(i == t ? kLit : kDim), 0);
+        visible(marks_[i], i == t);
+    }
+    switch (t) {
+    case Files:
+        list_->set_empty(!unreadable_.empty() ? _("This folder cannot be read.") : _("Nothing here to play."));
+        break;
+    case Podcast: list_->set_empty(_("Podcasts are not in this version yet.")); break;
+    case Radio:   list_->set_empty(_("Radio is not in this version yet.")); break;
+    default:      break;
+    }
+    const auto s = engine_.status();
+    list_->set_rows(rows_for(t, s));
+    list_->select(place_[t]);
+    refresh_page(s);
+}
+
+std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) const {
+    std::vector<Row> v;
+    switch (t) {
+    case Files:
+        for (const auto& e : entries_) {
+            const bool on = e.folder ? s.state != engine::PlayState::Stopped && s.path.rfind(e.path + "/", 0) == 0
+                                     : s.state != engine::PlayState::Stopped && s.path == e.path;
+            v.push_back({e.name, e.folder ? LV_SYMBOL_RIGHT : on ? LV_SYMBOL_VOLUME_MAX : "", on});
+        }
+        break;
+    case Sleep:
+        for (int i = 0; i <= SLEEPTIMER_STEPS; i++) {
+            const bool on = i == sleep_step_;
+            const int64_t left = sleeptimer_seconds_left(esp_timer_get_time(), sleep_at_us_);
+            v.push_back({sleep_name(i), !on ? "" : i ? clock_text(static_cast<uint64_t>(left)) : LV_SYMBOL_OK, on});
+        }
+        break;
+    case SettingsTab: {
+        const platform::OutputInfo o = output_.info();
+        const char* kind = o.kind == platform::OutputKind::Codec       ? _("built in")
+                         : o.kind == platform::OutputKind::Usb       ? _("USB")
+                         : o.kind == platform::OutputKind::Bluetooth ? _("Bluetooth")
+                         : o.kind == platform::OutputKind::Default   ? _("system default")
+                         : !o.error.empty()                          ? _("cannot be opened")
+                         : o.outputs                                 ? _("when something plays")
+                                                                     : _("none found");
+        v.push_back({_("Volume"), std::to_string(volume_), false});
+        v.push_back({_("Play"), order_name(engine_.order()), false});
+        v.push_back({_("Output"), kind, false});
+        break;
+    }
+    default:
+        break;
+    }
+    return v;
+}
+
+/* Rows that say something that moves, and the title. */
+void Shell::refresh_page(const engine::PlayerStatus& s) {
+    list_->set_rows(rows_for(tab_, s));
+    std::string t = "Defeatist";
+    if (tab_ == Files && !folder_.empty()) t = base(folder_).empty() ? folder_ : base(folder_);
+    set_text(title_, t);
+}
+
+void Shell::refresh_now(const engine::PlayerStatus& s) {
+    const bool on = s.state != engine::PlayState::Stopped;
+    set_text(now_mark_, !on ? "" : s.state == engine::PlayState::Paused ? LV_SYMBOL_PAUSE : LV_SYMBOL_PLAY);
+    if (!on && !s.error.empty()) set_text(now_text_, std::string(_("Would not play: ")) + base(s.error));
+    else if (on) set_text(now_text_, base(s.path));
+    else set_text(now_text_, last_track_.empty() ? _("Nothing playing") : base(last_track_));
+    std::string t = on ? clock_text(s.pos_ms / 1000) : "";
+    if (on && s.len_sec) t += " / " + clock_text(s.len_sec);
+    if (sleep_at_us_) t = std::string(LV_SYMBOL_EYE_CLOSE " ") + t;
+    set_text(now_time_, t);
+    lv_obj_update_layout(now_time_);
+    lv_obj_align(now_time_, LV_ALIGN_RIGHT_MID, -8, -1);
+    lv_obj_set_width(now_text_, kWidth - 26 - 16 - lv_obj_get_width(now_time_));
+    const uint64_t len = uint64_t{s.len_sec} * 1000;
+    lv_obj_set_width(now_line_, on && len ? static_cast<int>(std::min(s.pos_ms, len) * kWidth / len) : 0);
+}
+
+void Shell::refresh_status() {
+    char b[8];
+    const std::time_t now = std::time(nullptr);
+    std::tm tm{};
+    localtime_r(&now, &tm);
+    std::strftime(b, sizeof b, "%H:%M", &tm);
+    set_text(time_, b);
+    const platform::DeviceStatus d = platform::read_device_status();
+    visible(ethernet_, d.ethernet_connected);
+    visible(wifi_, d.wifi_connected);
+    constexpr std::array<int, 4> from = {1, 30, 60, 80};
+    for (size_t i = 0; i < 4; i++) {
+        lv_obj_set_style_bg_color(bars_[i], lv_color_hex(d.wifi_strength_percent >= from[i] ? 0x33cc33 : kBorder), 0);
+    }
+    if (d.battery_present) std::snprintf(b, sizeof b, "%d%%", std::clamp<int>(d.battery_percent, 0, 100));
+    set_text(battery_, d.battery_present ? b : "--");
+    lv_obj_set_style_text_color(battery_, lv_color_hex(d.battery_present && d.battery_charging ? 0xfff2a8 : 0xffffff), 0);
+}
+
+void Shell::tick() {
+    run_sleep();
+    const auto s = engine_.status();
+    if (s.state != engine::PlayState::Stopped && !s.path.empty()) last_track_ = s.path;
+    refresh_now(s);
+    refresh_page(s);
+    if (++ticks_ % 20 == 0) refresh_status();
+    if (toast_until_ && static_cast<int32_t>(lv_tick_get() - toast_until_) >= 0) {
+        toast_until_ = 0;
+        visible(toast_, false);
+    }
+}
+
+void Shell::toast(const std::string& text, int ms) {
+    lv_label_set_text(toast_, text.c_str());
+    lv_obj_align(toast_, LV_ALIGN_CENTER, 0, -8);
+    visible(toast_, true);
+    toast_until_ = (lv_tick_get() + static_cast<uint32_t>(ms)) | 1;
+}
+
+void Shell::help(bool on) { visible(help_, on); }
+
+/* ------------------------------------------------------------------ */
+
+/* sleeptimer.h's: the fade ends at the time, then a pause, and the volume
+ * back where it was for the next time. */
+void Shell::run_sleep() {
+    if (!sleep_at_us_) return;
+    const int64_t now = esp_timer_get_time();
+    if (now >= sleep_at_us_) {
+        engine_.set_paused(true);
+        engine_.set_volume(volume_);
+        sleep_at_us_ = 0;
+        sleep_step_ = 0;
+        return;
+    }
+    engine_.set_volume(sleeptimer_volume(now, sleep_at_us_, volume_));
+}
+
+void Shell::enter_folder(const std::string& dir, const std::string& select) {
+    unreadable_.clear();
+    if (dir.empty()) entries_ = app::places();
+    else if (!app::read_folder(dir, entries_)) unreadable_ = dir;
+    folder_ = dir;
+    int at = 0;
+    for (size_t i = 0; i < entries_.size(); i++) if (entries_[i].path == select) at = static_cast<int>(i);
+    place_[Files] = at;
+    if (tab_ == Files) {
+        list_->set_empty(!unreadable_.empty() ? _("This folder cannot be read.") : _("Nothing here to play."));
+        list_->set_rows(rows_for(Files, engine_.status()));
+        list_->select(at);
+    }
+}
+
+void Shell::up() {
+    if (folder_.empty()) return;
+    const std::string from = folder_;
+    if (app::is_place(from)) {
+        enter_folder("", from);
+    } else {
+        const size_t slash = from.rfind('/');
+        enter_folder(slash ? from.substr(0, slash) : "/", from);
+    }
+}
+
+void Shell::activate() {
+    const int i = list_->selected();
+    if (tab_ == Files && i < static_cast<int>(entries_.size())) {
+        const app::Entry e = entries_[static_cast<size_t>(i)];
+        if (e.folder) enter_folder(e.path, "");
+        else engine_.open(e.path);
+    } else if (tab_ == Sleep) {
+        sleep_step_ = i;
+        sleep_at_us_ = i ? esp_timer_get_time() + int64_t{sleeptimer_minutes(i)} * 60 * 1000000 : 0;
+        engine_.set_volume(volume_);
+    } else if (tab_ == SettingsTab) {
+        change(1);
+    }
+}
+
+/* Left and right, on a page whose rows have values. */
+void Shell::change(int by) {
+    const int i = list_->selected();
+    if (i == 0) {
+        volume_ = std::clamp(volume_ + by * 5, 0, 100);
+        engine_.set_volume(volume_);
+    } else if (i == 1) {
+        size_t at = 0;
+        while (at < kOrders.size() && kOrders[at] != engine_.order()) at++;
+        const size_t n = kOrders.size();
+        engine_.set_order(kOrders[(at % n + n + static_cast<size_t>(by)) % n]);
+    } else if (i == 2) {
+        if (output_.info().outputs > 1) output_.next_output();
+        else toast(_("There is no other output."), 1800);
+    }
+}
+
+void Shell::play_pause() {
+    const auto s = engine_.status();
+    if (s.state != engine::PlayState::Stopped) engine_.set_paused(!engine_.paused());
+    else if (!last_track_.empty()) engine_.open(last_track_);
+}
+
+void Shell::released(uint32_t k) {
+    if (k != held_) return;
+    held_ = 0;
+    if (!quit_) {
+        toast_until_ = 0;
+        visible(toast_, false);
+    }
+}
+
+void Shell::key(uint32_t k, bool held) {
+    if (k >= 'A' && k <= 'Z') k += 'a' - 'A';
+    if (held) {
+        if (k == LV_KEY_ESC && held_ == k) quit_ = true;
+        return;
+    }
+    if (!lv_obj_has_flag(help_, LV_OBJ_FLAG_HIDDEN)) {      /* any key closes it */
+        help(false);
+        return;
+    }
+    const uint32_t sec = static_cast<uint32_t>(engine_.status().pos_ms / 1000);
+    switch (k) {
+    case '4': case '5': case '6': case '7': case '8':
+        show(static_cast<Tab>(k - '4'));
+        break;
+    case 'f': case LV_KEY_UP:    list_->move(-1); break;
+    case 'x': case LV_KEY_DOWN:  list_->move(1); break;
+    case 'z': case LV_KEY_LEFT:
+        if (tab_ == Files) up();
+        else if (tab_ == SettingsTab) change(-1);
+        break;
+    case 'c': case LV_KEY_RIGHT: {
+        const size_t i = static_cast<size_t>(list_->selected());
+        if (tab_ == SettingsTab) change(1);
+        else if (tab_ == Files && i < entries_.size() && entries_[i].folder) activate();
+        break;
+    }
+    case LV_KEY_ENTER:     activate(); break;
+    case LV_KEY_BACKSPACE: if (tab_ == Files) up(); break;
+    case LV_KEY_ESC:
+        if (tab_ != Files) show(Files);
+        else if (!folder_.empty()) up();
+        held_ = k;
+        toast(_("Hold Esc to exit"), 4000);
+        break;
+    case ' ': play_pause(); break;
+    case 'n': engine_.next(); break;
+    case 'p': engine_.prev(); break;
+    case ',': engine_.seek(sec > 10 ? sec - 10 : 0); break;
+    case '/': engine_.seek(sec + 10); break;
+    case ';': case '.':
+        volume_ = std::clamp(volume_ + (k == ';' ? 5 : -5), 0, 100);
+        engine_.set_volume(volume_);
+        toast(std::string(LV_SYMBOL_VOLUME_MAX "  ") + std::to_string(volume_), 1000);
+        break;
+    case 'h': case platform::kKeyHelp: help(true); break;
+    case platform::kKeyPrintScreen: {
+        const auto r = platform::screenshot::capture_active_screen();
+        toast(r.success ? _("Screenshot saved") : _("The screenshot could not be saved"), 1800);
+        break;
+    }
+    default: break;
+    }
+}
+
+} // namespace ui

@@ -1,0 +1,61 @@
+/* SPDX-License-Identifier: MIT */
+#include "settings.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <unistd.h>
+#include <vector>
+
+#include "playlist.h"
+
+namespace app {
+
+std::string Settings::path() {
+    const char* x = std::getenv("XDG_CONFIG_HOME");
+    if (x && *x == '/') return std::string(x) + "/defeatist/settings";
+    const char* h = std::getenv("HOME");
+    return std::string(h && *h == '/' ? h : "/tmp") + "/.config/defeatist/settings";
+}
+
+void Settings::load() {
+    std::ifstream f(path());
+    for (std::string line; std::getline(f, line);) {
+        const size_t eq = line.find('=');
+        if (eq == std::string::npos) continue;
+        const std::string k = line.substr(0, eq), v = line.substr(eq + 1);
+        if (k == "volume") volume = std::clamp(std::atoi(v.c_str()), 0, 100);
+        else if (k == "order") order = std::clamp(std::atoi(v.c_str()), 0, static_cast<int>(PLAY_ORDER_REPEAT_ALL));
+        else if (k == "folder") folder = v;
+        else if (k == "track") track = v;
+    }
+}
+
+bool Settings::save() const {
+    const std::string at = path(), tmp = at + ".new";
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::path(at).parent_path(), ec);
+
+    std::vector<std::string> kept;
+    {
+        std::ifstream f(at);
+        for (std::string line; std::getline(f, line);) {
+            const std::string k = line.substr(0, line.find('='));
+            if (k != "volume" && k != "order" && k != "folder" && k != "track") kept.push_back(line);
+        }
+    }
+    FILE* f = std::fopen(tmp.c_str(), "w");
+    if (!f) return false;
+    for (const auto& line : kept) std::fprintf(f, "%s\n", line.c_str());
+    std::fprintf(f, "volume=%d\norder=%d\n", volume, order);
+    /* A name with a line break in it cannot be a line. */
+    if (folder.find('\n') == std::string::npos) std::fprintf(f, "folder=%s\n", folder.c_str());
+    if (track.find('\n') == std::string::npos) std::fprintf(f, "track=%s\n", track.c_str());
+    const bool ok = std::fflush(f) == 0 && fsync(fileno(f)) == 0;
+    if (std::fclose(f) != 0 || !ok) return false;
+    return std::rename(tmp.c_str(), at.c_str()) == 0;
+}
+
+} // namespace app

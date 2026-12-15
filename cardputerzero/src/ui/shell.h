@@ -1,0 +1,97 @@
+/*
+ * shell.h -- the screen: the title and status line, a page, what is
+ * playing, and a word over each of keys 4 to 8.
+ *
+ *     4 files   5 podcast   6 radio   7 sleep   8 settings
+ *
+ * The five are the same on every page. Keys:
+ *
+ *     F X Z C, or Fn and an arrow    up, down, left, right on a page
+ *     Enter                          play, open, change
+ *     Space                          pause
+ *     N  P                           next; the start of the track, and
+ *                                    again soon, the one before
+ *     , /   the arrow keys' own      10 s back and on
+ *     ; .   marks, without Fn        volume
+ *     Esc, Backspace                 out of a folder; held 3 s, Esc exits
+ *     H, Help                        these
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "audio_play.h"
+#include "folder.h"
+#include "list_view.h"
+#include "lvgl.h"
+#include "player_engine.h"
+#include "settings.h"
+
+namespace ui {
+
+class Shell {
+public:
+    Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Settings& settings);
+
+    /* A key pressed, or (`held`) still down after 3 s. */
+    void key(uint32_t k, bool held);
+    void released(uint32_t k);
+    bool quitting() const { return quit_; }
+    /* What is kept, as it is now. */
+    void collect(app::Settings& s) const;
+
+private:
+    enum Tab { Files, Podcast, Radio, Sleep, SettingsTab, TabCount };
+
+    void show(Tab t);
+    void tick();                /* four times a second */
+    void refresh_status();
+    void refresh_now(const engine::PlayerStatus& s);
+    void refresh_page(const engine::PlayerStatus& s);
+    void toast(const std::string& text, int ms);
+    void help(bool on);
+
+    void enter_folder(const std::string& dir, const std::string& select);
+    void up();
+    void activate();
+    void change(int by);
+    void play_pause();
+    void run_sleep();
+    std::vector<Row> rows_for(Tab t, const engine::PlayerStatus& s) const;
+
+    engine::PlayerEngine& engine_;
+    platform::AudioPlay& output_;
+
+    Tab tab_ = Files;
+    lv_obj_t *title_, *time_, *battery_, *ethernet_, *wifi_;
+    std::array<lv_obj_t*, 4> bars_{};
+    lv_obj_t* page_;
+    std::unique_ptr<ListView> list_;
+    std::array<int, TabCount> place_{};     /* the row each tab was on */
+    lv_obj_t *now_text_, *now_mark_, *now_time_, *now_line_;
+    std::array<lv_obj_t*, TabCount> words_{}, marks_{};
+    lv_obj_t *toast_, *help_;
+    uint32_t toast_until_ = 0;
+    uint32_t ticks_ = 0;
+
+    std::string folder_;                    /* "" : the places */
+    std::vector<app::Entry> entries_;
+    std::string unreadable_;
+    std::string last_track_;
+
+    int64_t sleep_at_us_ = 0;               /* 0: off */
+    int sleep_step_ = 0;
+    int sleep_from_ = -1;                   /* the volume before the fade */
+    int volume_ = 60;                       /* the listener's, through the fade too */
+
+    uint32_t held_ = 0;
+    bool quit_ = false;
+};
+
+} // namespace ui

@@ -1617,3 +1617,32 @@ frames arrive as they are in the files, across a change of rate, and
 pulling the card pauses in 0.23 s, or 1.65 s if ALSA still lists it. *Not
 checked:* a board: the ES8389's rates and level, a real USB card,
 Bluetooth.
+
+### 9014 -- cardputerzero/: the app, five tabs
+
+Keys 4 to 8 are files, podcast, radio, sleep and settings -- the owner's
+choice -- on every page, as the sibling apps have theirs. Files, sleep and
+settings work; podcast and radio say that they are not here yet. Above the
+five is what is playing, on every page. `shell.h` has the keys.
+
+- **The arrow cluster without Fn** (; . , /) is volume and 10 s either way,
+  and F X Z C move on the page, as they do in Lothesome and Errant.
+- **The folder list is `playlist_load_dir()`'s order and rules**, cue
+  sheets too, so that what is shown is what plays.
+- **Sleep is `sleeptimer.h`**: the fade, the pause, then the volume back.
+  The engine's gain does not rise while it goes down to a pause, or the
+  last 5 ms of the fade would have been heard.
+- **LVGL is compiled from its sources**, with none of the template's
+  view-model layer. Taken from lothesome-audio-analyzer: key input, device
+  status, screenshots, LVGL's settings, the Store's status art.
+- **The package** asks for `libavcodec61` and does not carry it;
+  `cmake/check-deb.sh` fails if FFmpeg is in it, or is not in Depends.
+- **English only.** The strings are marked `_()`; `tools/i18n.py` reads one
+  folder and has still to learn a second.
+
+*Checked:* every page by its picture (`tools/screenshots.sh`); the sleep
+timer with its minutes made seconds, the sound measured to 0 and the
+volume kept; the app driven by keys under ASan and UBSan; the arm64 build
+and package. ThreadSanitizer reports races inside LVGL's own draw threads
+and none in this code. *Not checked:* a board: the display, the keyboard,
+the launcher's entry and icon, installing the package.
