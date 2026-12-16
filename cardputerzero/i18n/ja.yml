@@ -34,6 +34,8 @@ ja:
     "Buffering": "バッファ中"
     # ui/bluetooth_page.cpp
     "Connected for music": "音楽用に接続しました"
+    # ui/bluetooth_page.cpp
+    "Connected, but the bluealsa service is in the way of the sound": "接続しましたが、bluealsa サービスが音を妨げています"
     # ui/playback_page.cpp
     "Connecting": "接続中"
     # ui/shell.cpp

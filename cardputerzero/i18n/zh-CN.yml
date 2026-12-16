@@ -34,6 +34,8 @@ zh-CN:
     "Buffering": "缓冲中"
     # ui/bluetooth_page.cpp
     "Connected for music": "已连接，可播放音乐"
+    # ui/bluetooth_page.cpp
+    "Connected, but the bluealsa service is in the way of the sound": "已连接，但 bluealsa 服务妨碍了声音"
     # ui/playback_page.cpp
     "Connecting": "连接中"
     # ui/shell.cpp

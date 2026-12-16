@@ -2119,3 +2119,20 @@ test is changed.
 
 *Checked:* the whole build and its tests in a folder as deep as the runner's,
 and as a user that is not root. *Not checked:* GitHub's runner.
+
+### 9036 -- cardputerzero/: it says when bluez-alsa has the music
+
+A Prius, let in by 9034, connected and dropped with no music. The board's log
+has bluetoothd given A2DP endpoints by two programs: bluez-alsa 17 s before
+PipeWire, as `/org/bluez/hci0/A2DP/SBC/source/1`, and PipeWire's own. The
+car's music went to bluez-alsa (WirePlumber: "unknown transport", and that
+several sound servers run), so what PipeWire had, and the app played to, was
+the car's telephone side, which failed 77 s later.
+
+9034 took any music transport for PipeWire's and said "Connected for music".
+If `org.bluealsa` is on the bus it now says that it is in the way, and README
+how to turn it off. The app does not do that itself: it is a service of the
+system's, and another program may be using it.
+
+*Checked:* `bluetooth_check`, with that name taken. *Not checked:* that the car
+plays with bluez-alsa off.

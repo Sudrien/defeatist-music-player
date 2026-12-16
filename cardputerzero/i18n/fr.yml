@@ -34,6 +34,8 @@ fr:
     "Buffering": "En tampon"
     # ui/bluetooth_page.cpp
     "Connected for music": "Connecté pour la musique"
+    # ui/bluetooth_page.cpp
+    "Connected, but the bluealsa service is in the way of the sound": "Connecté, mais le service bluealsa gêne le son"
     # ui/playback_page.cpp
     "Connecting": "Connexion"
     # ui/shell.cpp

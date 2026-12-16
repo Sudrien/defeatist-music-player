@@ -369,6 +369,16 @@ static void checks(const std::string& address) {
     CHECK(note(b) == BtNote::Connected && device(b, "Kitchen Speaker").name.size(), "the speaker");
     CHECK(until([&] { return device(b, "Kitchen Speaker").music; }), "the speaker has no music");
 
+    /* Another program has music by Bluetooth too. */
+    b.disconnect(device(b, "Kitchen Speaker").path);
+    until([&] { return !device(b, "Kitchen Speaker").music; });
+    mock.in(0, [&] { sd_bus_request_name(mock.bus, "org.bluealsa", 0); });
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    b.connect(device(b, "Kitchen Speaker").path);
+    CHECK(note(b) == BtNote::ConnectedTwice, "bluez-alsa is not seen");
+    mock.in(0, [&] { sd_bus_release_name(mock.bus, "org.bluealsa"); });
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+
     b.pair(device(b, "Old Car Radio").path);
     CHECK(prompted(b, BtPrompt::Type), "no PIN asked for");
     b.answer(b.state().prompt.id, true, "4821");

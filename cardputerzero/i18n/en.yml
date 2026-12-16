@@ -34,6 +34,8 @@ en:
     "Buffering": ~
     # ui/bluetooth_page.cpp
     "Connected for music": ~
+    # ui/bluetooth_page.cpp
+    "Connected, but the bluealsa service is in the way of the sound": ~
     # ui/playback_page.cpp
     "Connecting": ~
     # ui/shell.cpp

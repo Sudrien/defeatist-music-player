@@ -258,7 +258,11 @@ struct Bluetooth::Impl {
 
     void came(const std::string&) {
         busy("");
-        say(BtNote::Connected);
+        sd_bus_creds* c = nullptr;
+        const bool two = sd_bus_get_name_creds(bus, "org.bluealsa", SD_BUS_CREDS_PID, &c) >= 0;
+        sd_bus_creds_unref(c);
+        if (two) ESP_LOGW(TAG, "bluez-alsa runs as well: the music may be its, and not PipeWire's");
+        say(two ? BtNote::ConnectedTwice : BtNote::Connected);
     }
 
     void discover(bool on) {

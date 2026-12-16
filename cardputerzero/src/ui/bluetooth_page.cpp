@@ -139,6 +139,7 @@ std::string BluetoothPage::news() {
     std::string why;
     switch (bt_.take_note(why)) {
     case BtNote::Connected:    return _("Connected for music");
+    case BtNote::ConnectedTwice: return _("Connected, but the bluealsa service is in the way of the sound");
     case BtNote::NoAnswer:     return _("It does not answer. Is it on, and near?");
     case BtNote::Refused:      return _("It refused");
     case BtNote::NoMusicHere:  return _("This system has no music over Bluetooth running");
