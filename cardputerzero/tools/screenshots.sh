@@ -20,6 +20,11 @@ cp "$files/06 ogg-vorbis.ogg" "$a/02 A Name a Good Deal Longer than the Screen I
 for n in "03 Landing" "04 Banister" "05 The Other Staircase" "06 Attic"; do
     cp "$files/13 flac-short-3s.flac" "$a/$n.flac"
 done
+mkdir "$t/Music/Serenades"
+for n in "01_-_Mozart_-_Eine_Kleine_Nachtmusik_-_1_Allegro" "02_-_Mozart_-_Eine_Kleine_Nachtmusik_-_2_Romanze" \
+         "03_-_Handel_-_Entrance_of_the_Queen_of_Sheba" "04_-_Elgar_-_Serenade_for_Strings" "05_-_Dvorak_-_Serenade" "06_-_Suk_-_Serenade"; do
+    cp "$files/13 flac-short-3s.flac" "$t/Music/Serenades/The_Banister_Chamber_Orchestra_-_$n.flac"
+done
 # A track with a shape: verses, choruses, a break, an end. Then its cover:
 # stairs, going up.
 python3 - "$a/01 The Staircase.wav" <<'PY'
@@ -82,6 +87,7 @@ shot() {
 album='\n\n\n'      # Music, Albums, the album
 shot files    4500 "$album\\nv"
 shot playing  9000 "$album\\neeeee"
+shot alike    4500 '\nx\nxx'
 shot podcast  5500 '5\n\w\nvx\n'
 shot radio    2500 '6x'
 shot stations 6500 '6xxxxxxx\nkxxk'

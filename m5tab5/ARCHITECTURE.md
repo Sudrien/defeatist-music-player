@@ -2013,3 +2013,17 @@ anywhere under `~/Podcasts` is a podcast, however it was started.
 *Checked:* by pictures, under ASan and UBSan: each of the three, nothing
 playing, and a file playing with another list opened since. *Not checked:* a
 board.
+
+### 9030 -- cardputerzero/: names lose the start they all share
+
+The Tab5's `find_common_prefix()` (browser.c), by its rules, for files and for
+a podcast's episodes: what every name in the list starts with is left out of
+the rows, and "all start with ..." above them says what it was. The line takes
+a row of the six, and only in a list where something is left out. Nothing but
+the drawing changes. As there, folders and a cue sheet's tracks are neither
+counted nor shortened. The rules are a header of their own here
+(`shared_start.h`), since browser.c is drawing and lists in one.
+
+*Checked:* the rules in `info_check`; by pictures, under ASan and UBSan, the
+top, the middle and the end of such a list, one with nothing in common, and
+going from one to the other. *Not checked:* a board.

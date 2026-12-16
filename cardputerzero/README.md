@@ -4,7 +4,7 @@ The player for M5Stack's CardputerZero: the Tab5's decoder and playlist,
 unchanged, with an engine, an output and a screen of its own. It plays
 folders, podcasts and internet radio. Not yet tried on a board.
 
-![Playing](screenshot/playing.png) ![A station](screenshot/listening.png) ![Files](screenshot/files.png) ![Sleep](screenshot/sleep.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![Podcast](screenshot/podcast.png) ![In Japanese](screenshot/japanese.png)
+![Playing](screenshot/playing.png) ![A station](screenshot/listening.png) ![Files](screenshot/files.png) ![Names that start alike](screenshot/alike.png) ![Sleep](screenshot/sleep.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![Podcast](screenshot/podcast.png) ![In Japanese](screenshot/japanese.png)
 
 *Pictures from the PC build, whose battery and network are made up.*
 
@@ -18,7 +18,7 @@ folders, podcasts and internet radio. Not yet tried on a board.
 | W, E | 10 s back, 10 s on |
 | A, S, D | mute, quieter, louder |
 | P, N | the track's start, and again soon, the one before; next |
-| L, M | six rows up, down |
+| L, M | a page of rows up, down |
 | K | on a station or a podcast: keep it, or no longer |
 | Fn and Del | on an episode: stop its download; pressed twice, delete it |
 | Esc | out of a folder; held 3 s, exit |
@@ -47,6 +47,9 @@ can go between the two and neither measures it again.
 Sound goes to a USB sound card if there is one (with the Host/Slave switch
 at Host), else a Bluetooth headset, else the speaker or the jack; Settings
 has the next one. Unplugging USB pauses.
+
+When the names in a folder, or a podcast's episodes, all start alike, that start
+is left out of the rows and is in a line above them instead, as on the Tab5.
 
 A USB drive is listed as soon as it is plugged in, by its maker's name until
 it has been mounted. Enter on it asks the system to do that, if it has not.

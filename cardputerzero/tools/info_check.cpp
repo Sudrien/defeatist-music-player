@@ -12,6 +12,7 @@
 #include <fstream>
 #include <thread>
 
+#include "../src/ui/shared_start.h"
 #include "track_info.h"
 
 namespace fs = std::filesystem;
@@ -45,12 +46,28 @@ static void write_bmp(const fs::path& p, uint32_t w, uint32_t h, const char* bgr
     std::ofstream(p, std::ios::binary) << b;
 }
 
+static void starts() {
+    const auto of = [](const std::vector<std::string>& v) {
+        std::vector<const std::string*> p;
+        for (const auto& s : v) p.push_back(&s);
+        return static_cast<int>(ui::shared_start(p));
+    };
+    const std::string a = "Advent_Chamber_Orchestra_-_";
+    CHECK(of({a + "04_-_Mozart.mp3", a + "05_-_Handel.mp3", a + "06_-_Bach.mp3"}) == static_cast<int>(a.size()), "a number is cut");
+    CHECK(of({"01.mp3", "02.mp3", "03.mp3"}) == 0 && of({"Band - 1.mp3", "Band - 2.mp3"}) == 0, "too short to leave out");
+    CHECK(of({a + "04.mp3"}) == 0 && of({}) == 0, "one is not several");
+    CHECK(of({"The Longest End", "The Longest End Again"}) == 0 && of({"The Longest Name", "The Longest Name Again"}) == 12, "one has next to nothing left");
+    CHECK(of({"Pneumonoultra", "Pneumonoultramicro"}) == 0, "inside a word");
+    CHECK(of({"音楽の部屋 第一回 朝", "音楽の部屋 第二回 夜"}) == 16, "inside a character: %d", of({"音楽の部屋 第一回 朝", "音楽の部屋 第二回 夜"}));
+}
+
 int main(int argc, char** argv) {
     if (argc != 3) return 2;
     std::setvbuf(stdout, nullptr, _IOLBF, 0);
     const fs::path files = argv[1], dir = argv[2];
     fs::remove_all(dir);
     fs::create_directories(dir);
+    starts();
     app::TrackInfoReader r;
 
     app::TrackInfo t = ask(r, files / "12 mp3-bigart-noxing.mp3");

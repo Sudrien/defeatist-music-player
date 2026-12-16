@@ -28,7 +28,6 @@
 namespace ui {
 namespace {
 
-constexpr int kPage = 6;        /* the rows that show */
 
 /* The keys' centres under the screen, in its pixels (the sibling apps'). */
 constexpr std::array<int, 5> kKeyX = {54, 109, 162, 213, 266};
@@ -272,7 +271,9 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
             }
             const bool on = e.folder ? s.state != engine::PlayState::Stopped && s.path.rfind(e.path + "/", 0) == 0
                                      : s.state != engine::PlayState::Stopped && s.path == e.path;
-            v.push_back({e.name, e.folder ? LV_SYMBOL_RIGHT : on ? LV_SYMBOL_VOLUME_MAX : "", on});
+            v.push_back({e.name, e.folder ? LV_SYMBOL_RIGHT : on ? LV_SYMBOL_VOLUME_MAX : "", on,
+                         !e.folder && e.path.size() >= e.name.size() &&
+                             e.path.compare(e.path.size() - e.name.size(), e.name.size(), e.name) == 0});
         }
         break;
     case Podcast:
@@ -750,8 +751,8 @@ void Shell::key(uint32_t k, bool held) {
         else if (!folder_.empty()) up();
         else toast(_("Hold Esc to exit"), 4000);
         break;
-    case 'l': list_->move(-kPage); refresh_title(); break;
-    case 'm': list_->move(kPage); refresh_title(); break;
+    case 'l': list_->move(-list_->page()); refresh_title(); break;
+    case 'm': list_->move(list_->page()); refresh_title(); break;
     case 'q': case ' ': play_pause(); break;
     case 'n': case 'p':
         if (status.live) play_station(radio_.step(last_station_, k == 'n' ? 1 : -1));

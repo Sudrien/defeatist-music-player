@@ -106,6 +106,8 @@ es:
     "Would not play": "No se pudo reproducir"
     # ui/podcast_page.cpp
     "add by address": "añadir por dirección"
+    # ui/list_view.cpp
+    "all start with  %s": "todos empiezan por  %s"
     # ui/radio_page.cpp
     "ambient": "ambient"
     # ui/shell.cpp

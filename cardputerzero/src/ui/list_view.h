@@ -18,6 +18,8 @@ struct Row {
     std::string text;
     std::string value;
     bool lit = false;       /* playing, or in force */
+    bool name = false;      /* a file's or an episode's, shown without what all
+                             * of them start with: a line at the top says what */
 };
 
 class ListView {
@@ -28,6 +30,8 @@ public:
     void set_empty(std::string text) { empty_ = std::move(text); }     /* what no rows say */
     int selected() const { return selected_; }
     void select(int i);
+    /* How many rows show: one fewer under that line. */
+    int page() const { return static_cast<int>(lines_.size()) - (shared_ ? 1 : 0); }
     void move(int by) { select(selected_ + by); }
 
 private:
@@ -35,8 +39,9 @@ private:
     struct Line { lv_obj_t *box, *text, *value; };
     std::vector<Row> rows_;
     std::vector<Line> lines_;
-    lv_obj_t* note_;
-    std::string empty_;
+    lv_obj_t *note_, *start_;
+    size_t shared_ = 0;     /* bytes left out of each name */
+    std::string empty_, said_;
     int selected_ = 0, top_ = 0;
 };
 

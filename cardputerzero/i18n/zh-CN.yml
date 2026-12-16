@@ -106,6 +106,8 @@ zh-CN:
     "Would not play": "无法播放"
     # ui/podcast_page.cpp
     "add by address": "按地址添加"
+    # ui/list_view.cpp
+    "all start with  %s": "全部以 %s 开头"
     # ui/radio_page.cpp
     "ambient": "氛围"
     # ui/shell.cpp

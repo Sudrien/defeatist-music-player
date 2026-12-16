@@ -97,7 +97,7 @@ std::vector<Row> PodcastPage::rows(const engine::PlayerStatus& s) {
                 default: mark = length_text(i.duration); break;
                 }
             }
-            v.push_back({i.title, mark, this_one});
+            v.push_back({i.title, mark, this_one, true});
         }
     }
     return v;
