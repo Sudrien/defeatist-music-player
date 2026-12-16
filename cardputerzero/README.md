@@ -68,10 +68,10 @@ to; both are let in, and from then on without asking. Enter on one that is
 paired turns its music on or off, or forgets it. That is also what to do with one
 that was paired in the launcher and got no further.
 
-If it says that the bluealsa service is in the way, two programs offer music
-over Bluetooth, bluez-alsa and PipeWire. The car takes one, and the app plays to
-PipeWire. `sudo systemctl disable --now bluealsa bluealsa-aplay` leaves PipeWire;
-`enable` puts it back.
+Some systems have bluez-alsa running beside PipeWire, and a device connects to
+either. The app plays to the one that has it, and nothing need be turned off. If
+it says that the bluealsa service keeps the sound, the app may not talk to it:
+`sudo adduser $USER audio`, and log in again.
 
 ## Podcasts
 

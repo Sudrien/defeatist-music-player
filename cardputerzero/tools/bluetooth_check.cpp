@@ -4,7 +4,7 @@
  * that does not answer.
  *
  *     bluetooth_check <dbus-daemon>
- *     bluetooth_check --serve         on $DBUS_SYSTEM_BUS_ADDRESS, for
+ *     bluetooth_check --serve [bluealsa]     on $DBUS_SYSTEM_BUS_ADDRESS, for
  *                                     screenshots.sh
  *
  * SPDX-License-Identifier: MIT
@@ -27,6 +27,7 @@
 #include <unistd.h>
 #include <vector>
 
+#include "bluealsa.h"
 #include "bluetooth.h"
 #include "esp_log.h"
 
@@ -137,6 +138,20 @@ struct Mock {
         }
         d.connected = on;
         tell(d, "Connected");
+    }
+
+    static int kind(sd_bus*, const char*, const char*, const char*, sd_bus_message* m, void*, sd_bus_error*) {
+        return sd_bus_message_append(m, "s", "A2DP-source");
+    }
+    /* One of bluez-alsa's PCMs, as far as it is listed. */
+    void bluealsa(const char* path) {
+        static const sd_bus_vtable v[] = {
+            SD_BUS_VTABLE_START(0),
+            SD_BUS_PROPERTY("Transport", "s", &Mock::kind, 0, 0),
+            SD_BUS_VTABLE_END,
+        };
+        sd_bus_add_object_manager(bus, nullptr, "/org/bluealsa");
+        sd_bus_add_object_vtable(bus, nullptr, path, "org.bluealsa.PCM1", v, this);
     }
 
     /* To the agent; `then` gets whether it said yes, and what. */
@@ -369,13 +384,25 @@ static void checks(const std::string& address) {
     CHECK(note(b) == BtNote::Connected && device(b, "Kitchen Speaker").name.size(), "the speaker");
     CHECK(until([&] { return device(b, "Kitchen Speaker").music; }), "the speaker has no music");
 
-    /* Another program has music by Bluetooth too. */
+    /* bluez-alsa has music by Bluetooth too, and will not say what; then it will. */
     b.disconnect(device(b, "Kitchen Speaker").path);
     until([&] { return !device(b, "Kitchen Speaker").music; });
     mock.in(0, [&] { sd_bus_request_name(mock.bus, "org.bluealsa", 0); });
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
     b.connect(device(b, "Kitchen Speaker").path);
-    CHECK(note(b) == BtNote::ConnectedTwice, "bluez-alsa is not seen");
+    CHECK(note(b) == BtNote::ConnectedElsewhere, "a bluez-alsa that does not answer is not seen");
+    mock.in(0, [&] { mock.bluealsa("/org/bluealsa/hci0/dev_00_00_00_00_00_02/a2dpsrc/sink"); mock.bluealsa("/org/bluealsa/hci0/dev_00_00_00_00_00_01/hfpag/sink"); });
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    {
+        platform::BlueAlsaWatch w;
+        const auto a = w.outputs();
+        CHECK(a.size() == 1 && a[0] == "00:00:00:00:00:02", "%zu of bluez-alsa's, %s", a.size(), a.empty() ? "" : a[0].c_str());
+        CHECK(w.outputs() == a, "asked again");
+    }
+    b.disconnect(device(b, "Kitchen Speaker").path);
+    until([&] { return !device(b, "Kitchen Speaker").music; });
+    b.connect(device(b, "Kitchen Speaker").path);
+    CHECK(note(b) == BtNote::Connected, "one that does is no trouble");
     mock.in(0, [&] { sd_bus_release_name(mock.bus, "org.bluealsa"); });
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
 
@@ -402,9 +429,13 @@ static void checks(const std::string& address) {
 int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IOLBF, 0);
     compat_log_level = std::getenv("DEFEATIST_LOG") ? ESP_LOG_INFO : ESP_LOG_NONE;
-    if (argc == 2 && !std::strcmp(argv[1], "--serve")) {
+    if (argc >= 2 && !std::strcmp(argv[1], "--serve")) {
         const char* a = std::getenv("DBUS_SYSTEM_BUS_ADDRESS");
         if (!a || !Mock::me().start(a)) return 1;
+        if (argc > 2) {
+            Mock::me().bluealsa("/org/bluealsa/hci0/dev_00_00_00_00_00_02/a2dpsrc/sink");
+            sd_bus_request_name(Mock::me().bus, "org.bluealsa", 0);
+        }
         Mock::me().run();
         return 0;
     }

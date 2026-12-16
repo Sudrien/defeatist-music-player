@@ -165,6 +165,7 @@ add_library(defeatist_player STATIC
     src/net/pod_source.cpp
     src/net/podparse.c
     src/platform/audio_play.cpp
+    src/platform/bluealsa.cpp
     src/platform/bluetooth.cpp
     src/platform/fat_date.c
 )

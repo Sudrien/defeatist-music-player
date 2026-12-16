@@ -39,9 +39,9 @@ struct BtPrompt {
     uint32_t id = 0;
 };
 
-/* ConnectedTwice: and bluez-alsa runs beside PipeWire, which may have the
- * music and be given none. */
-enum class BtNote { None, Connected, ConnectedTwice, NoAnswer, Refused, NoMusicHere, NoMusicThere, Failed };
+/* ConnectedElsewhere: bluez-alsa runs as well, may have the music, and does
+ * not answer us (bluealsa.h). */
+enum class BtNote { None, Connected, ConnectedElsewhere, NoAnswer, Refused, NoMusicHere, NoMusicThere, Failed };
 
 struct BtState {
     bool here = false;          /* BlueZ, and an adapter */

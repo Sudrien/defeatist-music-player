@@ -35,7 +35,7 @@ it:
     # ui/bluetooth_page.cpp
     "Connected for music": "Connesso per la musica"
     # ui/bluetooth_page.cpp
-    "Connected, but the bluealsa service is in the way of the sound": "Connesso, ma il servizio bluealsa ostacola l'audio"
+    "Connected, but the bluealsa service keeps the sound. Is this user in the group audio?": "Connesso, ma il servizio bluealsa trattiene l'audio. Questo utente è nel gruppo audio?"
     # ui/playback_page.cpp
     "Connecting": "Connessione"
     # ui/shell.cpp

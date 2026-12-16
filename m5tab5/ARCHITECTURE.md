@@ -2136,3 +2136,30 @@ system's, and another program may be using it.
 
 *Checked:* `bluetooth_check`, with that name taken. *Not checked:* that the car
 plays with bluez-alsa off.
+
+### 9037 -- cardputerzero/: music by Bluetooth through whoever has the device
+
+9036 said that bluez-alsa was in the way and how to turn it off. An app from a
+store cannot ask for that, nor do it: the service is another package's. With
+both bluez-alsa and PipeWire offering BlueZ a music endpoint, a car takes
+either, and may take the other next time. So the output goes to whichever has
+it.
+
+- **`src/platform/bluealsa`** asks bluez-alsa, if it runs, which devices it has
+  for music: its PCMs named `.../dev_XX.../a2dpsrc/sink`. Looked at with the
+  other outputs, every two seconds. It is never started by the asking.
+- **`audio_play`** lists each as a Bluetooth output and opens
+  `bluealsa:DEV=...,PROFILE=a2dp` with ALSA, though the rest goes through
+  PulseAudio's calls. It comes in place of PipeWire's output for the same
+  device, which then is its telephone's. If it cannot be opened, that one is
+  used after all.
+- The plugin, `libasound2-plugin-bluez`, is a dependency of bluez-alsa's own
+  package, so it is there when the service is. Ours does not name it.
+- The message is now only for a bluez-alsa that does not answer, which its
+  D-Bus policy has for users outside the group audio.
+
+*Checked:* `bluetooth_check`, for what is listed and one that does not answer.
+`tools/bluealsa-test.sh`, new: in real time, two tracks at two rates arrive at
+an ALSA device by that name sample for sample, and it pauses when the device
+goes. The paths and the PCM's name are from bluez-alsa 4.3.1's source. *Not
+checked:* bluez-alsa itself or its plugin, a board, a car.

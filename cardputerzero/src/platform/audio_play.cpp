@@ -7,6 +7,7 @@
  */
 #include "audio_play.h"
 
+#include "bluealsa.h"
 #include "esp_log.h"
 
 #define MA_NO_DECODING
@@ -111,6 +112,8 @@ const char* output_kind_name(OutputKind k) {
 struct AudioPlay::Impl {
     engine::PlayerEngine* engine = nullptr;
     ma_context context{};
+    ma_context alsa{};                      /* bluez-alsa's, if it is wanted */
+    bool alsa_made = false;
     ma_device device{};
     bool open_ = false;
     uint32_t rate = 0;
@@ -121,7 +124,10 @@ struct AudioPlay::Impl {
     sem_t wake;                             /* a semaphore: the callback may post it */
 
     Impl() { sem_init(&wake, 0, 0); }
-    ~Impl() { sem_destroy(&wake); }
+    ~Impl() {
+        if (alsa_made) ma_context_uninit(&alsa);
+        sem_destroy(&wake);
+    }
 
     static void data_cb(ma_device* device, void* out, const void*, ma_uint32 count) {
         auto* self = static_cast<Impl*>(device->pUserData);
@@ -153,7 +159,17 @@ struct AudioPlay::Impl {
         open_ = false;
     }
 
+    /* A PCM of bluez-alsa's is ALSA's, whatever the rest goes through. */
+    ma_context* context_for(const ma_device_info* which) {
+        if (!which || std::strncmp(id_of(*which), "bluealsa:", 9) != 0) return &context;
+        const ma_backend only = ma_backend_alsa;
+        if (!alsa_made) alsa_made = ma_context_init(&only, 1, nullptr, &alsa) == MA_SUCCESS;
+        return alsa_made ? &alsa : nullptr;
+    }
+
     bool try_open(const ma_device_info* which, ma_share_mode share) {
+        ma_context* from = context_for(which);
+        if (!from) return false;
         ma_device_config c = ma_device_config_init(ma_device_type_playback);
         c.playback.pDeviceID = which ? &which->id : nullptr;
         c.playback.format = ma_format_s32;
@@ -165,7 +181,8 @@ struct AudioPlay::Impl {
         c.pUserData = this;
         c.noPreSilencedOutputBuffer = MA_TRUE;
         c.noClip = MA_TRUE;
-        return ma_device_init(&context, &c, &device) == MA_SUCCESS;
+        c.alsa.noMMap = from == &alsa;
+        return ma_device_init(from, &c, &device) == MA_SUCCESS;
     }
 
     bool open(const ma_device_info* which, OutputKind kind, uint32_t r, OutputInfo& info) {
@@ -229,6 +246,7 @@ void AudioPlay::run() {
     ESP_LOGI(TAG, "backend %s", ma_get_backend_name(m.context.backend));
     std::thread watcher([this] { watch_devices(); });
 
+    BlueAlsaWatch bluealsa;
     std::vector<ma_device_info> devices;    /* ours: miniaudio's go at the next look */
     std::vector<Candidate> outputs;
     std::string current, chosen;            /* keys; "" none, and automatic */
@@ -248,6 +266,25 @@ void AudioPlay::run() {
             if (ma_context_get_devices(&m.context, &list, &count, nullptr, nullptr) == MA_SUCCESS) {
                 devices.assign(list, list + count);
             }
+            /* Each that bluez-alsa has, in place of what else there is by
+             * Bluetooth: for that device PipeWire has its telephone at best,
+             * and ALSA's own list has "bluealsa" for any. */
+            std::vector<ma_device_info> theirs;
+            for (const auto& address : bluealsa.outputs()) {
+                ma_device_info d{};
+                std::snprintf(d.id.alsa, sizeof d.id.alsa, "bluealsa:DEV=%s,PROFILE=a2dp", address.c_str());
+                std::snprintf(d.name, sizeof d.name, "Bluetooth, %s", address.c_str());
+                if (std::find(refused.begin(), refused.end(), std::string(id_of(d))) == refused.end()) {
+                    std::string same = address;
+                    std::replace(same.begin(), same.end(), ':', '_');
+                    devices.erase(std::remove_if(devices.begin(), devices.end(), [&](const auto& x) {
+                        const std::string id = id_of(x);
+                        return id.rfind("bluealsa", 0) == 0 || (is_bluetooth(x) && id.find(same) != std::string::npos);
+                    }), devices.end());
+                }
+                theirs.push_back(d);
+            }
+            devices.insert(devices.begin(), theirs.begin(), theirs.end());
             refused.erase(std::remove_if(refused.begin(), refused.end(), [&](const std::string& id) {
                 return std::none_of(devices.begin(), devices.end(), [&](const auto& d) { return id == id_of(d); });
             }), refused.end());

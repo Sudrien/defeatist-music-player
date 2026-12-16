@@ -35,7 +35,7 @@ zh-CN:
     # ui/bluetooth_page.cpp
     "Connected for music": "已连接，可播放音乐"
     # ui/bluetooth_page.cpp
-    "Connected, but the bluealsa service is in the way of the sound": "已连接，但 bluealsa 服务妨碍了声音"
+    "Connected, but the bluealsa service keeps the sound. Is this user in the group audio?": "已连接，但 bluealsa 服务占用了声音。此用户在 audio 组中吗？"
     # ui/playback_page.cpp
     "Connecting": "连接中"
     # ui/shell.cpp

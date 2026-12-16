@@ -35,7 +35,7 @@ en:
     # ui/bluetooth_page.cpp
     "Connected for music": ~
     # ui/bluetooth_page.cpp
-    "Connected, but the bluealsa service is in the way of the sound": ~
+    "Connected, but the bluealsa service keeps the sound. Is this user in the group audio?": ~
     # ui/playback_page.cpp
     "Connecting": ~
     # ui/shell.cpp
