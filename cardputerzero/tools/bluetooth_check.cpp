@@ -3,7 +3,7 @@
  * a bus of its own, with a car, a speaker, a radio that wants a PIN and one
  * that does not answer.
  *
- *     bluetooth_check <dbus-daemon> <scratch folder>
+ *     bluetooth_check <dbus-daemon>
  *     bluetooth_check --serve         on $DBUS_SYSTEM_BUS_ADDRESS, for
  *                                     screenshots.sh
  *
@@ -398,11 +398,13 @@ int main(int argc, char** argv) {
         Mock::me().run();
         return 0;
     }
-    if (argc != 3) return 2;
+    if (argc != 2) return 2;
     namespace fs = std::filesystem;
-    const fs::path dir = fs::absolute(argv[2]);
-    fs::remove_all(dir);
-    fs::create_directories(dir);
+    /* Not in the build folder: a socket's path has room for 107 characters,
+     * and GitHub's runner has more than that before its name. */
+    char made[] = "/tmp/bluetooth_check.XXXXXX";
+    if (!mkdtemp(made)) return 1;
+    const fs::path dir = made;
     const std::string address = "unix:path=" + (dir / "bus").string();
     std::ofstream(dir / "bus.conf") << "<busconfig><type>system</type><listen>" << address << "</listen><auth>EXTERNAL</auth>"
         "<policy context=\"default\"><allow user=\"*\"/><allow own=\"*\"/><allow send_type=\"method_call\"/><allow send_type=\"signal\"/>"
@@ -412,11 +414,15 @@ int main(int argc, char** argv) {
         execl(argv[1], argv[1], "--nofork", ("--config-file=" + (dir / "bus.conf").string()).c_str(), nullptr);
         _exit(127);
     }
-    until([&] { return fs::exists(dir / "bus"); });
-    setenv("DBUS_SYSTEM_BUS_ADDRESS", address.c_str(), 1);
-    checks(address);
+    if (until([&] { return fs::exists(dir / "bus"); })) {
+        setenv("DBUS_SYSTEM_BUS_ADDRESS", address.c_str(), 1);
+        checks(address);
+    } else {
+        CHECK(false, "no bus: what %s says is above", argv[1]);
+    }
     kill(daemon, SIGTERM);
     waitpid(daemon, nullptr, 0);
+    fs::remove_all(dir);
     if (s_fail) std::printf("%d FAILED\n", s_fail);
     else std::printf("all passed\n");
     return s_fail != 0;

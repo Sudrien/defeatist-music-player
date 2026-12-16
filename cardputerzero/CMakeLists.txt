@@ -277,7 +277,7 @@ target_compile_options(bluetooth_check PRIVATE -Wall -Wextra)
 target_link_libraries(bluetooth_check PRIVATE defeatist_player)
 find_program(DBUS_DAEMON dbus-daemon)
 if(DBUS_DAEMON)
-    add_test(NAME bluetooth COMMAND bluetooth_check "${DBUS_DAEMON}" "${CMAKE_CURRENT_BINARY_DIR}/bluetooth_check.tmp")
+    add_test(NAME bluetooth COMMAND bluetooth_check "${DBUS_DAEMON}")
 endif()
 
 add_executable(decode_check tools/decode_check.c)

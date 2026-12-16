@@ -2107,3 +2107,15 @@ one that gets a no, a speaker, one with a PIN, one that does not answer, one
 with no music, BlueZ coming and going; under ASan, UBSan and TSan. The pages
 by pictures. *Not checked:* BlueZ itself, a board, a car, a speaker, sound by
 Bluetooth. The twenty new strings have not been read by native speakers.
+
+### 9035 -- cardputerzero/: bluetooth_check's bus has a short path
+
+The first build of 9034 on GitHub stopped at `bluetooth_check`: "Socket name
+too long". The bus was in the build folder, and a socket's path may have 107
+characters, which the runner's folder, with the repository's name in it twice,
+has passed. It is in a folder of its own in `/tmp` now. With no bus the test
+says so and ends, where it went on for 160 s failing at everything. Only the
+test is changed.
+
+*Checked:* the whole build and its tests in a folder as deep as the runner's,
+and as a user that is not root. *Not checked:* GitHub's runner.
