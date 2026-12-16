@@ -99,6 +99,10 @@ static void gapless(const fs::path& scratch) {
     write_wav(d / "3.wav", all.data() + 90778 * 2, 109222, 44100);
     PlayerEngine e;
     begin(e, d);
+    /* All of it ahead, as it is after a second of real playing: take() is as
+     * fast as it can be, and on a busy machine would overtake the decoder. */
+    uint8_t ahead[1];
+    CHECK(until([&] { return e.reserve(ahead, 1, 250) == 200000 * 1000 / 44100; }), "it is not all decoded");
     const Pcm got = take(e, 1000000, 44100);
     CHECK(got == all, "%zu frames of %zu, or not the same", got.size() / 2, all.size() / 2);
     const auto s = e.status();

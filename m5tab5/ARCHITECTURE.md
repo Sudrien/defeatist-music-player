@@ -2061,3 +2061,13 @@ A key put in the file by hand is taken to work until it is refused.
 accepted, refused, no answer, left half way, and going on to a search and to
 the most listened. *Not checked:* Podcast Index itself; a board. The eight new
 strings have not been read by native speakers.
+
+### 9033 -- cardputerzero/: engine_check does not race the decoder
+
+The gapless check read the ring as fast as a processor can, from the first
+block decoded, and on a busy machine overtook the decoder: 4 runs in 60 with
+three other jobs on two cores counted an underrun. The samples were right
+each time. It waits for the album to be decoded first now, as a sound card in
+effect does. Only the test is changed.
+
+*Checked:* 150 runs under the same load, none failed.
