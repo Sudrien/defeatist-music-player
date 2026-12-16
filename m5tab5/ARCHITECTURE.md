@@ -2027,3 +2027,16 @@ counted nor shortened. The rules are a header of their own here
 *Checked:* the rules in `info_check`; by pictures, under ASan and UBSan, the
 top, the middle and the end of such a list, one with nothing in common, and
 going from one to the other. *Not checked:* a board.
+
+### 9031 -- cardputerzero/: Esc from the top of a list to what is playing
+
+Esc went from the top of the other four lists to files, and did nothing at the
+top of files but say that holding it exits. From the top of any list it now
+opens the playback page, whatever is or is not playing. From there it goes
+back to the same list, as before. Inside a folder or a podcast it is still one
+level out, and held 3 s it still exits; while it is down that is said only if
+nothing plays.
+
+*Checked:* by pictures, under ASan and UBSan: from files, radio and settings,
+out of folders to it, back again, and with nothing playing. *Not checked:* a
+board.

@@ -743,13 +743,15 @@ void Shell::key(uint32_t k, bool held) {
         break;
     }
     case LV_KEY_ESC:
-        /* Held, it exits from anywhere; it says so where there is nothing
-         * to go back to. */
+        /* Out, a level at a time, and from the top of any list to what is
+         * playing. Held, it exits from anywhere; it says so if nothing is. */
         held_ = k;
         if (inside()) page_up();
-        else if (tab_ != Files) show(Files);
-        else if (!folder_.empty()) up();
-        else toast(_("Hold Esc to exit"), 4000);
+        else if (tab_ == Files && !folder_.empty()) up();
+        else {
+            show_playback(true);
+            if (status.state == engine::PlayState::Stopped) toast(_("Hold Esc to exit"), 4000);
+        }
         break;
     case 'l': list_->move(-list_->page()); refresh_title(); break;
     case 'm': list_->move(list_->page()); refresh_title(); break;

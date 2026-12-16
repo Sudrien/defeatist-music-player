@@ -21,7 +21,7 @@ folders, podcasts and internet radio. Not yet tried on a board.
 | L, M | a page of rows up, down |
 | K | on a station or a podcast: keep it, or no longer |
 | Fn and Del | on an episode: stop its download; pressed twice, delete it |
-| Esc | out of a folder; held 3 s, exit |
+| Esc | out of a folder, and from the top of a list to what is playing; held 3 s, exit |
 | Fn and U, Fn and I | the screen dimmer, brighter |
 | H, Help | the keys |
 

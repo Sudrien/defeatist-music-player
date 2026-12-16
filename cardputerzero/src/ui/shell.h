@@ -19,7 +19,8 @@
  *                                    or no longer
  *     Fn and Del                     on an episode: stop its download, or
  *                                    delete it, if pressed twice
- *     Esc, Backspace                 out of a folder; held 3 s, Esc exits
+ *     Esc, Backspace                 out of a folder; Esc from the top of a list
+ *                                    to what is playing, and held 3 s, exits
  *     Fn and U, Fn and I             the screen dimmer, brighter
  *     H, Help                        these
  *
