@@ -132,8 +132,9 @@ the tag has a suffix (`v0.9.0-pre1`). The workflow can also be run by hand,
 on any branch.
 
 On the board, `sudo apt install ./defeatist-music-player_*_arm64.deb`, by
-which apt also fetches libavcodec. `defeatist_play <folder or station's URL>` is the
-player without its screen, for a terminal.
+which apt also fetches libavcodec. `defeatist-music-player-play <folder or
+station's URL>` is the player without its screen, for a terminal
+(`defeatist_play` in a PC build).
 
 To check the decoder there, copy `build/cp0/decode_check` and `../m5tab5/test_audio_files` to the
 board, then:

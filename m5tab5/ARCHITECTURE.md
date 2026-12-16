@@ -2163,3 +2163,23 @@ it.
 an ALSA device by that name sample for sample, and it pauses when the device
 goes. The paths and the PCM's name are from bluez-alsa 4.3.1's source. *Not
 checked:* bluez-alsa itself or its plugin, a board, a car.
+
+### 9038 -- cardputerzero/: the programs are named after the package
+
+The CardputerZero store refuses a package with a program in `/usr/bin` whose
+name does not start with the package's (CardputerZero/packages,
+`install_path_policy.py`), so that none takes the place of a system's command.
+`defeatist` and `defeatist_play` in `defeatist-music-player` would both have
+been refused. `czdev publish` does not look at this before it uploads; the
+store's own check does, on the pull request.
+
+They are installed as `defeatist-music-player` and
+`defeatist-music-player-play`. The package keeps its name, so that it is an
+update to one already installed. The old names are gone, as links by them
+would be refused as well. A PC build, and the tools that use it, keep the
+short ones. `check-deb.sh` fails if a program's name is wrong.
+
+*Checked:* the package as the workflow builds it: the store's script has
+nothing to say of it, and refuses both programs in the same package with the
+old names, as `check-deb.sh` does. Both start, under qemu with the board
+image's libraries. *Not checked:* a board; updating from v0.9.0-pre4 there.

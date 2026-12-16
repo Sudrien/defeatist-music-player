@@ -8,6 +8,10 @@
 
 set(_doc share/doc/defeatist-music-player)
 configure_file("${CMAKE_CURRENT_LIST_DIR}/defeatist.desktop.in" "${CMAKE_CURRENT_BINARY_DIR}/defeatist.desktop" @ONLY)
+# The store takes a program in /usr/bin only if its name starts with the
+# package's. cmake/check-deb.sh looks.
+set_target_properties(defeatist PROPERTIES OUTPUT_NAME defeatist-music-player)
+set_target_properties(defeatist_play PROPERTIES OUTPUT_NAME defeatist-music-player-play)
 install(TARGETS defeatist defeatist_play RUNTIME DESTINATION bin)
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/defeatist.desktop" DESTINATION share/APPLaunch/applications)
 install(FILES assets/defeatist.png DESTINATION share/APPLaunch/share/images)

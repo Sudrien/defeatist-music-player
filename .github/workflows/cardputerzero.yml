@@ -137,8 +137,8 @@ jobs:
         run: |
           apt-get update -qq
           apt-get install -y -qq --no-install-recommends "./$DEB"
-          defeatist --version
-          defeatist_play --version
+          defeatist-music-player --version
+          defeatist-music-player-play --version
 
   release:
     needs: [package, install]
