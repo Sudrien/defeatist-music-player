@@ -135,8 +135,11 @@ fetch_source(miniaudio https://github.com/mackron/miniaudio.git 0.11.25 GIT_SHAL
 # cJSON is for the loudness sidecar; the Tab5 has the same version.
 fetch_source(cjson https://github.com/DaveGamble/cJSON.git v1.7.19 GIT_SHALLOW TRUE)
 set(TAB5_PLAYLIST_SOURCES "${TAB5}/main/playlist.c" "${TAB5}/main/mpdqueue.c"
-    "${TAB5}/main/loudness.c" "${TAB5}/main/replaygain.c")
+    "${TAB5}/main/loudness.c" "${TAB5}/main/replaygain.c"
+    "${TAB5}/main/id3tag.c" "${TAB5}/main/covertag.c" "${TAB5}/main/folderart.c")
 set_source_files_properties(${TAB5_PLAYLIST_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wno-extra")
+set_source_files_properties("${TAB5}/main/replaygain.c" PROPERTIES
+    COMPILE_OPTIONS "-Wno-extra;-include;${CMAKE_CURRENT_SOURCE_DIR}/src/platform/fat_date.h;-DREPLAYGAIN_STAT=fat_date_stat")
 add_library(defeatist_player STATIC
     ${TAB5_PLAYLIST_SOURCES}
     src/engine/player_engine.cpp
@@ -152,7 +155,9 @@ add_library(defeatist_player STATIC
     src/net/pod_source.cpp
     src/net/podparse.c
     src/platform/audio_play.cpp
+    src/platform/fat_date.c
 )
+target_include_directories(defeatist_player PRIVATE "${feckless_SOURCE_DIR}/components/feckless_image_handler/include")
 target_include_directories(defeatist_player PUBLIC src/app src/engine src/net src/platform)
 target_compile_definitions(defeatist_player PUBLIC "DEFEATIST_VERSION=\"${DEFEATIST_VERSION}\"")
 target_include_directories(defeatist_player SYSTEM PRIVATE "${miniaudio_SOURCE_DIR}" "${cjson_SOURCE_DIR}")

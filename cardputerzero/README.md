@@ -40,7 +40,8 @@ Files are measured ahead: the one that plays, the next, and one the cursor has
 been on for a second. That gives each its ReplayGain too, up or down to
 -18 LUFS, from its first sample if it was measured in time, and gradually if
 not; Settings turns it off. What was measured is kept beside the file, as
-`.<file>.rgcache`, which the Tab5 reads and writes as well.
+`.<file>.rgcache`: the file the Tab5 writes, with all that is in it, so a drive
+can go between the two and neither measures it again.
 
 Sound goes to a USB sound card if there is one (with the Host/Slave switch
 at Host), else a Bluetooth headset, else the speaker or the jack; Settings

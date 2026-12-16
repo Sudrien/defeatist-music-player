@@ -15,6 +15,7 @@
 #include <thread>
 #include <unistd.h>
 
+#include "fat_date.h"
 #include "measure.h"
 #include "player_engine.h"
 #include "replaygain.h"
@@ -135,6 +136,46 @@ int main(int argc, char** argv) {
         CHECK(q.find(bad, m) && !m.known, "junk was measured");
     }
     CHECK(replaygain_load(cue.c_str(), rg.get()) && rg->waveform.sec < 30, "the sheet's track is %u s", rg->waveform.sec);
+
+    /* The whole of what the Tab5 would have written (replaygain.h). */
+    const auto record = [&](const fs::path& p) {
+        app::Measurer q;
+        q.want({p});
+        CHECK(until([&] { return q.find(p, m); }) && m.known, "%s", p.c_str());
+        CHECK(replaygain_load(p.c_str(), rg.get()), "%s has no sidecar", p.c_str());
+    };
+    record(cue);
+    CHECK(rg->cue_start.present && rg->cue_start.sample && !rg->tags.present, "a sheet's track: its start, and no tags");
+    for (const char* n : {"03 mp3-cbr-noxing.mp3", "08 aac-adts.aac", "12 mp3-bigart-noxing.mp3", "05 flac.flac"}) fs::copy_file(files / n, dir / n);
+    fs::copy_file(files / "../test_art_files/2a cover.jpg/cover.jpg", dir / "cover.jpg");
+    record(dir / "03 mp3-cbr-noxing.mp3");
+    CHECK(rg->index.present && rg->index.count == 30 && rg->index.spacing_sec == 2, "an MP3's table: %d", rg->index.count);
+    CHECK(rg->format.present && rg->format.sec == 60 && rg->format.sample_rate == 44100 && rg->format.channels == 2 &&
+          rg->format.kbps == 192 && std::string(rg->format.codec) == "mp3", "its format");
+    CHECK(rg->art.present && !rg->art.has_art && std::string(rg->art.ext) == "cover.jpg", "the folder's cover: '%s'", rg->art.ext);
+    record(dir / "08 aac-adts.aac");
+    CHECK(rg->index.present && rg->format.sec == 60, "an ADTS file's table, and %u s", rg->format.sec);
+    record(dir / "12 mp3-bigart-noxing.mp3");
+    CHECK(!rg->art.present && !rg->art.ext[0], "a file's own cover is not written of");
+    record(dir / "05 flac.flac");
+    CHECK(!rg->index.present && rg->format.kbps == 0, "a FLAC: %u kbps", rg->format.kbps);
+
+    /* Read where the clock is another: whole quarter hours are a zone. */
+    {
+        const fs::path flac = dir / "05 flac.flac", its = dir / ".05 flac.flac.rgcache";
+        const auto date = fs::last_write_time(flac), was = fs::last_write_time(its);
+        const auto believed = [&](int sec) {
+            fs::last_write_time(flac, date + std::chrono::seconds(sec));
+            return replaygain_load(flac.c_str(), rg.get());
+        };
+        CHECK(believed(5 * 3600) && believed(-12 * 3600 - 2700) && believed(5 * 3600 + 1) && believed(-1), "a zone is not believed");
+        CHECK(!believed(7 * 60) && !believed(15 * 3600) && !believed(2) && !believed(86400 * 30), "another file is");
+        believed(-5 * 3600);
+        record(flac);
+        CHECK(fs::last_write_time(its) == was, "it was measured again");
+    }
+    CHECK(fat_date_added("rw,uid=0,tz=UTC,flush", 300) == 0 && fat_date_added("rw,time_offset=-300", 0) == 18000 &&
+          fat_date_added("rw,flush", 300) == 18000 && fat_date_added("", -60) == -3600, "what Linux adds");
 
     /* Where nothing can be written there is an answer all the same. */
     if (geteuid() != 0) {

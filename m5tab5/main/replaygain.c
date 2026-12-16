@@ -19,6 +19,31 @@
 #include "storage.h"
 #include "storage_io.h"
 
+/* 9028: cardputerzero/ has its own, for how Linux reads FAT's dates. */
+#ifndef REPLAYGAIN_STAT
+#define REPLAYGAIN_STAT stat
+#endif
+
+/*
+ * 9028: WHETHER TWO DATES ARE ONE FILE'S, READ BY TWO DEVICES.
+ *
+ * A drive goes between this player and a CardputerZero (or a PC), and the
+ * record has to be believed on both. FAT and exFAT keep a local clock;
+ * this player takes it for UTC, others add a zone, or exFAT's own field
+ * for one, which FatFs does not read. So a whole number of quarter hours,
+ * up to the 14 h zones go, is the same date. And a second either way:
+ * exFAT has an odd second in a field of its own that FatFs leaves out.
+ *
+ * What it costs: a file replaced by one of exactly the same size, at
+ * exactly such a distance, is not measured again.
+ */
+static bool same_date(int64_t a, int64_t b)
+{
+    const int64_t d = a > b ? a - b : b - a;
+    const int64_t r = d % 900;
+    return d <= 14 * 3600 + 1 && (r <= 1 || r == 899);
+}
+
 /*
  * stat() for a track path. A cue track ("X.cue#03") is not a file, so
  * the size and date that key the sidecar are the audio file's behind
@@ -26,11 +51,11 @@
  */
 static int rg_stat(const char *path, struct stat *st)
 {
-    if (!cue_vpath_split(path, NULL)) return stat(path, st);
+    if (!cue_vpath_split(path, NULL)) return REPLAYGAIN_STAT(path, st);
     char *buf = malloc(600);
     if (!buf) return -1;
     const char *real = cuedir_file_of(path, buf, 600);
-    const int r = real ? stat(real, st) : -1;
+    const int r = real ? REPLAYGAIN_STAT(real, st) : -1;
     free(buf);
     return r;
 }
@@ -149,7 +174,7 @@ static bool parse_line(const char *line, uint32_t filesize, int64_t mtime,
      * because every line carries the key and the last good line is the
      * one being trusted. */
     if ((uint32_t)fs->valuedouble != filesize) goto done;
-    if ((int64_t)mt->valuedouble != mtime) goto done;
+    if (!same_date((int64_t)mt->valuedouble, mtime)) goto done;   /* 9028 */
 
     memset(out, 0, sizeof(*out));
     out->filesize = filesize;

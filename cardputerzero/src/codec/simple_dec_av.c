@@ -865,8 +865,10 @@ esp_audio_err_t esp_audio_simple_dec_get_info(esp_audio_simple_dec_handle_t dec,
     info->sample_rate = d->rate;
     info->channel = (uint8_t)d->ch;
     info->bits_per_sample = (uint8_t)d->bits;
-    info->bitrate = d->c && d->c->bit_rate > 0 ? (uint32_t)d->c->bit_rate
-                  : d->type == ESP_AUDIO_SIMPLE_DEC_TYPE_WAV ? d->rate * d->wav.align * 8u : 0;
+    /* esp_audio_codec's does not say (netdec.c), and it goes into the
+     * sidecar, so this does not either. libavcodec's would be 128 for
+     * whatever has none of its own. */
+    info->bitrate = 0;
     return ESP_AUDIO_ERR_OK;
 }
 

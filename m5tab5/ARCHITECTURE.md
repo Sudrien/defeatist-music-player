@@ -1964,3 +1964,40 @@ out the same on both for it to be believed).
 
 *Checked:* by pictures, under ASan and UBSan, a station that is cut off
 included; the levels ahead in `engine_check`. *Not checked:* a board.
+
+### 9028 -- One .rgcache for both players, whoever wrote it
+
+A drive that goes between the Tab5 and the CardputerZero now has the same
+sidecar either way. Two things were missing.
+
+- **What is in it.** cardputerzero/ wrote the loudness, the wave and the
+  fade. It writes the rest now too, by the Tab5's own code and as `player.c`
+  files it by the end of a play: the format, the seek table (minimp3's, or
+  `cbr_adts_walk()`'s), where a sheet's track starts, the tags, that a file
+  has no picture, and the name of the one beside it. `covertag.c` and
+  `folderart.c` are built there for it. The ID3 reader they need was in
+  `albumart.c` with the panel: it is `id3tag.c` now, moved and not changed.
+- **Whose date it is.** A record is believed by its file's size and date,
+  and FAT's date has no zone. The Tab5 takes it for UTC; Linux adds the
+  kernel's zone, so where that has been set to New York a Tab5's records were
+  five hours out, and the other way round. `fat_date.c` takes off what Linux
+  added, so what cardputerzero/ writes on FAT is right for a Tab5 that has
+  not been updated. exFAT has a zone of its own that FatFs does not read and
+  Linux does not tell, so `replaygain.c`, on both, takes dates a whole
+  number of quarter hours apart, up to 14 h, for one. A file replaced by one
+  of exactly its size and at such a distance would not be measured again.
+
+cardputerzero/'s stand-in for esp_audio_codec said 128 kbit/s of a FLAC,
+which is libavcodec's word for not knowing. It says nothing now, as
+esp_audio_codec does.
+
+The numbers can differ in their last digits: AAC, Vorbis and Opus are
+decoded by another library here, and the two CPUs round differently. Either
+player takes the other's.
+
+*Checked:* `measure_check`: each section, and dates zones apart, a second
+apart, and not; the wave and the table are the same from a PC and from the
+board's build under qemu. `albumart.c`, `id3tag.c` and `replaygain.c` compile
+with -Wall -Werror against stand-ins for ESP-IDF's headers. *Not checked:*
+the Tab5's firmware itself; a sidecar a Tab5 wrote; a FAT or exFAT drive on a
+board.

@@ -23,6 +23,18 @@
 #include "loudness.h"
 #include "replaygain.h"
 
+extern "C" {
+#include "cbrseek.h"
+#include "covertag.h"
+#include "cuedir.h"
+#include "folderart.h"
+/* folderart.c asks the Tab5's cover cache first. There is none here. */
+const uint8_t* mediacache_art(const char*, size_t* len) {
+    if (len) *len = 0;
+    return nullptr;
+}
+}
+
 extern "C" char** environ;
 
 namespace app {
@@ -39,6 +51,63 @@ Measured of(const replaygain_t& r) {
     return m;
 }
 
+/* The seek table, as rg_take_index() and media_task have it: minimp3's own,
+ * or a walk of an ADTS file that nothing else can seek. Its length too,
+ * which an ADTS file may not say. */
+void take_index(decoder_t* d, const char* file, replaygain_t& r, uint32_t& sec) {
+    replaygain_index_t& x = r.index;
+    if (x.present) return;
+    if (decoder_index_extract(d, x.offset, x.sample, REPLAYGAIN_INDEX_MAX, REPLAYGAIN_INDEX_SPACING_SEC, &x.count, &x.spacing_sec)) {
+        x.present = true;
+    } else if (decoder_needs_table(d)) {
+        FILE* f = std::fopen(file, "rb");
+        if (!f) return;
+        std::fseek(f, 0, SEEK_END);
+        uint64_t frames = 0;
+        uint32_t rate = 0;
+        x.present = cbr_adts_walk(f, 0, std::ftell(f), STORAGE_IO_BACKGROUND, x.offset, x.sample, REPLAYGAIN_INDEX_MAX,
+                                  REPLAYGAIN_INDEX_SPACING_SEC, &x.count, &x.spacing_sec, &frames, &rate);
+        std::fclose(f);
+        if (x.present && !sec && rate) sec = static_cast<uint32_t>((frames + rate / 2) / rate);
+    }
+    if (!x.present) x = {};
+}
+
+/* load_tags(), do_art() and beside_art(): the text, unless a sheet has it;
+ * that there is no picture in the file, if there is none; and then the
+ * one beside it, by name. Where one is in the file the Tab5 writes nothing. */
+void take_tags(const char* path, const char* file, replaygain_t& r) {
+    FILE* f = std::fopen(file, "rb");
+    if (!f) return;
+    if (id3_tags_t t{}; !r.tags.present && file == path && covertag_read_tags(f, STORAGE_IO_BACKGROUND, &t) == ESP_OK) {
+        r.tags.present = true;
+        std::memcpy(r.tags.title, t.title, sizeof t.title);
+        std::memcpy(r.tags.artist, t.artist, sizeof t.artist);
+        std::memcpy(r.tags.album, t.album, sizeof t.album);
+    }
+    uint8_t* img = nullptr;
+    size_t len = 0;
+    if (!r.art.present) {
+        const esp_err_t e = covertag_extract_art(f, STORAGE_IO_BACKGROUND, &img, &len);
+        std::free(img);
+        r.art.present = e == ESP_ERR_NOT_FOUND || e == ESP_ERR_NOT_SUPPORTED;
+        r.art.has_art = false;
+    }
+    std::fclose(f);
+    if (!r.art.present || r.art.has_art) return;
+    if (r.art.ext[0]) {
+        const bool there = folderart_load_named(file, r.art.ext, &img, &len) == ESP_OK;
+        std::free(img);
+        if (there) return;
+        r.art.ext[0] = 0;
+    }
+    const char* name = nullptr;
+    if (folderart_load(file, path, &img, &len, &name) == ESP_OK && name && std::strlen(name) < sizeof r.art.ext) {
+        std::strcpy(r.art.ext, name);
+    }
+    std::free(img);
+}
+
 } // namespace
 
 int measure_main(const char* path) {
@@ -52,37 +121,57 @@ int measure_main(const char* path) {
 
     decoder_t* d = decoder_open(path);
     if (!d) return 1;
-    const uint32_t stated = decoder_duration_sec(d);
+    char real[1024];
+    const char* file = cuedir_file_of(path, real, sizeof real);
+    const auto r = std::make_unique<replaygain_t>();
+    replaygain_load(path, r.get());                 /* what is there already stays */
+    uint32_t sec = decoder_duration_sec(d);
+    take_index(d, file, *r, sec);
     const auto l = std::make_unique<loudness_t>();
     loudness_reset(l.get());
     std::vector<int16_t> block(DECODER_MAX_INT16);
-    decoder_info_t info{};
+    decoder_info_t info{}, first{};
+    uint64_t samples = 0;
     int n;
     while ((n = decoder_read(d, block.data(), static_cast<int>(block.size()), &info)) > 0) {
         if (info.channels <= 0 || info.sample_rate <= 0) break;
+        if (!samples) {
+            first = info;
+            decoder_cue_start_t c{};
+            if (decoder_cue_start_found(d, &c)) r->cue_start = {true, c.sec, c.off, c.cs, c.sample};
+        }
+        samples += static_cast<uint64_t>(n / info.channels);
         loudness_process(l.get(), block.data(), n, info.channels, static_cast<uint32_t>(info.sample_rate));
     }
     decoder_close(d);
 
-    /* As player.c files it at the end of a play: nothing of one that broke
+    /* As player.c files all of this by the end of a play: nothing of one that broke
      * off, or that never was above the gate. */
     float lufs = 0, peak = 0;
     uint32_t blocks = 0;
     if (n < 0 || !loudness_finish(l.get(), &lufs, &peak, &blocks) || !blocks) return 1;
-    const auto r = std::make_unique<replaygain_t>();
-    replaygain_load(path, r.get());                 /* the rest of it stays */
     r->loudness = {true, lufs, peak, blocks};
     loudness_fade_t f{};
     if (loudness_fade(l.get(), lufs, &f)) {
         r->fade = {true, f.has_fade, f.start_ms, f.end_ms, f.total_ms, f.audio_end_ms, f.depth_lu};
     }
+    const uint32_t rate = static_cast<uint32_t>(first.sample_rate);
+    if (!sec) sec = static_cast<uint32_t>((samples + rate / 2) / rate);
+    r->format = {};
+    r->format.present = true;
+    r->format.sec = sec;
+    r->format.sample_rate = rate;
+    r->format.channels = static_cast<uint8_t>(first.channels);
+    r->format.kbps = static_cast<uint16_t>(first.bitrate_kbps);
+    std::snprintf(r->format.codec, sizeof r->format.codec, "%s", first.codec ? first.codec : "");
+    take_tags(path, file, *r);
     static uint8_t env[LOUDNESS_ENV_COLUMNS];
     int columns = 0;
     loudness_envelope(l.get(), env, &columns);
     columns = std::min(columns, REPLAYGAIN_COLUMNS);
     if (columns > 1) {
         r->waveform.present = true;
-        r->waveform.sec = stated ? stated : f.total_ms / 1000;
+        r->waveform.sec = sec;
         r->waveform.columns = columns;
         std::memcpy(r->waveform.level, env, static_cast<size_t>(columns));
     }
@@ -140,7 +229,7 @@ void Measurer::run() {
         l.unlock();
         Measured m;
         const auto r = std::make_unique<replaygain_t>();
-        bool done = replaygain_load(path.c_str(), r.get()) && r->loudness.present && r->waveform.present;
+        bool done = replaygain_load(path.c_str(), r.get()) && r->loudness.present && r->waveform.present && r->format.present;
         if (done) m = of(*r);
         else done = measure(path, m);
         l.lock();
