@@ -4,7 +4,7 @@ The player for M5Stack's CardputerZero: the Tab5's decoder and playlist,
 unchanged, with an engine, an output and a screen of its own. It plays
 folders, podcasts and internet radio. Not yet tried on a board.
 
-![Playing](screenshot/playing.png) ![A station](screenshot/listening.png) ![Files](screenshot/files.png) ![Names that start alike](screenshot/alike.png) ![Sleep](screenshot/sleep.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![Podcast](screenshot/podcast.png) ![In Japanese](screenshot/japanese.png)
+![Playing](screenshot/playing.png) ![A station](screenshot/listening.png) ![Files](screenshot/files.png) ![Names that start alike](screenshot/alike.png) ![Sleep](screenshot/sleep.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![Podcast](screenshot/podcast.png) ![Bluetooth](screenshot/bluetooth.png) ![In Japanese](screenshot/japanese.png)
 
 *Pictures from the PC build, whose battery and network are made up.*
 
@@ -58,6 +58,16 @@ In English, 简体中文, 日本語, Español, Português, Français and Italian
 system's, or Settings' choice. The words are in `i18n`; `src/ui/tr.h` says
 how to change them.
 
+## Bluetooth
+
+Settings, *Bluetooth*. For a car: put it in its "add a device" mode, then either
+*search* and Enter on it, or *let others find this* and have the car look for
+the player. If both show a number, Enter says that they are the same. The car
+then asks by itself to use the player for music, and for the phone if it was told
+to; both are let in, and from then on without asking. Enter on one that is
+paired turns its music on or off, or forgets it. That is also what to do with one
+that was paired in the launcher and got no further.
+
 ## Podcasts
 
 Enter on an episode fetches it to `~/Podcasts`, and plays it when it has
@@ -90,7 +100,7 @@ may be edited or copied between the two.
 
 Needs CMake 3.25, Ninja, a C++ compiler, and on Debian and Ubuntu
 `libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libcurl4-openssl-dev
-libsdl2-dev libfreetype-dev libpng-dev zlib1g-dev`. `build/pc/defeatist` is then the app in a window.
+libsdl2-dev libfreetype-dev libpng-dev zlib1g-dev libsystemd-dev`. `build/pc/defeatist` is then the app in a window.
 
     cmake -S . -B build/pc -G Ninja
     cmake --build build/pc

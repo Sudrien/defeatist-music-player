@@ -10,6 +10,8 @@ zh-CN:
     "%d h %02d": "%d 时 %02d 分"
     # ui/podcast_page.cpp, ui/shell.cpp
     "%d min": "%d 分钟"
+    # ui/bluetooth_page.cpp
+    "%s wants to be paired.": "%s 请求配对。"
     # ui/shell.cpp
     "10 s back, 10 s on": "后退、前进 10 秒"
     # ui/podcast_page.cpp
@@ -26,26 +28,40 @@ zh-CN:
     "Asking for its feed": "正在获取订阅源"
     # ui/radio_page.cpp
     "Asking radio-browser.info": "正在询问 radio-browser.info"
-    # ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/shell.cpp
     "Bluetooth": "蓝牙"
     # ui/playback_page.cpp
     "Buffering": "缓冲中"
+    # ui/bluetooth_page.cpp
+    "Connected for music": "已连接，可播放音乐"
     # ui/playback_page.cpp
     "Connecting": "连接中"
     # ui/shell.cpp
     "Deleted": "已删除"
+    # ui/bluetooth_page.cpp
+    "Does %s show this number?": "%s 上显示的是这个数字吗？"
+    # ui/bluetooth_page.cpp
+    "Enter this number on %s:": "请在 %s 上输入此数字："
+    # ui/bluetooth_page.cpp
+    "Enter: yes    Esc: no": "Enter：是    Esc：否"
     # ui/shell.cpp
     "Hold Esc to exit": "按住 Esc 退出"
     # ui/shell.cpp
     "It could not be kept": "无法保存"
     # ui/shell.cpp
     "It could not be opened": "无法打开"
+    # ui/bluetooth_page.cpp
+    "It does not answer. Is it on, and near?": "没有响应。它开机了吗？在附近吗？"
+    # ui/bluetooth_page.cpp
+    "It does not play music": "它不能播放音乐"
     # ui/podcast_page.cpp
     "It has no episodes.": "没有节目。"
     # ui/podcast_page.cpp
     "It knows no such podcast.": "没有找到这样的播客。"
     # ui/radio_page.cpp
     "It knows no such station.": "没有找到这样的电台。"
+    # ui/bluetooth_page.cpp
+    "It refused": "对方拒绝了"
     # ui/shell.cpp
     "Kept": "已保存"
     # ui/playback_page.cpp
@@ -84,6 +100,8 @@ zh-CN:
     "Stopped": "已停止"
     # ui/podcast_page.cpp
     "That address is not a podcast's feed.": "该地址不是播客订阅源。"
+    # ui/bluetooth_page.cpp
+    "The PIN that %s shows or was sold with, then Enter:": "输入 %s 显示或附带的 PIN，然后按 Enter："
     # ui/podcast_page.cpp
     "The address of its feed, then Enter:": "订阅源地址，然后按 Enter："
     # ui/shell.cpp
@@ -100,6 +118,8 @@ zh-CN:
     "There is no room for it": "空间不足"
     # ui/shell.cpp
     "This folder cannot be read.": "无法读取此文件夹。"
+    # ui/bluetooth_page.cpp
+    "This system has no music over Bluetooth running": "本系统没有运行蓝牙音乐"
     # ui/shell.cpp
     "USB": "USB"
     # ui/shell.cpp
@@ -126,6 +146,8 @@ zh-CN:
     "checking": "正在检查"
     # ui/radio_page.cpp
     "classical": "古典"
+    # ui/bluetooth_page.cpp
+    "connecting": "正在连接"
     # ui/radio_page.cpp
     "country": "乡村"
     # ui/radio_page.cpp
@@ -134,6 +156,8 @@ zh-CN:
     "electronic": "电子"
     # ui/shell.cpp
     "files": "文件"
+    # ui/bluetooth_page.cpp
+    "forget": "删除配对"
     # ui/radio_page.cpp
     "jazz": "爵士"
     # ui/shell.cpp
@@ -142,27 +166,35 @@ zh-CN:
     "kept stations": "已保存的电台"
     # ui/podcast_page.cpp
     "key": "密钥"
+    # ui/bluetooth_page.cpp
+    "let others find this": "让其他设备找到本机"
     # ui/radio_page.cpp
     "metal": "金属"
     # ui/podcast_page.cpp, ui/radio_page.cpp
     "most listened": "收听最多"
     # ui/radio_page.cpp
     "most voted": "得票最多"
+    # ui/bluetooth_page.cpp
+    "music": "音乐"
     # ui/shell.cpp
     "mute, quieter, louder": "静音、减小、增大音量"
     # ui/radio_page.cpp
     "news": "新闻"
     # ui/podcast_page.cpp
     "no answer: is there a network?": "无响应：有网络吗？"
+    # ui/bluetooth_page.cpp
+    "no music": "无音乐"
     # ui/shell.cpp
     "none found": "未找到"
     # ui/shell.cpp
     "not ready yet": "尚未就绪"
-    # ui/shell.cpp
+    # ui/bluetooth_page.cpp
+    "not there": "没有"
+    # ui/bluetooth_page.cpp, ui/shell.cpp
     "off": "关"
     # ui/radio_page.cpp
     "oldies": "老歌"
-    # ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/shell.cpp
     "on": "开"
     # ui/shell.cpp
     "one track": "单曲"
@@ -170,6 +202,10 @@ zh-CN:
     "opening": "正在打开"
     # ui/shell.cpp
     "out of a folder; held, exit": "上级文件夹；按住退出"
+    # ui/bluetooth_page.cpp
+    "pair": "配对"
+    # ui/bluetooth_page.cpp
+    "pairing": "正在配对"
     # ui/shell.cpp
     "play, open, change": "播放、打开、更改"
     # ui/shell.cpp
@@ -192,8 +228,12 @@ zh-CN:
     "repeat the track": "单曲循环"
     # ui/radio_page.cpp
     "rock": "摇滚"
+    # ui/bluetooth_page.cpp
+    "search": "搜索"
     # ui/podcast_page.cpp, ui/radio_page.cpp
     "search by name": "按名称搜索"
+    # ui/bluetooth_page.cpp
+    "searching": "正在搜索"
     # ui/podcast_page.cpp
     "secret": "密文"
     # ui/shell.cpp

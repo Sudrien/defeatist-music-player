@@ -12,8 +12,8 @@ app=$(cd "${1:-$here/build/pc}" && pwd)/defeatist
 out=${2:-$here/screenshot}
 files=$here/../m5tab5/test_audio_files
 t=$(mktemp -d)
-server=
-trap 'kill $server 2>/dev/null; rm -rf "$t"' EXIT
+server= bus= bluez=
+trap 'kill $server $bus $bluez 2>/dev/null; rm -rf "$t"' EXIT
 mkdir -p "$out" "$t/Music/Albums/Seven Seconds Up"
 a="$t/Music/Albums/Seven Seconds Up"
 cp "$files/06 ogg-vorbis.ogg" "$a/02 A Name a Good Deal Longer than the Screen Is Wide.ogg"
@@ -71,6 +71,19 @@ while [ ! -s "$t/port" ]; do sleep 0.1; done
 DEFEATIST_DIRECTORY=http://127.0.0.1:$(cat "$t/port")
 DEFEATIST_PODCASTINDEX=$DEFEATIST_DIRECTORY
 export DEFEATIST_DIRECTORY DEFEATIST_PODCASTINDEX
+# A car and a speaker, of bluetooth_check's making, on a bus of our own.
+DBUS_SYSTEM_BUS_ADDRESS=unix:path=$t/bus
+export DBUS_SYSTEM_BUS_ADDRESS
+cat > "$t/bus.conf" <<BUS
+<busconfig><type>system</type><listen>$DBUS_SYSTEM_BUS_ADDRESS</listen><auth>EXTERNAL</auth><policy context="default">
+<allow user="*"/><allow own="*"/><allow send_type="method_call"/><allow receive_type="method_call"/><allow send_type="signal"/>
+<allow receive_type="signal"/><allow send_requested_reply="true"/><allow receive_requested_reply="true"/></policy></busconfig>
+BUS
+dbus-daemon --nofork --config-file="$t/bus.conf" 2> /dev/null &
+bus=$!
+while [ ! -S "$t/bus" ]; do sleep 0.1; done
+"${app%/*}/bluetooth_check" --serve &
+bluez=$!
 mkdir -p "$t/Podcasts/The Handrail"
 printf 'url %s/feed\nThe Handrail\n' "$DEFEATIST_DIRECTORY" > "$t/Podcasts/The Handrail/.podcast"
 
@@ -96,5 +109,6 @@ shot listening 22000 '6xxxxxxx\n\n'
 shot search   3500 '6x\nattic'
 shot sleep    5000 "$album\\n7xx\\n"
 shot settings 4500 "$album\\nv8xc"
+shot bluetooth 9500 '8xxxx\nx\n\w\w\wxxxxxx\n\w'
 shot help     2000 'h'
 lang=ja_JP.UTF-8 shot japanese 4500 "$album\\n8xc"

@@ -97,6 +97,16 @@ else()
     add_library(curl_system ALIAS PkgConfig::CURL)
 endif()
 
+# libsystemd's D-Bus, for Bluetooth: the system's as well. Its headers are in
+# the board's image.
+if(CMAKE_CROSSCOMPILING)
+    add_library(systemd_system INTERFACE)
+    target_link_libraries(systemd_system INTERFACE "${_lib}/libsystemd.so.0")
+else()
+    pkg_check_modules(SYSTEMD REQUIRED IMPORTED_TARGET "libsystemd>=247")
+    add_library(systemd_system ALIAS PkgConfig::SYSTEMD)
+endif()
+
 # The decoder: the Tab5's files, and what they stand on here.
 set(TAB5_DECODER_SOURCES
     "${TAB5}/main/decoder.c"
@@ -155,6 +165,7 @@ add_library(defeatist_player STATIC
     src/net/pod_source.cpp
     src/net/podparse.c
     src/platform/audio_play.cpp
+    src/platform/bluetooth.cpp
     src/platform/fat_date.c
 )
 target_include_directories(defeatist_player PRIVATE "${feckless_SOURCE_DIR}/components/feckless_image_handler/include")
@@ -162,7 +173,7 @@ target_include_directories(defeatist_player PUBLIC src/app src/engine src/net sr
 target_compile_definitions(defeatist_player PUBLIC "DEFEATIST_VERSION=\"${DEFEATIST_VERSION}\"")
 target_include_directories(defeatist_player SYSTEM PRIVATE "${miniaudio_SOURCE_DIR}" "${cjson_SOURCE_DIR}")
 target_compile_options(defeatist_player PRIVATE -Wall -Wextra)
-target_link_libraries(defeatist_player PUBLIC defeatist_decoder curl_system ${CMAKE_DL_LIBS})
+target_link_libraries(defeatist_player PUBLIC defeatist_decoder curl_system systemd_system ${CMAKE_DL_LIBS})
 
 add_executable(defeatist_play tools/defeatist_play.cpp)
 target_compile_options(defeatist_play PRIVATE -Wall -Wextra)
@@ -201,6 +212,7 @@ if(DEFEATIST_APP)
         src/net/directory.cpp
         "${TAB5}/main/i18n.c"
         src/i18n/i18n_tab.c
+        src/ui/bluetooth_page.cpp
         src/ui/fonts.cpp
         src/ui/list_view.cpp
         src/ui/playback_page.cpp
@@ -259,6 +271,14 @@ add_executable(measure_check tools/measure_check.cpp)
 target_compile_options(measure_check PRIVATE -Wall -Wextra)
 target_link_libraries(measure_check PRIVATE defeatist_player)
 add_test(NAME measure COMMAND measure_check "${TAB5}/test_audio_files" "${CMAKE_CURRENT_BINARY_DIR}/measure_check.tmp")
+
+add_executable(bluetooth_check tools/bluetooth_check.cpp)
+target_compile_options(bluetooth_check PRIVATE -Wall -Wextra)
+target_link_libraries(bluetooth_check PRIVATE defeatist_player)
+find_program(DBUS_DAEMON dbus-daemon)
+if(DBUS_DAEMON)
+    add_test(NAME bluetooth COMMAND bluetooth_check "${DBUS_DAEMON}" "${CMAKE_CURRENT_BINARY_DIR}/bluetooth_check.tmp")
+endif()
 
 add_executable(decode_check tools/decode_check.c)
 target_compile_options(decode_check PRIVATE -Wall -Wextra)

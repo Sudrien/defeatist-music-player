@@ -10,6 +10,8 @@ ja:
     "%d h %02d": "%d 時間 %02d 分"
     # ui/podcast_page.cpp, ui/shell.cpp
     "%d min": "%d 分"
+    # ui/bluetooth_page.cpp
+    "%s wants to be paired.": "%s がペアリングを求めています。"
     # ui/shell.cpp
     "10 s back, 10 s on": "10 秒戻る、進む"
     # ui/podcast_page.cpp
@@ -26,26 +28,40 @@ ja:
     "Asking for its feed": "フィードを取得中"
     # ui/radio_page.cpp
     "Asking radio-browser.info": "radio-browser.info に問い合わせ中"
-    # ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/shell.cpp
     "Bluetooth": "Bluetooth"
     # ui/playback_page.cpp
     "Buffering": "バッファ中"
+    # ui/bluetooth_page.cpp
+    "Connected for music": "音楽用に接続しました"
     # ui/playback_page.cpp
     "Connecting": "接続中"
     # ui/shell.cpp
     "Deleted": "削除しました"
+    # ui/bluetooth_page.cpp
+    "Does %s show this number?": "%s にこの番号が出ていますか？"
+    # ui/bluetooth_page.cpp
+    "Enter this number on %s:": "%s でこの番号を入力してください："
+    # ui/bluetooth_page.cpp
+    "Enter: yes    Esc: no": "Enter: はい    Esc: いいえ"
     # ui/shell.cpp
     "Hold Esc to exit": "Esc 長押しで終了"
     # ui/shell.cpp
     "It could not be kept": "保存できませんでした"
     # ui/shell.cpp
     "It could not be opened": "開けませんでした"
+    # ui/bluetooth_page.cpp
+    "It does not answer. Is it on, and near?": "応答がありません。電源と距離を確認してください"
+    # ui/bluetooth_page.cpp
+    "It does not play music": "音楽を再生できない機器です"
     # ui/podcast_page.cpp
     "It has no episodes.": "エピソードがありません。"
     # ui/podcast_page.cpp
     "It knows no such podcast.": "そのようなポッドキャストは見つかりません。"
     # ui/radio_page.cpp
     "It knows no such station.": "そのような局は見つかりません。"
+    # ui/bluetooth_page.cpp
+    "It refused": "拒否されました"
     # ui/shell.cpp
     "Kept": "保存しました"
     # ui/playback_page.cpp
@@ -84,6 +100,8 @@ ja:
     "Stopped": "中止しました"
     # ui/podcast_page.cpp
     "That address is not a podcast's feed.": "そのアドレスはポッドキャストのフィードではありません。"
+    # ui/bluetooth_page.cpp
+    "The PIN that %s shows or was sold with, then Enter:": "%s に表示された、または付属の PIN を入れて Enter："
     # ui/podcast_page.cpp
     "The address of its feed, then Enter:": "フィードのアドレスを入力して Enter："
     # ui/shell.cpp
@@ -100,6 +118,8 @@ ja:
     "There is no room for it": "空き容量が足りません"
     # ui/shell.cpp
     "This folder cannot be read.": "このフォルダは読めません。"
+    # ui/bluetooth_page.cpp
+    "This system has no music over Bluetooth running": "このシステムでは Bluetooth の音楽出力が動いていません"
     # ui/shell.cpp
     "USB": "USB"
     # ui/shell.cpp
@@ -126,6 +146,8 @@ ja:
     "checking": "確認中"
     # ui/radio_page.cpp
     "classical": "クラシック"
+    # ui/bluetooth_page.cpp
+    "connecting": "接続中"
     # ui/radio_page.cpp
     "country": "カントリー"
     # ui/radio_page.cpp
@@ -134,6 +156,8 @@ ja:
     "electronic": "エレクトロニック"
     # ui/shell.cpp
     "files": "ファイル"
+    # ui/bluetooth_page.cpp
+    "forget": "削除"
     # ui/radio_page.cpp
     "jazz": "ジャズ"
     # ui/shell.cpp
@@ -142,27 +166,35 @@ ja:
     "kept stations": "保存した局"
     # ui/podcast_page.cpp
     "key": "キー"
+    # ui/bluetooth_page.cpp
+    "let others find this": "ほかの機器から見えるようにする"
     # ui/radio_page.cpp
     "metal": "メタル"
     # ui/podcast_page.cpp, ui/radio_page.cpp
     "most listened": "よく聴かれる局"
     # ui/radio_page.cpp
     "most voted": "投票の多い局"
+    # ui/bluetooth_page.cpp
+    "music": "音楽"
     # ui/shell.cpp
     "mute, quieter, louder": "消音、音量を下げる、上げる"
     # ui/radio_page.cpp
     "news": "ニュース"
     # ui/podcast_page.cpp
     "no answer: is there a network?": "応答なし。ネットワークは？"
+    # ui/bluetooth_page.cpp
+    "no music": "音楽なし"
     # ui/shell.cpp
     "none found": "見つかりません"
     # ui/shell.cpp
     "not ready yet": "準備中"
-    # ui/shell.cpp
+    # ui/bluetooth_page.cpp
+    "not there": "なし"
+    # ui/bluetooth_page.cpp, ui/shell.cpp
     "off": "オフ"
     # ui/radio_page.cpp
     "oldies": "オールディーズ"
-    # ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/shell.cpp
     "on": "オン"
     # ui/shell.cpp
     "one track": "1 曲だけ"
@@ -170,6 +202,10 @@ ja:
     "opening": "開いています"
     # ui/shell.cpp
     "out of a folder; held, exit": "上のフォルダへ、長押しで終了"
+    # ui/bluetooth_page.cpp
+    "pair": "ペアリング"
+    # ui/bluetooth_page.cpp
+    "pairing": "ペアリング中"
     # ui/shell.cpp
     "play, open, change": "再生、開く、変更"
     # ui/shell.cpp
@@ -192,8 +228,12 @@ ja:
     "repeat the track": "1 曲を繰り返す"
     # ui/radio_page.cpp
     "rock": "ロック"
+    # ui/bluetooth_page.cpp
+    "search": "検索"
     # ui/podcast_page.cpp, ui/radio_page.cpp
     "search by name": "名前で検索"
+    # ui/bluetooth_page.cpp
+    "searching": "検索中"
     # ui/podcast_page.cpp
     "secret": "シークレット"
     # ui/shell.cpp

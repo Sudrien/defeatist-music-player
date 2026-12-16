@@ -38,6 +38,7 @@
 #include <vector>
 
 #include "audio_play.h"
+#include "bluetooth_page.h"
 #include "folder.h"
 #include "list_view.h"
 #include "lvgl.h"
@@ -91,6 +92,7 @@ private:
     void play_station(const station_t* s);
     void activate();
     void change(int by);
+    bool asked();
     void play_pause();
     void run_sleep();
     std::vector<Row> rows_for(Tab t, const engine::PlayerStatus& s);
@@ -113,7 +115,7 @@ private:
     uint32_t rested_at_ = 0;
     std::array<lv_obj_t*, TabCount> words_{}, marks_{}, dots_{};
     int marked_ = -1;
-    lv_obj_t *toast_, *help_;
+    lv_obj_t *toast_, *help_, *ask_, *ask_words_;
     std::array<lv_obj_t*, 9> help_words_{};
     int language_ = -1;         /* i18n_lang_t; -1: as the system */
     uint32_t toast_until_ = 0;
@@ -126,6 +128,7 @@ private:
     std::string last_track_;
     RadioPage radio_;
     PodcastPage podcast_;
+    BluetoothPage bluetooth_;
     app::Positions positions_;
     std::string last_station_, last_station_name_;  /* played after last_track_, or "" */
 

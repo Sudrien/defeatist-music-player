@@ -2071,3 +2071,39 @@ each time. It waits for the album to be decoded first now, as a sound card in
 effect does. Only the test is changed.
 
 *Checked:* 150 runs under the same load, none failed.
+
+### 9034 -- cardputerzero/: Bluetooth in Settings, as far as music
+
+A Prius paired from the launcher and got no further. A car asks twice: to be
+paired, and then, by itself a moment later, for each thing it is to use the
+player for: music, and the phone. BlueZ lets those in for a device that is
+Trusted, and otherwise asks its agent. The launcher's source has its agent say
+yes without its Bluetooth page only if BlueZ already calls the device paired,
+and has nothing that sets Trusted. That is read from its source and is the
+likeliest reason, not one seen in the car.
+
+- **`src/platform/bluetooth`** talks to BlueZ on the system bus with
+  libsystemd's sd-bus, on a thread of its own, and is BlueZ's default agent
+  while the app runs. What has been paired is let in for whatever it asks,
+  and trusted, so from then on BlueZ does not ask, whether the app runs or
+  not. What is not paired is turned away.
+- **After pairing it waits 2.5 s for the other side**, since a car comes back
+  by itself and two calls at once cross. If it has not come, it is connected
+  from here, and at last for A2DP alone. It counts as connected when BlueZ has
+  a music transport for it, not when it merely says Connected.
+- **Settings, Bluetooth**: on and off, a search of half a minute (BR/EDR only),
+  being found for three minutes, and the devices. A question -- is it this
+  number, may it, a PIN, a number to enter over there -- is put over whatever
+  page is shown.
+- Sound is PipeWire's, as before: `audio_play` takes a Bluetooth output when
+  there is one. If nothing here offers music to BlueZ, it says so.
+- The phone's part is let in and nothing is done with it.
+
+The package needs libsystemd0, which every Debian has.
+
+*Checked:* `bluetooth_check`, new, against a BlueZ of its own making on its own
+bus: a car that asks for both by itself, the same one paired but not trusted,
+one that gets a no, a speaker, one with a PIN, one that does not answer, one
+with no music, BlueZ coming and going; under ASan, UBSan and TSan. The pages
+by pictures. *Not checked:* BlueZ itself, a board, a car, a speaker, sound by
+Bluetooth. The twenty new strings have not been read by native speakers.

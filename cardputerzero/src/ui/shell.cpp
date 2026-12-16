@@ -29,6 +29,8 @@ namespace ui {
 namespace {
 
 
+constexpr int kBluetoothRow = 4;        /* of Settings */
+
 /* The keys' centres under the screen, in its pixels (the sibling apps'). */
 constexpr std::array<int, 5> kKeyX = {54, 109, 162, 213, 266};
 
@@ -190,6 +192,12 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
         lv_obj_set_pos(help_words_[i], 92, static_cast<int>(i) * 33 / 2);
     }
     visible(help_, false);
+    ask_ = box(lv_layer_top(), 0, kTitleHeight, kWidth, kHeight - kTitleHeight, kBlack);
+    ask_words_ = label(ask_, 14, kText);
+    lv_obj_set_width(ask_words_, kWidth - 32);
+    lv_obj_set_style_text_align(ask_words_, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_center(ask_words_);
+    visible(ask_, false);
     set_language(language_of(settings.language));
 
     const std::string dir = settings.folder;
@@ -292,6 +300,7 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
         }
         break;
     case SettingsTab: {
+        if (bluetooth_.inside()) return bluetooth_.rows();
         const platform::OutputInfo o = output_.info();
         const char* kind = o.kind == platform::OutputKind::Codec       ? _("built in")
                          : o.kind == platform::OutputKind::Usb       ? _("USB")
@@ -304,6 +313,7 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
         v.push_back({_("Play"), order_name(engine_.order()), false});
         v.push_back({same("ReplayGain"), engine_.replaygain() ? _("on") : _("off"), false});
         v.push_back({_("Output"), kind, false});
+        v.push_back({_("Bluetooth"), bluetooth_.summary(), false});
         v.push_back({_("Language"), language_ < 0 ? _("as the system") : i18n_lang_name(static_cast<i18n_lang_t>(language_)), false});
         v.push_back({_("Version"), DEFEATIST_VERSION, false});
         break;
@@ -316,7 +326,14 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
 
 /* Rows that say something that moves, and the title. */
 void Shell::refresh_page(const engine::PlayerStatus& s) {
-    list_->set_rows(rows_for(tab_, s));
+    if (tab_ == SettingsTab && bluetooth_.inside()) {
+        const int at = list_->selected();
+        const std::string device = bluetooth_.device_at(at);
+        list_->set_rows(rows_for(tab_, s));
+        if (const int now = bluetooth_.row_of(device, at); now != at) list_->select(now);
+    } else {
+        list_->set_rows(rows_for(tab_, s));
+    }
     refresh_title();
 }
 
@@ -327,6 +344,7 @@ void Shell::refresh_title() {
     if (tab_ == Files && !folder_.empty()) t = base(folder_).empty() ? folder_ : base(folder_);
     if (tab_ == Radio && !radio_.title().empty()) t = radio_.title();
     if (tab_ == Podcast && !podcast_.title().empty()) t = podcast_.title();
+    if (tab_ == SettingsTab && bluetooth_.inside()) t = bluetooth_.title();
     const bool rows = list_->rows().size() > 1;
     bool left = false, right = false;
     const size_t i = static_cast<size_t>(list_->selected());
@@ -418,6 +436,19 @@ void Shell::refresh_status() {
     lv_obj_set_style_text_color(battery_, lv_color_hex(d.battery_present && d.battery_charging ? 0xfff2a8 : 0xffffff), 0);
 }
 
+/* Bluetooth's question, over everything; and what came of what it did. */
+bool Shell::asked() {
+    const bool was = !lv_obj_has_flag(ask_, LV_OBJ_FLAG_HIDDEN);
+    const std::string q = bluetooth_.question();
+    if (!q.empty()) set_text(ask_words_, q);
+    if (was != !q.empty()) {
+        visible(ask_, !q.empty());
+        platform::set_text_entry(q.empty() ? typing() : bluetooth_.typing());
+    }
+    if (const std::string n = bluetooth_.news(); !n.empty()) toast(n, 3500);
+    return !q.empty();
+}
+
 /* Measured ahead: what is heard, if it has not been; what follows, and what
  * follows that; and a file the cursor has been on for a second. */
 void Shell::look_at_levels(const engine::PlayerStatus& s) {
@@ -462,6 +493,7 @@ void Shell::tick() {
         }
     }
     look_at_podcasts(s);
+    asked();
     look_at_levels(s);
     if (ticks_ % 4 == 0) look_at_drives();
     refresh_now(s);
@@ -571,7 +603,9 @@ void Shell::choose_file(const std::string& path) {
 }
 
 /* The Radio and Podcast tabs' further levels. */
-bool Shell::inside() const { return tab_ == Radio ? radio_.inside() : tab_ == Podcast && podcast_.inside(); }
+bool Shell::inside() const {
+    return tab_ == Radio ? radio_.inside() : tab_ == Podcast ? podcast_.inside() : tab_ == SettingsTab && bluetooth_.inside();
+}
 bool Shell::typing() const { return tab_ == Radio ? radio_.typing() : tab_ == Podcast && podcast_.typing(); }
 
 void Shell::look_at_podcasts(const engine::PlayerStatus& s) {
@@ -598,7 +632,13 @@ void Shell::look_at_podcasts(const engine::PlayerStatus& s) {
 }
 
 void Shell::page_up() {
-    const int row = tab_ == Radio ? radio_.up() : podcast_.up();
+    int row = 0;
+    if (tab_ == SettingsTab) {
+        row = bluetooth_.up();
+        if (!bluetooth_.inside()) row = kBluetoothRow;
+    } else {
+        row = tab_ == Radio ? radio_.up() : podcast_.up();
+    }
     platform::set_text_entry(false);
     refresh_page(engine_.status());
     list_->select(row);
@@ -635,6 +675,13 @@ void Shell::activate() {
 /* Left and right, on a page whose rows have values. */
 void Shell::change(int by) {
     const int i = list_->selected();
+    if (bluetooth_.inside()) {
+        const int row = bluetooth_.activate(i);
+        refresh_page(engine_.status());
+        if (row >= 0) list_->select(row);
+        refresh_title();
+        return;
+    }
     if (i == 0) {
         step_volume(by * 5);
     } else if (i == 1) {
@@ -647,7 +694,12 @@ void Shell::change(int by) {
     } else if (i == 3) {
         if (output_.info().outputs > 1) output_.next_output();
         else toast(_("There is no other output."), 1800);
-    } else if (i == 4) {        /* -1 to the last, and round */
+    } else if (i == kBluetoothRow) {
+        bluetooth_.open();
+        refresh_page(engine_.status());
+        list_->select(0);
+        refresh_title();
+    } else if (i == 5) {        /* -1 to the last, and round */
         const int n = I18N_LANG_COUNT + 1;
         set_language((language_ + 1 + n + by) % n - 1);
     }
@@ -673,6 +725,11 @@ void Shell::key(uint32_t k, bool held) {
     if (k >= 'A' && k <= 'Z' && !typing()) k += 'a' - 'A';
     if (held) {
         if (k == LV_KEY_ESC && held_ == k) quit_ = true;
+        return;
+    }
+    if (asked()) {
+        bluetooth_.key(k);
+        asked();
         return;
     }
     if (!lv_obj_has_flag(help_, LV_OBJ_FLAG_HIDDEN)) {      /* any key closes it */
@@ -723,7 +780,7 @@ void Shell::key(uint32_t k, bool held) {
     case 'z': case LV_KEY_LEFT:
         if (tab_ == Files) up();
         else if (inside()) page_up();
-        else if (tab_ == SettingsTab) change(-1);
+        else if (tab_ == SettingsTab && list_->selected() != kBluetoothRow) change(-1);
         break;
     case 'c': case LV_KEY_RIGHT: {
         const size_t i = static_cast<size_t>(list_->selected());

@@ -10,6 +10,8 @@ es:
     "%d h %02d": "%d h %02d"
     # ui/podcast_page.cpp, ui/shell.cpp
     "%d min": "%d min"
+    # ui/bluetooth_page.cpp
+    "%s wants to be paired.": "%s quiere emparejarse."
     # ui/shell.cpp
     "10 s back, 10 s on": "10 s atrás, adelante"
     # ui/podcast_page.cpp
@@ -26,26 +28,40 @@ es:
     "Asking for its feed": "Pidiendo su feed"
     # ui/radio_page.cpp
     "Asking radio-browser.info": "Consultando radio-browser.info"
-    # ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/shell.cpp
     "Bluetooth": "Bluetooth"
     # ui/playback_page.cpp
     "Buffering": "Cargando"
+    # ui/bluetooth_page.cpp
+    "Connected for music": "Conectado para música"
     # ui/playback_page.cpp
     "Connecting": "Conectando"
     # ui/shell.cpp
     "Deleted": "Borrado"
+    # ui/bluetooth_page.cpp
+    "Does %s show this number?": "¿%s muestra este número?"
+    # ui/bluetooth_page.cpp
+    "Enter this number on %s:": "Introduzca este número en %s:"
+    # ui/bluetooth_page.cpp
+    "Enter: yes    Esc: no": "Intro: sí    Esc: no"
     # ui/shell.cpp
     "Hold Esc to exit": "Mantén Esc para salir"
     # ui/shell.cpp
     "It could not be kept": "No se pudo guardar"
     # ui/shell.cpp
     "It could not be opened": "No se pudo abrir"
+    # ui/bluetooth_page.cpp
+    "It does not answer. Is it on, and near?": "No responde. ¿Está encendido y cerca?"
+    # ui/bluetooth_page.cpp
+    "It does not play music": "No reproduce música"
     # ui/podcast_page.cpp
     "It has no episodes.": "No tiene episodios."
     # ui/podcast_page.cpp
     "It knows no such podcast.": "No conoce ningún pódcast así."
     # ui/radio_page.cpp
     "It knows no such station.": "No conoce ninguna emisora así."
+    # ui/bluetooth_page.cpp
+    "It refused": "Lo ha rechazado"
     # ui/shell.cpp
     "Kept": "Guardada"
     # ui/playback_page.cpp
@@ -84,6 +100,8 @@ es:
     "Stopped": "Detenida"
     # ui/podcast_page.cpp
     "That address is not a podcast's feed.": "Esa dirección no es el feed de un pódcast."
+    # ui/bluetooth_page.cpp
+    "The PIN that %s shows or was sold with, then Enter:": "El PIN que muestra %s o con el que se vendió, y luego Intro:"
     # ui/podcast_page.cpp
     "The address of its feed, then Enter:": "La dirección de su feed, luego Enter:"
     # ui/shell.cpp
@@ -100,6 +118,8 @@ es:
     "There is no room for it": "No hay espacio"
     # ui/shell.cpp
     "This folder cannot be read.": "No se puede leer esta carpeta."
+    # ui/bluetooth_page.cpp
+    "This system has no music over Bluetooth running": "Este sistema no tiene música por Bluetooth en marcha"
     # ui/shell.cpp
     "USB": "USB"
     # ui/shell.cpp
@@ -126,6 +146,8 @@ es:
     "checking": "comprobando"
     # ui/radio_page.cpp
     "classical": "clásica"
+    # ui/bluetooth_page.cpp
+    "connecting": "conectando"
     # ui/radio_page.cpp
     "country": "country"
     # ui/radio_page.cpp
@@ -134,6 +156,8 @@ es:
     "electronic": "electrónica"
     # ui/shell.cpp
     "files": "archivos"
+    # ui/bluetooth_page.cpp
+    "forget": "olvidar"
     # ui/radio_page.cpp
     "jazz": "jazz"
     # ui/shell.cpp
@@ -142,27 +166,35 @@ es:
     "kept stations": "emisoras guardadas"
     # ui/podcast_page.cpp
     "key": "clave"
+    # ui/bluetooth_page.cpp
+    "let others find this": "dejar que otros lo encuentren"
     # ui/radio_page.cpp
     "metal": "metal"
     # ui/podcast_page.cpp, ui/radio_page.cpp
     "most listened": "más escuchadas"
     # ui/radio_page.cpp
     "most voted": "más votadas"
+    # ui/bluetooth_page.cpp
+    "music": "música"
     # ui/shell.cpp
     "mute, quieter, louder": "silencio, más bajo, más alto"
     # ui/radio_page.cpp
     "news": "noticias"
     # ui/podcast_page.cpp
     "no answer: is there a network?": "sin respuesta: ¿hay red?"
+    # ui/bluetooth_page.cpp
+    "no music": "sin música"
     # ui/shell.cpp
     "none found": "ninguna"
     # ui/shell.cpp
     "not ready yet": "aún no está lista"
-    # ui/shell.cpp
+    # ui/bluetooth_page.cpp
+    "not there": "no hay"
+    # ui/bluetooth_page.cpp, ui/shell.cpp
     "off": "no"
     # ui/radio_page.cpp
     "oldies": "clásicos de antes"
-    # ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/shell.cpp
     "on": "sí"
     # ui/shell.cpp
     "one track": "una pista"
@@ -170,6 +202,10 @@ es:
     "opening": "abriendo"
     # ui/shell.cpp
     "out of a folder; held, exit": "subir; mantenida, salir"
+    # ui/bluetooth_page.cpp
+    "pair": "emparejar"
+    # ui/bluetooth_page.cpp
+    "pairing": "emparejando"
     # ui/shell.cpp
     "play, open, change": "reproducir, abrir, cambiar"
     # ui/shell.cpp
@@ -192,8 +228,12 @@ es:
     "repeat the track": "repetir la pista"
     # ui/radio_page.cpp
     "rock": "rock"
+    # ui/bluetooth_page.cpp
+    "search": "buscar"
     # ui/podcast_page.cpp, ui/radio_page.cpp
     "search by name": "buscar por nombre"
+    # ui/bluetooth_page.cpp
+    "searching": "buscando"
     # ui/podcast_page.cpp
     "secret": "secreto"
     # ui/shell.cpp
