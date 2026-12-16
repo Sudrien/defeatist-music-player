@@ -77,11 +77,18 @@ jobs:
       # It does not replace a flash -- see texttest/README.md.
       - name: Host tests (resolve components, then texttest)
         run: |
+          # 9023: install-esp-idf-action points the component manager at its
+          # own mirror of the registry in /tmp/esp, which is not always
+          # whole: v0.9.0-pre1 found esp_jpeg listed there and its zip
+          # missing (HTTP 404, file:///tmp/esp/...). Ask the registry
+          # itself. errant-moving-map's fix, for the same stop.
+          unset IDF_COMPONENT_LOCAL_STORAGE_URL
           idf.py set-target esp32p4
           make -C texttest
 
       - name: Build and Merge Binaries
         run: |
+          unset IDF_COMPONENT_LOCAL_STORAGE_URL      # 9023, as above
           idf.py set-target esp32p4
           # Carry the release string into esp_app_desc_t.version so a
           # launcher (and the About/BUILD tab) can tell one build from the

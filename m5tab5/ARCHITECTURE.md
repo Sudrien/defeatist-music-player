@@ -1841,3 +1841,15 @@ the Tab5's build and stay.
 *Checked:* nothing but these entries has the old name; the text
 check. *Not checked:* a build for the Tab5, whose one change is a
 shorter string.
+
+### 9023 -- main.yml asks the component registry itself
+
+v0.9.0-pre1's Tab5 build stopped before any of our code was compiled:
+`Cannot download component espressif/esp_jpeg@1.3.2 ... 404 ...
+file:///tmp/esp/components/...`. The ESP-IDF install action makes a mirror
+of the registry on the runner and points the component manager at it, and
+that mirror had the version and not its zip. Both steps that run `idf.py`
+now unset `IDF_COMPONENT_LOCAL_STORAGE_URL`, as errant-moving-map does since
+its v0.3.0 stopped in the same way.
+
+*Checked:* actionlint. *Not checked:* a run.
