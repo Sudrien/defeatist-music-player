@@ -34,6 +34,13 @@ and down are the volume there, left and right 10 s, and Enter pauses. The cover
 is the file's own, else the episode's or the folder's (`cover.jpg`,
 `folder.png` and so on, as on the Tab5).
 
+The levels become the whole track's wave once it has been measured.
+Files are measured ahead: the one that plays, the next, and one the cursor has
+been on for a second. That gives each its ReplayGain too, up or down to
+-18 LUFS, from its first sample if it was measured in time, and gradually if
+not; Settings turns it off. What was measured is kept beside the file, as
+`.<file>.rgcache`, which the Tab5 reads and writes as well.
+
 Sound goes to a USB sound card if there is one (with the Host/Slave switch
 at Host), else a Bluetooth headset, else the speaker or the jack; Settings
 has the next one. Unplugging USB pauses.

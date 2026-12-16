@@ -16,6 +16,7 @@ install(FILES ../LICENSE DESTINATION ${_doc})
 install(FILES LICENSE.template DESTINATION ${_doc} RENAME LICENSE.cardputerzero-template)
 install(FILES "${lvgl_SOURCE_DIR}/LICENCE.txt" DESTINATION ${_doc} RENAME LICENSE.lvgl)
 install(FILES "${miniaudio_SOURCE_DIR}/LICENSE" DESTINATION ${_doc} RENAME LICENSE.miniaudio)
+install(FILES "${cjson_SOURCE_DIR}/LICENSE" DESTINATION ${_doc} RENAME LICENSE.cjson)
 
 set(CPACK_GENERATOR DEB)
 set(CPACK_PACKAGE_NAME defeatist-music-player)

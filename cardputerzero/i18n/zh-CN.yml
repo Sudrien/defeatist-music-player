@@ -145,6 +145,8 @@ zh-CN:
     # ui/radio_page.cpp
     "oldies": "老歌"
     # ui/shell.cpp
+    "on": "开"
+    # ui/shell.cpp
     "one track": "单曲"
     # ui/shell.cpp
     "opening": "正在打开"

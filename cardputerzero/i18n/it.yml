@@ -145,6 +145,8 @@ it:
     # ui/radio_page.cpp
     "oldies": "vecchi successi"
     # ui/shell.cpp
+    "on": "sì"
+    # ui/shell.cpp
     "one track": "un brano"
     # ui/shell.cpp
     "opening": "apertura"

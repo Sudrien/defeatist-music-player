@@ -103,6 +103,7 @@ void PlaybackPage::hear(const engine::PlayerStatus& s, const std::array<int, 2>&
         const bool other = s.path != path_;
         forget(s.path);
         if (other) {
+            wave_.clear();
             info_ = s.live ? app::TrackInfo{} : app::info_from_name(s.path);
             visible(art_, false);
             if (!s.live) reader_.want(s.path);
@@ -139,10 +140,20 @@ void PlaybackPage::hear(const engine::PlayerStatus& s, const std::array<int, 2>&
     draw_meters(volume_, muted_);
 }
 
+void PlaybackPage::set_wave(const std::vector<uint8_t>& levels) {
+    if (levels.empty()) return;
+    wave_.resize(kStripW);
+    for (size_t x = 0; x < kStripW; x++) {
+        const size_t a = x * levels.size() / kStripW, b = std::max(a + 1, (x + 1) * levels.size() / kStripW);
+        wave_[x] = *std::max_element(levels.begin() + static_cast<std::ptrdiff_t>(a), levels.begin() + static_cast<std::ptrdiff_t>(b));
+    }
+}
+
 void PlaybackPage::draw_strip(int now, bool on) {
     const int played = !on ? 0 : now < 0 ? kStripW : now;
     for (int x = 0; x < kStripW; x++) {
-        const int h = std::max(1, heard_[static_cast<size_t>(x)] * kStripH / 255);
+        const int level = on && !wave_.empty() ? wave_[static_cast<size_t>(x)] : heard_[static_cast<size_t>(x)];
+        const int h = std::max(1, level * kStripH / 255);
         const uint32_t colour = x == now ? 0xffffff : x < played ? kRed : kAhead;
         for (int y = 0; y < kStripH; y++) {
             strip_px_[static_cast<size_t>(y * kStripW + x)] = x == now || kStripH - y <= h ? colour : kBlack;

@@ -9,11 +9,13 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <memory>
 #include <sys/stat.h>
 
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "netstream_curl.h"
+#include "replaygain.h"
 #include "simple_dec_av.h"
 
 extern "C" {
@@ -33,9 +35,17 @@ constexpr size_t kRing = size_t{1} << 20;
 
 /* src: chosen. Pause, resume and a jump ramp over this rather than click. */
 constexpr double kRampSec = 0.005;
+constexpr double kGlideDbPerSec = 4;        /* src: chosen */
+constexpr size_t kGains = 2000;             /* src: chosen, files remembered */
 
 /* player.c PREV_RUN_MS: a second Previous within this steps back. */
 constexpr int64_t kPrevRunUs = 2500 * 1000;
+
+/* A sample at the top of 32 bits. ReplayGain may have turned it up. */
+int32_t scaled(int16_t s, double g) {
+    if (g == 1) return static_cast<int32_t>(s) * 65536;
+    return static_cast<int32_t>(std::lrint(std::clamp(s * 65536.0 * g, -2147483648.0, 2147483647.0)));
+}
 
 double volume_gain(int percent) {
     if (percent <= 0) return 0;
@@ -118,6 +128,15 @@ void PlayerEngine::set_paused(bool paused) {
 }
 
 void PlayerEngine::set_order(play_order_t order) { order_ = order; }
+
+void PlayerEngine::set_track_gain(const std::string& path, float db) {
+    std::lock_guard<std::mutex> l(ring_mutex_);
+    if (gains_.size() >= kGains) gains_.clear();
+    const double g = std::pow(10, db / 20.0);
+    gains_[path] = g;
+    for (Segment& s : segs_) if (s.path == path) s.gain = g;
+}
+
 void PlayerEngine::set_volume(int percent) { volume_ = std::clamp(percent, 0, 100); }
 
 void PlayerEngine::on_wake(std::function<void()> f) {
@@ -159,6 +178,7 @@ PlayerStatus PlayerEngine::status() const {
         s.len_sec = g.len_sec;
         s.rate = g.rate;
         s.pos_ms = g.base_ms + (rpos_ - g.start) * 1000 / g.rate;
+        if (segs_.back().path != g.path) s.ahead = segs_.back().path;
     } else if (active_) {       /* opened, and nothing decoded yet */
         s.path = opening_;
         s.index = opening_index_;
@@ -204,6 +224,12 @@ size_t PlayerEngine::render(int32_t* out, size_t frames, uint32_t rate) {
     while (n < frames && !filling_ && rpos_ < wpos_ && segs_.front().rate == rate) {
         if (!playing && fade_ <= 0) break;
         uint64_t end = wpos_;
+        /* A track starts at its gain. Anything else is heard changing. */
+        const Segment& seg = segs_.front();
+        const double want = replaygain_ ? seg.gain : 1;
+        if (seg.begins && gain_at_ != seg.start && rpos_ == seg.start) track_gain_ = want;
+        gain_at_ = seg.start;
+        const double glide = std::pow(10, kGlideDbPerSec / 20 / rate);
         if (segs_.size() > 1) end = std::min(end, segs_[1].start);
         while (n < frames && rpos_ < end) {
             if (playing) {
@@ -214,12 +240,12 @@ size_t PlayerEngine::render(int32_t* out, size_t frames, uint32_t rate) {
             /* Not while going down to a pause: the sleep timer pauses at 0 and
              * then puts the volume back. */
             if (playing) gain_ = gain_ < target ? std::min(target, gain_ + step) : std::max(target, gain_ - step);
-            const double g = gain_ * fade_;
+            track_gain_ = track_gain_ < want ? std::min(want, track_gain_ * glide) : std::max(want, track_gain_ / glide);
+            const double g = gain_ * fade_ * track_gain_;
             const int16_t* s = &ring_[(rpos_ & (kRing - 1)) * 2];
             for (int c = 0; c < 2; c++) {
-                peak[c] = std::max(peak[c], std::abs(static_cast<int>(s[c])));
-                out[n * 2 + c] = g >= 1 ? static_cast<int32_t>(s[c]) * 65536
-                                        : static_cast<int32_t>(std::lrint(s[c] * 65536.0 * g));
+                peak[c] = std::max(peak[c], std::min(32768, static_cast<int>(std::abs(s[c]) * track_gain_)));
+                out[n * 2 + c] = scaled(s[c], g);
             }
             rpos_++;
             n++;
@@ -323,6 +349,14 @@ bool PlayerEngine::start(const std::string& path, int index) {
         error_ = path;
         return false;
     }
+    /* What has been measured of it is known before its first sample. */
+    bool known;
+    {
+        std::lock_guard<std::mutex> l(ring_mutex_);
+        known = gains_.count(path);
+    }
+    const auto rg = std::make_unique<replaygain_t>();
+    if (!known && replaygain_load(path.c_str(), rg.get()) && rg->loudness.present) set_track_gain(path, replaygain_gain_db(&rg->loudness));
     dec_path_ = path;
     dec_index_ = index;
     dec_base_ms_ = 0;
@@ -376,9 +410,9 @@ void PlayerEngine::drop_queued() {
         uint64_t n = static_cast<uint64_t>(kRampSec * tail_rate_);
         n = std::min(n, (segs_.size() > 1 ? segs_[1].start : wpos_) - rpos_);
         for (uint64_t i = 0; i < n; i++) {
-            const double g = gain_ * fade_ * static_cast<double>(n - i) / static_cast<double>(n + 1);
+            const double g = gain_ * fade_ * track_gain_ * static_cast<double>(n - i) / static_cast<double>(n + 1);
             const int16_t* s = &ring_[((rpos_ + i) & (kRing - 1)) * 2];
-            for (int c = 0; c < 2; c++) tail_.push_back(static_cast<int32_t>(std::lrint(s[c] * 65536.0 * g)));
+            for (int c = 0; c < 2; c++) tail_.push_back(scaled(s[c], g));
         }
         fade_ = 0;
     } else {
@@ -443,7 +477,7 @@ void PlayerEngine::seek_heard(uint32_t sec) {
     std::lock_guard<std::mutex> l(ring_mutex_);
     active_ = true;
     /* Known at once, not when the first block has been decoded. */
-    segs_.push_back({wpos_, h.rate, dec_base_ms_, h.path, h.index, h.len_sec, false});
+    segs_.push_back({wpos_, h.rate, dec_base_ms_, h.path, h.index, h.len_sec, false, h.gain});
 }
 
 void PlayerEngine::handle(const Command& c) {
@@ -584,7 +618,8 @@ void PlayerEngine::queue_block(int n, int ch, uint32_t rate) {
         if (!segs_.empty() && segs_.back().start == wpos_) segs_.pop_back();
         else if (!segs_.empty() && rpos_ == wpos_) segs_.clear();
         if (segs_.empty() && begins) tracks_++;
-        segs_.push_back({wpos_, dec_rate_, base, dec_path_, dec_index_, dec_len_, begins});
+        const auto known = gains_.find(dec_path_);
+        segs_.push_back({wpos_, dec_rate_, base, dec_path_, dec_index_, dec_len_, begins, known == gains_.end() ? 1 : known->second});
         dec_new_ = false;
     }
 }

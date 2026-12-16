@@ -59,6 +59,10 @@ bool storage_is_hidden(const char *name)
            strcasecmp(name, "$RECYCLE.BIN") == 0;
 }
 
+/* FAT's hidden flag, for other systems' file managers: on Linux the dot is
+ * enough. */
+void storage_mark_hidden(const char *path) { (void)path; }
+
 /* No podcast downloads yet, so no file is one still arriving. */
 bool poddl_live(const char *path, char *part, size_t part_size,
                 int64_t *ready, int64_t *total, poddl_state_t *st)

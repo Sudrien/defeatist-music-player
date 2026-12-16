@@ -105,6 +105,7 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
       last_station_name_(settings.station_name), volume_(settings.volume) {
     apply_volume();
     engine_.set_order(static_cast<play_order_t>(settings.order));
+    engine_.set_replaygain(settings.replaygain);
 
     lv_obj_t* s = lv_screen_active();
     lv_obj_set_style_bg_color(s, lv_color_hex(kBlack), 0);
@@ -231,6 +232,7 @@ void Shell::set_language(int language) {
 void Shell::collect(app::Settings& s) const {
     s.volume = volume_;
     s.order = engine_.order();
+    s.replaygain = engine_.replaygain();
     s.language = language_ < 0 ? "" : i18n_lang_code(static_cast<i18n_lang_t>(language_));
     s.folder = folder_;
     s.track = last_track_;
@@ -300,6 +302,7 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
                                                                      : _("none found");
         v.push_back({_("Volume"), muted_ ? LV_SYMBOL_MUTE : std::to_string(volume_), false});
         v.push_back({_("Play"), order_name(engine_.order()), false});
+        v.push_back({same("ReplayGain"), engine_.replaygain() ? _("on") : _("off"), false});
         v.push_back({_("Output"), kind, false});
         v.push_back({_("Language"), language_ < 0 ? _("as the system") : i18n_lang_name(static_cast<i18n_lang_t>(language_)), false});
         v.push_back({_("Version"), DEFEATIST_VERSION, false});
@@ -393,6 +396,35 @@ void Shell::refresh_status() {
     lv_obj_set_style_text_color(battery_, lv_color_hex(d.battery_present && d.battery_charging ? 0xfff2a8 : 0xffffff), 0);
 }
 
+/* Measured ahead: what is heard, if it has not been; what follows, and what
+ * follows that; and a file the cursor has been on for a second. */
+void Shell::look_at_levels(const engine::PlayerStatus& s) {
+    std::vector<std::string> want;
+    const auto add = [&](const std::string& p) {
+        if (!p.empty() && std::find(want.begin(), want.end(), p) == want.end()) want.push_back(p);
+    };
+    if (s.state != engine::PlayState::Stopped && !s.live) {
+        add(s.path);
+        add(s.ahead);
+        char next[1024];
+        if (playlist_peek_next_copy(engine_.order(), next, sizeof next)) add(next);
+    }
+    const size_t i = static_cast<size_t>(list_->selected());
+    const std::string on = tab_ == Files && !playback_->shown() && !folder_.empty() && i < entries_.size() &&
+                           !entries_[i].folder && entries_[i].device.empty() ? entries_[i].path : "";
+    if (on != rested_on_) {
+        rested_on_ = on;
+        rested_at_ = lv_tick_get();
+    } else if (lv_tick_elaps(rested_at_) >= 1000) {
+        add(on);
+    }
+
+    app::Measured m;
+    for (const auto& p : want) if (measurer_.find(p, m) && m.known) engine_.set_track_gain(p, m.gain_db);
+    if (!s.live && !playback_->has_wave() && measurer_.find(playback_->path(), m)) playback_->set_wave(m.wave);
+    measurer_.want(std::move(want));
+}
+
 void Shell::tick() {
     run_sleep();
     const auto s = engine_.status();
@@ -407,6 +439,7 @@ void Shell::tick() {
         }
     }
     look_at_podcasts(s);
+    look_at_levels(s);
     if (ticks_ % 4 == 0) look_at_drives();
     refresh_now(s);
     refresh_page(s);
@@ -577,9 +610,11 @@ void Shell::change(int by) {
         const size_t n = kOrders.size();
         engine_.set_order(kOrders[(at % n + n + static_cast<size_t>(by)) % n]);
     } else if (i == 2) {
+        engine_.set_replaygain(!engine_.replaygain());
+    } else if (i == 3) {
         if (output_.info().outputs > 1) output_.next_output();
         else toast(_("There is no other output."), 1800);
-    } else if (i == 3) {        /* -1 to the last, and round */
+    } else if (i == 4) {        /* -1 to the last, and round */
         const int n = I18N_LANG_COUNT + 1;
         set_language((language_ + 1 + n + by) % n - 1);
     }

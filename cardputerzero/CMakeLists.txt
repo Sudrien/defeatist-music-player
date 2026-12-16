@@ -132,7 +132,10 @@ target_link_libraries(defeatist_decoder PUBLIC avcodec_system Threads::Threads m
 # miniaudio is one header, and reaches ALSA or PulseAudio with dlopen, so
 # nothing links against either.
 fetch_source(miniaudio https://github.com/mackron/miniaudio.git 0.11.25 GIT_SHALLOW TRUE)
-set(TAB5_PLAYLIST_SOURCES "${TAB5}/main/playlist.c" "${TAB5}/main/mpdqueue.c")
+# cJSON is for the loudness sidecar; the Tab5 has the same version.
+fetch_source(cjson https://github.com/DaveGamble/cJSON.git v1.7.19 GIT_SHALLOW TRUE)
+set(TAB5_PLAYLIST_SOURCES "${TAB5}/main/playlist.c" "${TAB5}/main/mpdqueue.c"
+    "${TAB5}/main/loudness.c" "${TAB5}/main/replaygain.c")
 set_source_files_properties(${TAB5_PLAYLIST_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wno-extra")
 add_library(defeatist_player STATIC
     ${TAB5_PLAYLIST_SOURCES}
@@ -140,6 +143,8 @@ add_library(defeatist_player STATIC
     "${TAB5}/main/netdec.c"
     src/net/http.cpp
     src/net/netstream_curl.cpp
+    "${cjson_SOURCE_DIR}/cJSON.c"
+    src/app/measure.cpp
     src/app/podcasts.cpp
     src/app/settings.cpp
     src/app/track_info.cpp
@@ -150,7 +155,7 @@ add_library(defeatist_player STATIC
 )
 target_include_directories(defeatist_player PUBLIC src/app src/engine src/net src/platform)
 target_compile_definitions(defeatist_player PUBLIC "DEFEATIST_VERSION=\"${DEFEATIST_VERSION}\"")
-target_include_directories(defeatist_player SYSTEM PRIVATE "${miniaudio_SOURCE_DIR}")
+target_include_directories(defeatist_player SYSTEM PRIVATE "${miniaudio_SOURCE_DIR}" "${cjson_SOURCE_DIR}")
 target_compile_options(defeatist_player PRIVATE -Wall -Wextra)
 target_link_libraries(defeatist_player PUBLIC defeatist_decoder curl_system ${CMAKE_DL_LIBS})
 
@@ -244,6 +249,11 @@ add_executable(info_check tools/info_check.cpp)
 target_compile_options(info_check PRIVATE -Wall -Wextra)
 target_link_libraries(info_check PRIVATE defeatist_player)
 add_test(NAME info COMMAND info_check "${TAB5}/test_audio_files" "${CMAKE_CURRENT_BINARY_DIR}/info_check.tmp")
+
+add_executable(measure_check tools/measure_check.cpp)
+target_compile_options(measure_check PRIVATE -Wall -Wextra)
+target_link_libraries(measure_check PRIVATE defeatist_player)
+add_test(NAME measure COMMAND measure_check "${TAB5}/test_audio_files" "${CMAKE_CURRENT_BINARY_DIR}/measure_check.tmp")
 
 add_executable(decode_check tools/decode_check.c)
 target_compile_options(decode_check PRIVATE -Wall -Wextra)

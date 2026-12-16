@@ -34,6 +34,7 @@
 #include <cstdint>
 #include <deque>
 #include <functional>
+#include <map>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -53,6 +54,7 @@ struct PlayerStatus {
     std::string path;           /* what is heard; the last one, at the list's end */
     int index = -1;             /* its place in the list when it began */
     int count = 0;
+    std::string ahead;          /* another, decoded already behind it */
     uint64_t pos_ms = 0;
     uint32_t len_sec = 0;       /* 0: not known */
     uint32_t rate = 0;
@@ -94,9 +96,15 @@ public:
     void set_volume(int percent);
     int volume() const { return volume_; }
 
+    /* ReplayGain: what a file is to be turned up or down by. One that comes
+     * while its file is heard is come to gradually. */
+    void set_replaygain(bool on) { replaygain_ = on; }
+    bool replaygain() const { return replaygain_; }
+    void set_track_gain(const std::string& path, float db);
+
     PlayerStatus status() const;
     /* The loudest sample rendered since the last call, left and right, 0 to
-     * 32768, before the volume: for a meter. */
+     * 32768, after ReplayGain and before the volume: for a meter. */
     std::array<int, 2> take_peaks() { return {peak_[0].exchange(0), peak_[1].exchange(0)}; }
 
     /* --- the output's side ------------------------------------------- */
@@ -122,6 +130,7 @@ private:
         int index;
         uint32_t len_sec;
         bool begins;            /* a track's start, not a seek in one */
+        double gain;            /* ReplayGain's */
     };
     struct Command {
         enum Kind { Open, Station, Index, Next, Prev, Seek, Stop } kind;
@@ -191,6 +200,9 @@ private:
      * it came. */
     std::deque<std::pair<uint64_t, std::string>> titles_;
     std::atomic<int> peak_[2] = {0, 0};
+    std::map<std::string, double> gains_;
+    double track_gain_ = 1;     /* what is heard has now */
+    uint64_t gain_at_ = UINT64_MAX;     /* the segment it is for */
     uint32_t tracks_ = 0;
     uint32_t underruns_ = 0;
     std::string error_;
@@ -206,6 +218,7 @@ private:
     std::atomic<bool> playing_{true};
     std::atomic<play_order_t> order_{PLAY_ORDER_ALL};
     std::atomic<int> volume_{100};
+    std::atomic<bool> replaygain_{false};
     std::mutex wake_mutex_;
     std::function<void()> wake_;
     std::thread thread_;

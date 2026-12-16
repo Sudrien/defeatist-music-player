@@ -3,8 +3,8 @@
  * the cover on the left; on the right the level strip, the times, the
  * title, and the volume with a meter each for left and right around it.
  *
- * The strip is the track from end to end, as loud as it was heard, or for
- * a station the last 46 s.
+ * The strip is the track from end to end: its wave, or until that has been
+ * measured, as loud as it was heard. For a station it is the last 46 s.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -12,6 +12,7 @@
 
 #include <array>
 #include <string>
+#include <vector>
 
 #include "lvgl.h"
 #include "player_engine.h"
@@ -35,6 +36,10 @@ public:
         std::string sleep;          /* what is left, or "" */
         std::string last;           /* a path or a station's name */
     };
+    /* The file's whole wave, when it is known, instead of what was heard. */
+    const std::string& path() const { return path_; }
+    bool has_wave() const { return !wave_.empty(); }
+    void set_wave(const std::vector<uint8_t>& levels);
     void refresh(const engine::PlayerStatus& s, const Around& a);
 
 private:
@@ -50,6 +55,7 @@ private:
     lv_image_dsc_t art_image_{}, strip_image_{};
     std::array<uint32_t, kStripW * kStripH> strip_px_{};
     std::array<uint8_t, kStripW> heard_{};
+    std::vector<uint8_t> wave_;             /* kStripW of it, or none */
     std::string path_;                      /* whose heard_ is */
     int last_ = -1;                         /* the column heard last */
     uint32_t tracks_ = 0;

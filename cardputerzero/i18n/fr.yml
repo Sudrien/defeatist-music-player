@@ -145,6 +145,8 @@ fr:
     # ui/radio_page.cpp
     "oldies": "anciens tubes"
     # ui/shell.cpp
+    "on": "oui"
+    # ui/shell.cpp
     "one track": "une piste"
     # ui/shell.cpp
     "opening": "ouverture"

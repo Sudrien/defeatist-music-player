@@ -40,6 +40,7 @@
 #include "folder.h"
 #include "list_view.h"
 #include "lvgl.h"
+#include "measure.h"
 #include "playback_page.h"
 #include "player_engine.h"
 #include "podcast_page.h"
@@ -83,6 +84,7 @@ private:
     void choose_file(const std::string& path);
     bool inside() const;
     bool typing() const;
+    void look_at_levels(const engine::PlayerStatus& s);
     void look_at_podcasts(const engine::PlayerStatus& s);
     void play_station(const station_t* s);
     void activate();
@@ -103,6 +105,9 @@ private:
     std::array<int, TabCount> place_{};     /* the row each tab was on */
     std::unique_ptr<PlaybackPage> playback_;
     uint32_t stepped_at_ = 0;
+    app::Measurer measurer_;
+    std::string rested_on_;                 /* the file under the cursor */
+    uint32_t rested_at_ = 0;
     std::array<lv_obj_t*, TabCount> words_{}, marks_{};
     lv_obj_t *toast_, *help_;
     std::array<lv_obj_t*, 9> help_words_{};

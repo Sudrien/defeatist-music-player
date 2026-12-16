@@ -1913,3 +1913,34 @@ meter's peak in `engine_check`; all of them on a PC, the first also built
 for the board and run under qemu. The app by pictures under ASan and UBSan.
 *Not checked:* a board, and what twenty redraws of the strip a second cost
 it. The new strings have not been read by native speakers.
+
+### 9026 -- cardputerzero/: ReplayGain, and the whole wave, before it is played
+
+- **Files are measured ahead of being heard**: the one that plays, if it has
+  not been; the one decoded behind it; the one after that; and a file the
+  cursor has been on for a second. The Tab5 has to play a track through
+  once to know; here there is the time to decode it as well.
+- **In a process of its own**, `defeatist --measure <file>`, at nice 19 and
+  idle I/O. `decoder.c` and what is under it have statics, so a second
+  thread of it would not do. It is ended when its file is no longer wanted,
+  and dies with the app.
+- **The measuring and the file it is kept in are the Tab5's**: `loudness.c`
+  and `replaygain.c`, unchanged, so `.<file>.rgcache` goes both ways. Where
+  it cannot be written the answer is used and not kept. cJSON (MIT) is
+  fetched at the Tab5's version, and its licence is in the package.
+- **Applied as the track goes to the sound card**, so one measured in time,
+  or before, starts at its gain; one that comes while the track is heard is
+  moved to at 4 dB a second. A seek keeps it. A station has none.
+- **The strip is the track's whole wave** once that is known. Until then it
+  is what has been heard, as in 9025.
+- **Settings has it on or off**, on as on the Tab5. As there, off still
+  measures: it is for the wave too.
+
+*Checked:* `measure_check`, new: a tone's loudness, its wave, the sidecar
+written and read, a folder that cannot be written, a sheet's track, junk, a
+file left part way; and through the engine the gain from the first sample,
+after a seek, arriving late, and off. Under ASan, UBSan and TSan. Built for
+the board, where under qemu `--measure` says the same as on a PC. Four
+minutes of FLAC take 0.5 s on a PC. *Not checked:* how long on a board, or
+whether that is ever heard; a sidecar the Tab5 wrote (FAT's times must come
+out the same on both for it to be believed).

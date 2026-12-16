@@ -1,0 +1,171 @@
+/*
+ * measure_check.cpp -- measuring ahead of playback: the other process, the
+ * sidecar, and what is made of it.
+ *
+ *     measure_check <test_audio_files> <scratch folder>
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <thread>
+#include <unistd.h>
+
+#include "measure.h"
+#include "player_engine.h"
+#include "replaygain.h"
+
+namespace fs = std::filesystem;
+
+static int s_fail;
+#define CHECK(c, ...) do { if (!(c)) { s_fail++; std::printf("FAIL %s:%d: ", __func__, __LINE__); \
+    std::printf(__VA_ARGS__); std::printf("\n"); } } while (0)
+
+template <class F> static bool until(F f, int ms = 30000) {
+    for (int i = 0; i < ms; i++) {
+        if (f()) return true;
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    return false;
+}
+
+/* 1 kHz in both channels, the second half of it `later` times as loud. */
+static void write_tone(const fs::path& p, int sec, double level, double later) {
+    const uint32_t rate = 48000, frames = rate * static_cast<uint32_t>(sec), n = frames * 4;
+    std::ofstream f(p, std::ios::binary);
+    auto u32 = [&](uint32_t v) { f.write(reinterpret_cast<char*>(&v), 4); };
+    auto u16 = [&](uint16_t v) { f.write(reinterpret_cast<char*>(&v), 2); };
+    f << "RIFF"; u32(n + 36); f << "WAVEfmt "; u32(16); u16(1); u16(2); u32(rate); u32(rate * 4); u16(4); u16(16);
+    f << "data"; u32(n);
+    for (uint32_t i = 0; i < frames; i++) {
+        const auto v = static_cast<uint16_t>(std::lrint(32767 * level * (i < frames / 2 ? 1 : later) * std::sin(2 * M_PI * 1000 * i / rate)));
+        u16(v); u16(v);
+    }
+}
+
+static double peak_db(engine::PlayerEngine& e, size_t frames) {
+    std::vector<int32_t> x(frames * 2);
+    for (size_t at = 0; at < frames;) {
+        const size_t n = e.render(&x[at * 2], std::min<size_t>(480, frames - at), 48000);
+        at += n;
+        if (!n) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    double m = 0;
+    for (const int32_t v : x) m = std::max(m, std::fabs(v / 2147483648.0));
+    return 20 * std::log10(m);
+}
+
+int main(int argc, char** argv) {
+    if (argc == 3 && !std::strcmp(argv[1], "--measure")) return app::measure_main(argv[2]);
+    if (argc != 3) return 2;
+    std::setvbuf(stdout, nullptr, _IOLBF, 0);
+    const fs::path files = argv[1], dir = argv[2];
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const std::string loud = dir / "1 loud.wav", quiet = dir / "2 quiet.wav";
+    write_tone(loud, 12, 0.5, 1);          /* a 1 kHz sine at -6 dBFS, both channels: -6 LUFS, or near */
+    write_tone(quiet, 12, 0.1, 0.25);
+
+    app::Measured m;
+    {
+        app::Measurer q;
+        q.want({loud, quiet});
+        CHECK(until([&] { return q.find(loud, m); }), "no answer");
+        CHECK(m.known && std::fabs(m.gain_db + 12) < 0.5, "-6 LUFS to -18 is %f dB", static_cast<double>(m.gain_db));
+        CHECK(m.wave.size() > 300 && std::abs(m.wave[m.wave.size() / 2] - 127) <= 2, "its wave: %zu, %d", m.wave.size(), m.wave.empty() ? -1 : m.wave[m.wave.size() / 2]);
+        CHECK(until([&] { return q.find(quiet, m); }), "no answer for the second");
+        CHECK(m.gain_db > 3 && m.gain_db <= 12, "the quiet one is turned up by %f", static_cast<double>(m.gain_db));
+        const size_t n = m.wave.size();
+        CHECK(n && m.wave[n / 4] > 3 * m.wave[n * 3 / 4], "its halves are %d and %d", m.wave[n / 4], m.wave[n * 3 / 4]);
+    }
+    const float up = m.gain_db;
+    const auto rg = std::make_unique<replaygain_t>();
+    CHECK(replaygain_load(loud.c_str(), rg.get()) && rg->loudness.present && rg->waveform.present && rg->fade.present, "no sidecar");
+    CHECK(rg->waveform.sec == 12, "it says %u s", rg->waveform.sec);
+
+    /* Read back, not measured again. */
+    rg->loudness.integrated_lufs = -10;
+    replaygain_write(loud.c_str(), rg.get());
+    {
+        app::Measurer q;
+        q.want({loud});
+        CHECK(until([&] { return q.find(loud, m); }) && std::fabs(m.gain_db + 8) < 0.01, "the sidecar is not believed: %f", static_cast<double>(m.gain_db));
+    }
+
+    /* From a track's first sample, and where one that plays is told late. */
+    {
+        engine::PlayerEngine e;
+        e.set_replaygain(true);
+        e.open(loud);
+        CHECK(std::fabs(peak_db(e, 4800) + 6.02 + 8) < 0.1, "the start is not at its gain");
+        e.seek(6);
+        until([&] { return e.status().pos_ms >= 6000; });
+        peak_db(e, 480);
+        CHECK(std::fabs(peak_db(e, 4800) + 6.02 + 8) < 0.1, "a seek loses it");
+        e.set_track_gain(loud, 0);
+        peak_db(e, 480);
+        CHECK(std::fabs(peak_db(e, 4800) + 14.02 - 0.44) < 0.2, "0.11 s of a glide is not 0.44 dB");
+        peak_db(e, 48000 * 2);
+        CHECK(std::fabs(peak_db(e, 4800) + 6.02) < 0.1, "it does not get there");
+        e.set_replaygain(false);
+        e.next();
+        until([&] { return e.status().path == quiet; });
+        peak_db(e, 4800);
+        CHECK(std::fabs(peak_db(e, 4800) + 20) < 0.1, "off is not off");
+    }
+    {
+        engine::PlayerEngine e;
+        e.set_replaygain(true);
+        e.open(quiet);
+        CHECK(std::fabs(peak_db(e, 4800) + 20 - static_cast<double>(up)) < 0.1, "not turned up by %f", static_cast<double>(up));
+    }
+
+    /* A sheet's track is measured by itself; what does not play is given up. */
+    for (const char* n : {"22 cue-flac-image.cue", "22 cue-flac-image.flac"}) fs::copy_file(files / n, dir / n);
+    const std::string cue = dir / "22 cue-flac-image.cue#02", bad = dir / "bad.flac";
+    std::ofstream(bad) << "junk";
+    {
+        app::Measurer q;
+        q.want({bad, cue});
+        CHECK(until([&] { return q.find(cue, m); }) && m.known, "no answer for a sheet's track");
+        CHECK(q.find(bad, m) && !m.known, "junk was measured");
+    }
+    CHECK(replaygain_load(cue.c_str(), rg.get()) && rg->waveform.sec < 30, "the sheet's track is %u s", rg->waveform.sec);
+
+    /* Where nothing can be written there is an answer all the same. */
+    if (geteuid() != 0) {
+        fs::remove(dir / ".1 loud.wav.rgcache");
+        fs::permissions(dir, fs::perms::owner_read | fs::perms::owner_exec);
+        app::Measurer q;
+        q.want({loud});
+        CHECK(until([&] { return q.find(loud, m); }) && m.known, "nothing from a read-only folder");
+        fs::permissions(dir, fs::perms::owner_all);
+    } else {
+        fs::remove(dir / ".1 loud.wav.rgcache");
+        fs::create_directory(dir / ".1 loud.wav.rgcache");
+        app::Measurer q;
+        q.want({loud});
+        CHECK(until([&] { return q.find(loud, m); }) && m.known && m.wave.size() > 300, "nothing where it cannot be written");
+    }
+
+    /* No longer wanted: ended, and the next begun. */
+    const std::string lasting = dir / "3 long.wav", after = dir / "4 after.wav";
+    write_tone(lasting, 1800, 0.5, 1);
+    write_tone(after, 2, 0.5, 1);
+    {
+        app::Measurer q;
+        q.want({lasting});
+        std::this_thread::sleep_for(std::chrono::milliseconds(150));
+        q.want({after});
+        CHECK(until([&] { return q.find(after, m); }), "the next is not begun");
+        CHECK(!q.find(lasting, m), "what was left has an answer");
+    }
+    fs::remove(lasting);
+    if (s_fail) std::printf("%d FAILED\n", s_fail);
+    else std::printf("all passed\n");
+    return s_fail != 0;
+}

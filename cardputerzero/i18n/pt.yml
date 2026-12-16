@@ -145,6 +145,8 @@ pt:
     # ui/radio_page.cpp
     "oldies": "das antigas"
     # ui/shell.cpp
+    "on": "sim"
+    # ui/shell.cpp
     "one track": "uma faixa"
     # ui/shell.cpp
     "opening": "abrindo"

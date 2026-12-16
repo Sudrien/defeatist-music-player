@@ -25,6 +25,7 @@
 #include "audio_play.h"
 #include "esp_log.h"
 #include "linux_input.h"
+#include "measure.h"
 #include "player_engine.h"
 #include "screenshot_service.h"
 #include "settings.h"
@@ -74,6 +75,7 @@ int main(int argc, char** argv) {
         std::printf("defeatist %s\n", DEFEATIST_VERSION);
         return 0;
     }
+    if (argc > 2 && std::string(argv[1]) == "--measure") return app::measure_main(argv[2]);
     compat_log_level = ESP_LOG_INFO;
     if (const char* l = std::getenv("DEFEATIST_LOG")) compat_log_level = static_cast<esp_log_level_t>(std::atoi(l));
     struct sigaction sa {};
@@ -111,7 +113,7 @@ int main(int argc, char** argv) {
     const auto keep = [&] {
         app::Settings now = settings;
         shell.collect(now);
-        if (now.volume == settings.volume && now.order == settings.order && now.folder == settings.folder &&
+        if (now.volume == settings.volume && now.order == settings.order && now.replaygain == settings.replaygain && now.folder == settings.folder &&
             now.track == settings.track && now.language == settings.language &&
             now.station == settings.station && now.station_name == settings.station_name) return;
         settings = now;

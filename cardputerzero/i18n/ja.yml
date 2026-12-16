@@ -145,6 +145,8 @@ ja:
     # ui/radio_page.cpp
     "oldies": "オールディーズ"
     # ui/shell.cpp
+    "on": "オン"
+    # ui/shell.cpp
     "one track": "1 曲だけ"
     # ui/shell.cpp
     "opening": "開いています"
