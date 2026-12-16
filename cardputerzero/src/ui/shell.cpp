@@ -721,10 +721,42 @@ void Shell::released(uint32_t k) {
     }
 }
 
+/* The player's own keys, the same on every page. */
+void Shell::control(uint32_t k) {
+    const auto status = engine_.status();
+    const uint32_t sec = static_cast<uint32_t>(status.pos_ms / 1000);
+    switch (k) {
+    case 'q': case ' ': play_pause(); break;
+    case 'n': case 'p':
+        if (status.live) {
+            play_station(radio_.step(last_station_, k == 'n' ? 1 : -1));
+            if (typing()) show_playback(false);     /* a media key, over what is being typed */
+        } else if (k == 'n') engine_.next();
+        else engine_.prev();
+        break;
+    case 'w': engine_.seek(sec > 10 ? sec - 10 : 0); break;
+    case 'e': engine_.seek(sec + 10); break;
+    case 'a':
+        muted_ = !muted_;
+        apply_volume();
+        toast(muted_ ? std::string(LV_SYMBOL_MUTE) : std::string(LV_SYMBOL_VOLUME_MAX "  ") + std::to_string(volume_), 1000);
+        break;
+    case 's': case 'd':
+        step_volume(k == 'd' ? 5 : -5);
+        toast(std::string(LV_SYMBOL_VOLUME_MAX "  ") + std::to_string(volume_), 1000);
+        break;
+    default: break;
+    }
+}
+
 void Shell::key(uint32_t k, bool held) {
     if (k >= 'A' && k <= 'Z' && !typing()) k += 'a' - 'A';
     if (held) {
         if (k == LV_KEY_ESC && held_ == k) quit_ = true;
+        return;
+    }
+    if (k & platform::kMediaKey) {      /* whatever is shown, or typed */
+        control(k & ~platform::kMediaKey);
         return;
     }
     if (asked()) {
@@ -769,7 +801,6 @@ void Shell::key(uint32_t k, bool held) {
         return;
     }
     const auto status = engine_.status();
-    const uint32_t sec = static_cast<uint32_t>(status.pos_ms / 1000);
     switch (k) {
     case '4': case '5': case '6': case '7': case '8':
         show(static_cast<Tab>(k - '4'));
@@ -822,12 +853,6 @@ void Shell::key(uint32_t k, bool held) {
         break;
     case 'l': list_->move(-list_->page()); refresh_title(); break;
     case 'm': list_->move(list_->page()); refresh_title(); break;
-    case 'q': case ' ': play_pause(); break;
-    case 'n': case 'p':
-        if (status.live) play_station(radio_.step(last_station_, k == 'n' ? 1 : -1));
-        else if (k == 'n') engine_.next();
-        else engine_.prev();
-        break;
     case 'k':
         if (tab_ == Podcast) {
             switch (podcast_.toggle_keep(list_->selected())) {
@@ -847,17 +872,7 @@ void Shell::key(uint32_t k, bool held) {
         }
         refresh_page(status);
         break;
-    case 'w': engine_.seek(sec > 10 ? sec - 10 : 0); break;
-    case 'e': engine_.seek(sec + 10); break;
-    case 'a':
-        muted_ = !muted_;
-        apply_volume();
-        toast(muted_ ? std::string(LV_SYMBOL_MUTE) : std::string(LV_SYMBOL_VOLUME_MAX "  ") + std::to_string(volume_), 1000);
-        break;
-    case 's': case 'd':
-        step_volume(k == 'd' ? 5 : -5);
-        toast(std::string(LV_SYMBOL_VOLUME_MAX "  ") + std::to_string(volume_), 1000);
-        break;
+    case 'q': case ' ': case 'n': case 'p': case 'w': case 'e': case 'a': case 's': case 'd': control(k); break;
     case 'h': case platform::kKeyHelp: help(true); break;
     /* The launcher's, which lets go of them while an app runs. */
     case platform::kKeyBrightnessDown: case platform::kKeyBrightnessUp: {

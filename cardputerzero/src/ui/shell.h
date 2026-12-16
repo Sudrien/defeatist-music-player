@@ -24,6 +24,8 @@
  *     Fn and U, Fn and I             the screen dimmer, brighter
  *     H, Help                        these
  *
+ * A USB headset's or keyboard's media keys do the same on any page.
+ *
  * While a name or an address is typed, every letter and digit is one.
  *
  * SPDX-License-Identifier: MIT
@@ -71,6 +73,7 @@ private:
     void set_language(int language);
     void apply_volume();
     void step_volume(int by);
+    void control(uint32_t k);
     void refresh_title();
     void show_playback(bool on);
     void refresh_nav(const engine::PlayerStatus& s);

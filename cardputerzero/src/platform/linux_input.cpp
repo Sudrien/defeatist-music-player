@@ -1,5 +1,6 @@
 #include "linux_input.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstdio>
@@ -11,12 +12,17 @@
 #include <fcntl.h>
 #include <linux/input.h>
 #include <string>
+#include <sys/inotify.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
+#include <vector>
 #endif
 
 #ifndef APP_KEY_INPUT_DEVICE
 #define APP_KEY_INPUT_DEVICE ""
+#endif
+#ifndef APP_KEY_INPUT_DIR
+#define APP_KEY_INPUT_DIR "/dev/input"
 #endif
 
 namespace platform {
@@ -45,12 +51,18 @@ constexpr uint32_t kLongPressMs = 3000;   /* hold ESC to exit */
 #if !USE_DESKTOP
 struct EvdevKeypad {
     int fd{-1};
+    std::string name;         /* event5 */
+    bool usb{false};
+    bool gone{false};         /* unplugged: for watch_devices to delete */
     lv_indev_state_t state{LV_INDEV_STATE_RELEASED};
     uint32_t key{0};
     bool router_event_pending{false};
     uint32_t router_key{0};
     bool router_pressed{false};
 };
+
+std::vector<lv_indev_t*> keypads;
+int watch_fd = -1;
 #endif
 
 size_t nav_key_to_index(uint32_t key) {
@@ -320,7 +332,40 @@ uint32_t map_evdev_key(uint16_t code) {
     }
 }
 
-bool has_nav_keys(int fd) {
+/* A USB headset's or keyboard's media keys, as the Tab5 has them: next is the
+ * next track, not the 10 s that Fn and E is here. 0 for any other key. */
+uint32_t map_usb_media_key(uint16_t code) {
+    switch (code) {
+        case KEY_PLAYPAUSE:
+        case KEY_PLAY:
+        case KEY_PAUSE:
+        case KEY_STOPCD:
+            return kMediaKey | 'q';
+        case KEY_NEXTSONG:
+            return kMediaKey | 'n';
+        case KEY_PREVIOUSSONG:
+            return kMediaKey | 'p';
+        case KEY_REWIND:
+            return kMediaKey | 'w';
+        case KEY_FASTFORWARD:
+            return kMediaKey | 'e';
+        case KEY_MUTE:
+            return kMediaKey | 'a';
+        case KEY_VOLUMEDOWN:
+            return kMediaKey | 's';
+        case KEY_VOLUMEUP:
+            return kMediaKey | 'd';
+        default:
+            return 0;
+    }
+}
+
+bool is_usb(int fd) {
+    input_id id{};
+    return ioctl(fd, EVIOCGID, &id) >= 0 && id.bustype == BUS_USB;
+}
+
+bool has_our_keys(int fd, bool usb) {
     unsigned long key_bits[(KEY_MAX / (sizeof(unsigned long) * 8)) + 1] = {};
     if (ioctl(fd, EVIOCGBIT(EV_KEY, sizeof(key_bits)), key_bits) < 0) {
         return false;
@@ -331,6 +376,9 @@ bool has_nav_keys(int fd) {
         return (key_bits[code / bits_per_word] & (1UL << (code % bits_per_word))) != 0;
     };
 
+    for (int code = 0; usb && code < KEY_MAX; code++) {
+        if (map_usb_media_key(static_cast<uint16_t>(code)) && has_key(code)) return true;
+    }
     return has_key(KEY_ESC) || has_key(KEY_LEFT) || has_key(KEY_RIGHT) || has_key(KEY_Z) ||
            has_key(KEY_C) || has_key(KEY_4) || has_key(KEY_5) || has_key(KEY_6) ||
            has_key(KEY_7) || has_key(KEY_8) || has_key(KEY_SYSRQ) || has_key(KEY_HELP) ||
@@ -346,7 +394,8 @@ void evdev_read_cb(lv_indev_t* indev, lv_indev_data_t* data) {
     }
 
     input_event input{};
-    while (read(keypad->fd, &input, sizeof(input)) == sizeof(input)) {
+    ssize_t got;
+    while ((got = read(keypad->fd, &input, sizeof(input))) == sizeof(input)) {
         if (input.type != EV_KEY) {
             continue;
         }
@@ -355,8 +404,9 @@ void evdev_read_cb(lv_indev_t* indev, lv_indev_data_t* data) {
             shift_down = input.value != 0;
             continue;
         }
+        const uint32_t media = keypad->usb ? map_usb_media_key(input.code) : 0;
         const uint32_t text = text_entry ? text_key(input.code, shift_down) : 0;
-        const auto key = text ? text : map_evdev_key(input.code);
+        const auto key = media ? media : text ? text : map_evdev_key(input.code);
         const bool again = text_entry ? key == LV_KEY_BACKSPACE : repeats(key);
         if (!key || (input.value == 2 && !again)) {
             continue;
@@ -370,6 +420,9 @@ void evdev_read_cb(lv_indev_t* indev, lv_indev_data_t* data) {
         data->continue_reading = true;
         break;
     }
+    if (got < 0 && errno == ENODEV) {
+        keypad->gone = true;
+    }
 
     data->key = keypad->key;
     data->state = keypad->state;
@@ -382,15 +435,18 @@ void evdev_delete_cb(lv_event_t* event) {
         return;
     }
 
+    keypads.erase(std::remove(keypads.begin(), keypads.end(), indev), keypads.end());
     if (keypad->fd >= 0) {
         close(keypad->fd);
     }
     delete keypad;
 }
 
-lv_indev_t* create_keypad_from_fd(int fd) {
+lv_indev_t* create_keypad_from_fd(int fd, const char* name, bool usb) {
     auto* keypad = new EvdevKeypad;
     keypad->fd = fd;
+    keypad->name = name;
+    keypad->usb = usb;
 
     auto* indev = lv_indev_create();
     if (!indev) {
@@ -404,6 +460,7 @@ lv_indev_t* create_keypad_from_fd(int fd) {
     lv_indev_set_driver_data(indev, keypad);
     lv_indev_add_event_cb(indev, evdev_delete_cb, LV_EVENT_DELETE, nullptr);
     attach_key_router(indev);
+    keypads.push_back(indev);
     return indev;
 }
 
@@ -418,13 +475,80 @@ lv_indev_t* try_create_keypad(const char* path) {
         return nullptr;
     }
 
-    if (!has_nav_keys(fd)) {
+    const bool usb = is_usb(fd);
+    if (!has_our_keys(fd, usb)) {
         close(fd);
         return nullptr;
     }
 
     LV_LOG_INFO("using evdev key input %s", path);
-    return create_keypad_from_fd(fd);
+    const char* slash = std::strrchr(path, '/');
+    return create_keypad_from_fd(fd, slash ? slash + 1 : path, usb);
+}
+
+EvdevKeypad* keypad_of(lv_indev_t* indev) {
+    return static_cast<EvdevKeypad*>(lv_indev_get_driver_data(indev));
+}
+
+/* /dev/input/<name>, if it is an event device, not open already, and has
+ * keys for us. */
+void add_keypad(const char* name, lv_display_t* display) {
+    if (std::strncmp(name, "event", 5) != 0) {
+        return;
+    }
+    for (auto* indev : keypads) {
+        if (keypad_of(indev)->name == name) {
+            return;
+        }
+    }
+    auto* indev = try_create_keypad((std::string(APP_KEY_INPUT_DIR "/") + name).c_str());
+    if (indev) {
+        lv_indev_set_display(indev, display);
+    }
+}
+
+/* A key down as its device goes has no release of its own to come. */
+void remove_keypad(lv_indev_t* indev) {
+    shift_down = false;
+    auto* keypad = keypad_of(indev);
+    if (keypad->router_pressed && last_key_pressed && pressed_key == keypad->router_key) {
+        route_key_state(keypad->router_key, false);
+    }
+    LV_LOG_INFO("input %s is gone", keypad->name.c_str());
+    lv_indev_delete(indev);
+}
+
+/* What has been unplugged or plugged in. A new device is tried as it
+ * appears and again when its attributes change, as udev gives the input
+ * group leave to read it only after it is there. */
+void watch_devices(lv_timer_t* timer) {
+    const auto all = keypads;
+    for (auto* indev : all) {
+        if (keypad_of(indev)->gone) {
+            remove_keypad(indev);
+        }
+    }
+
+    alignas(inotify_event) char buffer[4096];
+    ssize_t got;
+    while ((got = read(watch_fd, buffer, sizeof(buffer))) > 0) {
+        for (ssize_t at = 0; at < got;) {
+            const auto* e = reinterpret_cast<const inotify_event*>(buffer + at);
+            at += static_cast<ssize_t>(sizeof(*e) + e->len);
+            if (!e->len) {
+                continue;
+            }
+            if (!(e->mask & IN_DELETE)) {
+                add_keypad(e->name, static_cast<lv_display_t*>(lv_timer_get_user_data(timer)));
+                continue;
+            }
+            const auto it = std::find_if(keypads.begin(), keypads.end(),
+                                         [&](lv_indev_t* i) { return keypad_of(i)->name == e->name; });
+            if (it != keypads.end()) {
+                remove_keypad(*it);
+            }
+        }
+    }
 }
 
 void discover_keypads(lv_display_t* display) {
@@ -437,23 +561,23 @@ void discover_keypads(lv_display_t* display) {
         return;
     }
 
-    auto* dir = opendir("/dev/input");
+    /* Before the look round, so that nothing falls between the two. */
+    watch_fd = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
+    if (watch_fd >= 0 && inotify_add_watch(watch_fd, APP_KEY_INPUT_DIR, IN_CREATE | IN_ATTRIB | IN_DELETE) >= 0) {
+        lv_timer_create(watch_devices, 250, display);
+    }
+    else {
+        LV_LOG_WARN("%s is not watched: %s", APP_KEY_INPUT_DIR, strerror(errno));
+    }
+
+    auto* dir = opendir(APP_KEY_INPUT_DIR);
     if (!dir) {
-        LV_LOG_WARN("failed to open /dev/input: %s", strerror(errno));
+        LV_LOG_WARN("failed to open %s: %s", APP_KEY_INPUT_DIR, strerror(errno));
         return;
     }
 
     while (auto* entry = readdir(dir)) {
-        if (std::strncmp(entry->d_name, "event", 5) != 0) {
-            continue;
-        }
-
-        std::string path = "/dev/input/";
-        path += entry->d_name;
-        auto* indev = try_create_keypad(path.c_str());
-        if (indev) {
-            lv_indev_set_display(indev, display);
-        }
+        add_keypad(entry->d_name, display);
     }
 
     closedir(dir);

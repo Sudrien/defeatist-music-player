@@ -2206,3 +2206,34 @@ the store's policy script; that script against every app in the store, for the
 name and the share code: no errors and no warnings. *Not checked:* `czdev
 publish` itself, and the store. The page's six translations have not been
 read by native speakers.
+
+### 9040 -- cardputerzero/: USB media keys
+
+A USB headset's remote and a keyboard's media keys, as the Tab5 has.
+`linux_input.cpp` knew their codes, as marks on the board's own keyboard, but
+a device was looked for once, at the start, and refused if it had media keys
+alone.
+
+- **`/dev/input` is watched** with inotify, and a device tried when it appears
+  and again when its attributes change: udev gives the input group leave to
+  read it only after it is there. One that is unplugged is closed, and a key
+  that was down is released. A USB keyboard plugged in later works too.
+- **On USB, next and previous are tracks.** On the board's keyboard the same
+  codes are the marks on W and E, 10 s; the bus the device gives tells them
+  apart. Play, pause and stop all do what Q does, as on the Tab5.
+- **They are not letters** (`kMediaKey`). As `q`, play would be typed into a
+  search. They go past a question, the help and a name being typed, to
+  `Shell::control`, which is those cases of `Shell::key` moved. The board's own
+  marks, with Fn, still type their letter there.
+- **Bluetooth remotes are left out.** BlueZ makes an input device for them, but
+  a car sends play when it connects, and some headsets send play and pause by
+  what they think is playing, so a toggle is wrong for one and the two apart
+  for the other. That wants what is playing told to BlueZ.
+
+*Checked:* `input_check`, new, the board's side of `linux_input.cpp` on pipes
+with made-up ioctls, under ASan: which devices are taken, each key, typing,
+unplugging with a key down, one swapped for another at once, and leave to read
+given late. It fails with each of four of these broken. In the PC build,
+`DEFEATIST_KEYS`' new `\p` in the middle of a search leaves what was typed. The
+arm64 package builds. *Not checked:* a board, a headset, or that the keys'
+bus is USB's there.

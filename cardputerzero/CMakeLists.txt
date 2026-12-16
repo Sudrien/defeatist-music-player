@@ -238,6 +238,17 @@ if(DEFEATIST_APP)
 endif()
 
 enable_testing()
+if(DEFEATIST_APP AND NOT CMAKE_CROSSCOMPILING)
+    # The board's side of linux_input.cpp, on pipes for devices.
+    add_executable(input_check tools/input_check.cpp src/platform/linux_input.cpp)
+    target_include_directories(input_check PRIVATE src/platform)
+    target_compile_options(input_check PRIVATE -Wall -Wextra -UUSE_DESKTOP -DUSE_DESKTOP=0
+                           -U_FORTIFY_SOURCE)      # with it, read is another function
+    target_compile_definitions(input_check PRIVATE "APP_KEY_INPUT_DIR=\"${CMAKE_CURRENT_BINARY_DIR}/input_check.tmp\"")
+    target_link_options(input_check PRIVATE -Wl,--wrap=ioctl -Wl,--wrap=read)
+    target_link_libraries(input_check PRIVATE lvgl)
+    add_test(NAME input COMMAND input_check)
+endif()
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
     add_test(NAME i18n COMMAND Python3::Interpreter "${TAB5}/tools/i18n.py"

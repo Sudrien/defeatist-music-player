@@ -25,6 +25,10 @@ folders, podcasts and internet radio. Not yet tried on a board.
 | Fn and U, Fn and I | the screen dimmer, brighter |
 | H, Help | the keys |
 
+A USB headset's remote and a keyboard's media keys work too, on any page:
+play and pause, next, previous, the volume and mute. They and a USB keyboard
+may be plugged in at any time, with the Host/Slave switch at Host.
+
 Q W E, A S D, F X Z C, L and M are where the keyboard has those marks in
 red, and work with Fn or without.
 
