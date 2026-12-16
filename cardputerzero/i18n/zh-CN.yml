@@ -48,6 +48,8 @@ zh-CN:
     "It knows no such station.": "没有找到这样的电台。"
     # ui/shell.cpp
     "Kept": "已保存"
+    # ui/playback_page.cpp
+    "LIVE": "直播"
     # ui/shell.cpp
     "Language": "语言"
     # ui/podcast_page.cpp
@@ -72,6 +74,8 @@ zh-CN:
     "Podcast Index refused the key. Is the clock right?": "Podcast Index 拒绝了密钥。时钟准确吗？"
     # ui/playback_page.cpp
     "Reconnecting": "重新连接中"
+    # ui/playback_page.cpp
+    "ReplayGain is listening…": "ReplayGain 测量中…"
     # ui/shell.cpp
     "Screenshot saved": "截图已保存"
     # ui/shell.cpp

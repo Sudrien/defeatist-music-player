@@ -48,6 +48,8 @@ pt:
     "It knows no such station.": "Não conhece nenhuma rádio assim."
     # ui/shell.cpp
     "Kept": "Guardada"
+    # ui/playback_page.cpp
+    "LIVE": "AO VIVO"
     # ui/shell.cpp
     "Language": "Idioma"
     # ui/podcast_page.cpp
@@ -72,6 +74,8 @@ pt:
     "Podcast Index refused the key. Is the clock right?": "O Podcast Index recusou a chave. O relógio está certo?"
     # ui/playback_page.cpp
     "Reconnecting": "Reconectando"
+    # ui/playback_page.cpp
+    "ReplayGain is listening…": "ReplayGain ouvindo…"
     # ui/shell.cpp
     "Screenshot saved": "Captura salva"
     # ui/shell.cpp

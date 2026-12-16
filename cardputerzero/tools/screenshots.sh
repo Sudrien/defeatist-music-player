@@ -16,12 +16,26 @@ server=
 trap 'kill $server 2>/dev/null; rm -rf "$t"' EXIT
 mkdir -p "$out" "$t/Music/Albums/Seven Seconds Up"
 a="$t/Music/Albums/Seven Seconds Up"
-cp "$files/05 flac.flac" "$a/01 The Staircase.flac"
 cp "$files/06 ogg-vorbis.ogg" "$a/02 A Name a Good Deal Longer than the Screen Is Wide.ogg"
 for n in "03 Landing" "04 Banister" "05 The Other Staircase" "06 Attic"; do
     cp "$files/13 flac-short-3s.flac" "$a/$n.flac"
 done
-# A cover: stairs, going up.
+# A track with a shape: verses, choruses, a break, an end. Then its cover:
+# stairs, going up.
+python3 - "$a/01 The Staircase.wav" <<'PY'
+import array, math, random, sys, wave
+random.seed(7)
+rate, parts = 8000, [(8, .18), (22, .42), (18, .8), (20, .45), (18, .85), (10, .2), (26, .95), (12, .3)]
+pcm = array.array("h")
+for sec, loud in parts:
+    for beat in range(sec * 2):
+        hit = loud * random.uniform(.6, 1)
+        for i in range(rate // 2):
+            pcm.append(int(32000 * hit * (.35 + .65 * math.exp(-i / 900)) * math.sin(i * (.2 + beat % 4 * .05))))
+with wave.open(sys.argv[1], "wb") as f:
+    f.setparams((1, 2, rate, 0, "NONE", ""))
+    f.writeframes(pcm.tobytes())
+PY
 python3 - "$a/Cover.png" <<'PY'
 import struct, sys, zlib
 N = 480
@@ -67,11 +81,11 @@ shot() {
 }
 album='\n\n\n'      # Music, Albums, the album
 shot files    4500 "$album\\nv"
-shot playing  9000 "$album\\n"
+shot playing  9000 "$album\\neeeee"
 shot podcast  5500 '5\n\w\nvx\n'
 shot radio    2500 '6x'
 shot stations 6500 '6xxxxxxx\nkxxk'
-shot listening 7500 '6xxxxxxx\n\n'
+shot listening 22000 '6xxxxxxx\n\n'
 shot search   3500 '6x\nattic'
 shot sleep    5000 "$album\\n7xx\\n"
 shot settings 4500 "$album\\nv8xc"

@@ -27,7 +27,6 @@
  */
 #pragma once
 
-#include <array>
 #include <atomic>
 #include <condition_variable>
 #include <cstddef>
@@ -103,9 +102,13 @@ public:
     void set_track_gain(const std::string& path, float db);
 
     PlayerStatus status() const;
-    /* The loudest sample rendered since the last call, left and right, 0 to
-     * 32768, after ReplayGain and before the volume: for a meter. */
-    std::array<int, 2> take_peaks() { return {peak_[0].exchange(0), peak_[1].exchange(0)}; }
+    /* The loudest sample rendered since the last call, 0 to 32768, after
+     * ReplayGain and before the volume. */
+    int take_peak() { return peak_.exchange(0); }
+    /* The same of what is decoded and not yet heard: `n` columns of `ms`
+     * each, the next first, to 255 as levelhist.h has them. Returns how
+     * many ms of it there are, which may be more than the columns hold. */
+    int reserve(uint8_t* out, int n, int ms) const;
 
     /* --- the output's side ------------------------------------------- */
 
@@ -199,7 +202,8 @@ private:
     /* Titles of what is in the ring: each is shown from where it was when
      * it came. */
     std::deque<std::pair<uint64_t, std::string>> titles_;
-    std::atomic<int> peak_[2] = {0, 0};
+    std::atomic<int> peak_{0};
+    std::vector<uint16_t> blocks_;      /* the peak of each kBlock of the ring */
     std::map<std::string, double> gains_;
     double track_gain_ = 1;     /* what is heard has now */
     uint64_t gain_at_ = UINT64_MAX;     /* the segment it is for */

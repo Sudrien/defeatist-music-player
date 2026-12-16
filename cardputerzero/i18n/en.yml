@@ -48,6 +48,8 @@ en:
     "It knows no such station.": ~
     # ui/shell.cpp
     "Kept": ~
+    # ui/playback_page.cpp
+    "LIVE": ~
     # ui/shell.cpp
     "Language": ~
     # ui/podcast_page.cpp
@@ -72,6 +74,8 @@ en:
     "Podcast Index refused the key. Is the clock right?": ~
     # ui/playback_page.cpp
     "Reconnecting": ~
+    # ui/playback_page.cpp
+    "ReplayGain is listening…": ~
     # ui/shell.cpp
     "Screenshot saved": ~
     # ui/shell.cpp

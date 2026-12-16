@@ -2,7 +2,6 @@
 #include "playback_page.h"
 
 #include <algorithm>
-#include <cmath>
 #include <cstdio>
 
 #include "style.h"
@@ -17,11 +16,10 @@ using engine::LiveState;
 using engine::PlayState;
 
 constexpr int kX = 130;                         /* right of the cover */
-constexpr int kBarX = kX + 20, kBarW = kWidth - 10 - kBarX, kBarY = 108;
-constexpr uint32_t kAhead = 0x53677c, kMeter = 0x33cc55;
-constexpr uint32_t kColumnMs = 250;             /* src: levelhist.h */
-constexpr double kFloorDb = -48;                /* src: chosen, the meters' left end */
-constexpr double kFallDb = 1.5;                 /* a twentieth of a second's: 30 dB/s */
+/* ui.c's C_WAVE_PAST, C_WAVE_FUTURE, C_PLAYHEAD, C_TRACK and C_RG. */
+constexpr uint32_t kPast = 0xd13b2c, kFuture = 0x6e6e6e, kHead = 0xffffff, kGroove = 0x3a3a3a, kMeasuring = 0xe8c030;
+/* LVGL draws over XRGB by its fourth byte all the same. */
+constexpr uint32_t kOpaque = 0xff000000;
 
 std::string clock_text(uint64_t sec) {
     char b[32];
@@ -52,36 +50,31 @@ PlaybackPage::PlaybackPage(lv_obj_t* parent) {
     art_ = lv_image_create(frame);
     lv_obj_center(art_);
 
-    strip_ = lv_image_create(page_);
-    lv_obj_set_pos(strip_, kX, 2);
-    describe(strip_image_, kStripW, kStripH, strip_px_.data());
+    bar_ = lv_image_create(page_);
+    lv_obj_set_pos(bar_, kX, 2);
+    describe(bar_image_, kBarW, kBarTall, px_.data());
+    listening_ = label(page_, 12, kMeasuring);
+    live_ = label(page_, 12, kBlack);
+    lv_obj_set_style_bg_color(live_, lv_color_hex(kPast), 0);
+    lv_obj_set_style_bg_opa(live_, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(live_, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_pad_hor(live_, 6, 0);
+    lv_obj_set_style_pad_ver(live_, 1, 0);
+    status_ = label(page_, 12, kText);
     gone_ = label(page_, 12, kText);
-    lv_obj_set_pos(gone_, kX, 35);
+    lv_obj_set_pos(gone_, kX, 56);
     state_ = label(page_, 12, kDim);
     left_ = label(page_, 12, kDim);
     const auto line = [&](int size, uint32_t colour, int y) {
         lv_obj_t* l = label(page_, size, colour);
         lv_label_set_long_mode(l, LV_LABEL_LONG_SCROLL_CIRCULAR);
-        lv_obj_set_size(l, kStripW, lv_font_get_line_height(font(size)));
+        lv_obj_set_size(l, kBarW, lv_font_get_line_height(font(size)));
         lv_obj_set_pos(l, kX, y);
         return l;
     };
-    title_ = line(14, kText, 49);
-    artist_ = line(12, kDim, 68);
-    album_ = line(12, kDim, 84);
-
-    speaker_ = label(page_, 12, kDim);
-    lv_obj_set_style_text_font(speaker_, &lv_font_montserrat_12, 0);
-    lv_obj_set_pos(speaker_, kX, kBarY - 6);
-    box(page_, kBarX, kBarY, kBarW, 2, kBorder);
-    track_ = box(page_, kBarX, kBarY, 0, 2, kRed);
-    for (int i = 0; i < 2; i++) {
-        const int y = kBarY + (i ? 6 : -6);
-        box(page_, kBarX, y, kBarW, 2, kCard);
-        meters_[static_cast<size_t>(i)] = box(page_, kBarX, y, 0, 2, kMeter);
-    }
-    knob_ = box(page_, 0, kBarY - 3, 8, 8, kText);
-    lv_obj_set_style_radius(knob_, 4, 0);
+    title_ = line(14, kText, 70);
+    artist_ = line(12, kDim, 89);
+    album_ = line(12, kDim, 105);
     show(false);
 }
 
@@ -90,93 +83,99 @@ void PlaybackPage::show(bool on) {
     visible(page_, on);
 }
 
-void PlaybackPage::forget(const std::string& path) {
-    path_ = path;
-    heard_.fill(0);
-    last_ = -1;
-}
-
-void PlaybackPage::hear(const engine::PlayerStatus& s, const std::array<int, 2>& peaks) {
+void PlaybackPage::hear(engine::PlayerEngine& engine) {
+    const engine::PlayerStatus s = engine.status();
     const bool on = s.state != PlayState::Stopped;
-    /* The same file again, after its end, is a new strip too. */
-    if (on && (s.path != path_ || (s.tracks != tracks_ && s.pos_ms < 1000))) {
-        const bool other = s.path != path_;
-        forget(s.path);
-        if (other) {
-            wave_.clear();
-            info_ = s.live ? app::TrackInfo{} : app::info_from_name(s.path);
-            visible(art_, false);
-            if (!s.live) reader_.want(s.path);
-        }
+    const int peak = engine.take_peak();
+    if (on && s.path != path_) {
+        path_ = s.path;
+        wave_.clear();
+        levelhist_reset(&history_);
+        info_ = s.live ? app::TrackInfo{} : app::info_from_name(s.path);
+        visible(art_, false);
+        if (!s.live) reader_.want(s.path);
     }
-    tracks_ = s.tracks;
-    const bool sounding = s.state == PlayState::Playing && (!s.live || s.live_state == LiveState::Heard);
-    const uint8_t level = static_cast<uint8_t>(std::min(255, std::max(peaks[0], peaks[1]) >> 7));
-    const uint64_t len = uint64_t{s.len_sec} * 1000;
-    int now = -1;
-    if (on && !s.live && len) {
-        now = static_cast<int>(std::min<uint64_t>(kStripW - 1, s.pos_ms * kStripW / len));
-        if (sounding) {
-            /* A short track passes several columns at a time. */
-            const bool on_from = last_ >= 0 && last_ < now && now - last_ <= 1 + static_cast<int>(200 * kStripW / len);
-            for (int x = on_from ? last_ + 1 : now; x <= now; x++) heard_[static_cast<size_t>(x)] = std::max(heard_[static_cast<size_t>(x)], level);
-        }
-    } else if (sounding) {
-        if (lv_tick_elaps(moved_at_) >= kColumnMs) {
-            moved_at_ = lv_tick_get();
-            std::copy(heard_.begin() + 1, heard_.end(), heard_.begin());
-            heard_.back() = 0;
-        }
-        heard_.back() = std::max(heard_.back(), level);
-    }
-    last_ = now;
+    /* By the clock, so that silence is as wide as it was long. */
+    const uint32_t ms = lv_tick_elaps(heard_at_);
+    heard_at_ = lv_tick_get();
+    if (on && s.live) levelhist_push(&history_, peak, static_cast<int>(std::min<uint32_t>(ms, LEVELHIST_SPAN_MS)));
 
-    for (size_t i = 0; i < 2; i++) {
-        const double db = sounding && peaks[i] > 0 ? 20 * std::log10(peaks[i] / 32768.0) : -120;
-        meter_db_[i] = std::max(db, meter_db_[i] - kFallDb);
-    }
     if (!shown_) return;
-    draw_strip(now, on);
-    draw_meters(volume_, muted_);
+    px_.fill(kOpaque | kBlack);
+    if (on && s.live) {
+        if (s.state == PlayState::Paused || s.live_state == LiveState::Heard) draw_station(engine);
+    } else if (on) {
+        draw_file(s);
+    }
+    if (!lv_image_get_src(bar_)) lv_image_set_src(bar_, &bar_image_);
+    lv_obj_invalidate(bar_);
 }
 
+/* Up from the line everything stands on. */
+void PlaybackPage::column(int x, int h, uint32_t colour) {
+    for (int y = kBarH - h; y < kBarH; y++) px_[static_cast<size_t>(y * kBarW + x)] = kOpaque | colour;
+}
+
+/* waveform_set() and waveform_draw_bar(): from the track's own quietest to
+ * its loudest, silence apart, and never less than the bar's fourteenth. */
 void PlaybackPage::set_wave(const std::vector<uint8_t>& levels) {
+    constexpr int least = kBarH * 5 / 72;
+    int lo = 255, hi = 0;
+    for (const uint8_t v : levels) {
+        if (!v) continue;
+        lo = std::min<int>(lo, v);
+        hi = std::max<int>(hi, v);
+    }
     if (levels.empty()) return;
-    wave_.resize(kStripW);
-    for (size_t x = 0; x < kStripW; x++) {
-        const size_t a = x * levels.size() / kStripW, b = std::max(a + 1, (x + 1) * levels.size() / kStripW);
-        wave_[x] = *std::max_element(levels.begin() + static_cast<std::ptrdiff_t>(a), levels.begin() + static_cast<std::ptrdiff_t>(b));
+    if (hi <= lo) lo = 0, hi = 255;
+    wave_.resize(kBarW);
+    for (size_t x = 0; x < kBarW; x++) {
+        const size_t a = x * levels.size() / kBarW, b = std::max(a + 1, (x + 1) * levels.size() / kBarW);
+        int v = 0;
+        for (size_t i = a; i < b; i++) v = std::max<int>(v, levels[i]);
+        wave_[x] = static_cast<uint8_t>(std::clamp(least + (v - lo) * (kBarH - least) / (hi - lo), least, kBarH));
     }
 }
 
-void PlaybackPage::draw_strip(int now, bool on) {
-    const int played = !on ? 0 : now < 0 ? kStripW : now;
-    for (int x = 0; x < kStripW; x++) {
-        const int level = on && !wave_.empty() ? wave_[static_cast<size_t>(x)] : heard_[static_cast<size_t>(x)];
-        const int h = std::max(1, level * kStripH / 255);
-        const uint32_t colour = x == now ? 0xffffff : x < played ? kRed : kAhead;
-        for (int y = 0; y < kStripH; y++) {
-            strip_px_[static_cast<size_t>(y * kStripW + x)] = x == now || kStripH - y <= h ? colour : kBlack;
-        }
+void PlaybackPage::draw_file(const engine::PlayerStatus& s) {
+    if (!s.len_sec) {
+        for (int x = 0; x < kBarW; x++) column(x, 3, kGroove);
+        return;
     }
-    if (!lv_image_get_src(strip_)) lv_image_set_src(strip_, &strip_image_);
-    lv_obj_invalidate(strip_);
+    const int split = static_cast<int>(std::min<uint64_t>(kBarW - 1, s.pos_ms * kBarW / (uint64_t{s.len_sec} * 1000)));
+    for (int x = 0; x < kBarW; x++) {
+        if (wave_.empty()) column(x, kBarH, kFuture);
+        else column(x, wave_[static_cast<size_t>(x)], x < split ? kPast : kFuture);
+    }
+    for (int x = std::max(0, split - 1); x <= split; x++) {
+        for (int y = 0; y < kBarTall; y++) px_[static_cast<size_t>(y * kBarW + x)] = kOpaque | kHead;
+    }
 }
 
-/* What goes out: the level, less what the volume takes, half a decibel a
- * step (player_engine.cpp). */
-void PlaybackPage::draw_meters(int volume, bool muted) {
-    for (size_t i = 0; i < 2; i++) {
-        const double db = muted || !volume ? kFloorDb : meter_db_[i] + (volume - 100) * 0.5;
-        const double part = std::clamp((db - kFloorDb) / -kFloorDb, 0.0, 1.0);
-        const int w = static_cast<int>(std::lrint(part * kBarW));
-        if (lv_obj_get_style_width(meters_[i], LV_PART_MAIN) != w) lv_obj_set_width(meters_[i], w);
+/* draw_level_strip(). There are more columns than pixels: the loudest of
+ * those that share one. */
+void PlaybackPage::draw_station(const engine::PlayerEngine& engine) {
+    std::array<uint8_t, LEVELHIST_COLUMNS> past;
+    std::array<uint8_t, LEVELHIST_AHEAD_COLUMNS> next;
+    levelhist_read(&history_, past.data());
+    const int ms = engine.reserve(next.data(), LEVELHIST_AHEAD_COLUMNS, LEVELHIST_BUCKET_MS);
+    const int ahead = levelhist_ahead_columns(ms);
+    const int w = kBarW - levels_x_;
+    const int mark = levels_x_ + LEVELHIST_NOW_COLUMN * w / LEVELHIST_COLUMNS;
+    const auto high = [](int v) { return v ? std::max(1, v * kBarH / 255) : 0; };
+    for (int i = 0; i < LEVELHIST_NOW_COLUMN; i++) {
+        const int x = levels_x_ + i * w / LEVELHIST_COLUMNS, h = high(past[static_cast<size_t>(LEVELHIST_HISTORY_OFFSET + i)]);
+        column(x, h, kPast);
     }
+    for (int i = 0; i < ahead; i++) {
+        const int x = levels_x_ + (LEVELHIST_NOW_COLUMN + 1 + i) * w / LEVELHIST_COLUMNS;
+        if (x < kBarW) column(x, high(next[static_cast<size_t>(i)]), kFuture);
+    }
+    for (int x = mark; x < mark + 2; x++) column(x, kBarH, kHead);
+    if (levelhist_ahead_clipped(ms)) for (int x = kBarW - 2; x < kBarW; x++) column(x, kBarH, kFuture);
 }
 
 void PlaybackPage::refresh(const engine::PlayerStatus& s, const Around& a) {
-    volume_ = a.volume;
-    muted_ = a.muted;
     if (app::TrackInfo t; reader_.take(t) && t.path == path_) {
         info_ = std::move(t);
         if (info_.w) {
@@ -188,17 +187,15 @@ void PlaybackPage::refresh(const engine::PlayerStatus& s, const Around& a) {
     if (!shown_) return;
 
     const bool on = s.state != PlayState::Stopped;
-    std::string title, artist, album, state;
+    std::string title, artist, album, state, status;
     bool warn = false;
     if (s.live) {
         title = s.title.empty() ? (s.station.empty() ? s.path : s.station) : s.title;
         if (!s.title.empty()) artist = s.station;
         if (s.kbps) album = std::to_string(s.kbps) + " kbit/s";
-        if (!on) {
-            artist = _("No signal");
-            warn = true;
-        } else if (s.state == PlayState::Playing && s.live_state != LiveState::Heard) {
-            artist = s.live_state == LiveState::Connecting ? _("Connecting")
+        if (!on) status = _("No signal");
+        else if (s.state == PlayState::Playing && s.live_state != LiveState::Heard) {
+            status = s.live_state == LiveState::Connecting ? _("Connecting")
                    : s.live_state == LiveState::Buffering  ? _("Buffering") : _("Reconnecting");
         }
     } else if (!on && !s.error.empty()) {
@@ -219,21 +216,30 @@ void PlaybackPage::refresh(const engine::PlayerStatus& s, const Around& a) {
     set_text(kind_, !on ? "" : s.live ? LV_SYMBOL_AUDIO : info_.kind);
     visible(art_, on && !s.live && info_.w);
 
-    state = s.state == PlayState::Paused ? LV_SYMBOL_PAUSE : "";
-    if (!a.sleep.empty()) state += (state.empty() ? "" : "  ") + std::string(LV_SYMBOL_EYE_CLOSE " ") + a.sleep;
-    set_text(gone_, on ? clock_text(s.pos_ms / 1000) : "");
-    set_text(left_, on && s.len_sec ? "-" + clock_text(s.len_sec - std::min<uint64_t>(s.len_sec, s.pos_ms / 1000)) : "");
-    set_text(state_, state);
-    lv_obj_align(left_, LV_ALIGN_TOP_RIGHT, kX + kStripW - kWidth, 35);
-    lv_obj_align(state_, LV_ALIGN_TOP_LEFT, 0, 35);
-    lv_obj_update_layout(state_);
-    lv_obj_set_x(state_, kX + (kStripW - lv_obj_get_width(state_)) / 2);
+    /* Its bar's words: LIVE where a wave would start, and what is the matter;
+     * or why a file's has no shape yet. */
+    visible(live_, s.live);
+    set_text(live_, _("LIVE"));
+    lv_obj_update_layout(live_);
+    lv_obj_set_pos(live_, kX, 2 + (kBarH - lv_obj_get_height(live_)) / 2);
+    levels_x_ = lv_obj_get_width(live_) + 8;
+    set_text(status_, status);
+    lv_obj_set_pos(status_, kX + levels_x_, 2 + (kBarH - lv_font_get_line_height(font(12))) / 2);
+    const bool listening = on && a.measuring && wave_.empty() && s.len_sec;
+    set_text(listening_, listening ? _("ReplayGain is listening…") : "");
+    lv_obj_set_pos(listening_, kX + 6, 2 + (kBarH - lv_font_get_line_height(font(12))) / 2);
 
-    const int w = kBarW * a.volume / 100;
-    set_text(speaker_, a.muted ? LV_SYMBOL_MUTE : a.volume > 50 ? LV_SYMBOL_VOLUME_MAX : LV_SYMBOL_VOLUME_MID);
-    lv_obj_set_width(track_, w);
-    lv_obj_set_style_bg_color(track_, lv_color_hex(a.muted ? kBorder : kRed), 0);
-    lv_obj_set_x(knob_, kBarX + w - 4);
+    const auto also = [&](const std::string& t) { state += (state.empty() ? "" : "  ") + t; };
+    if (s.state == PlayState::Paused) also(LV_SYMBOL_PAUSE);
+    if (a.muted) also(LV_SYMBOL_MUTE);
+    if (!a.sleep.empty()) also(LV_SYMBOL_EYE_CLOSE " " + a.sleep);
+    const bool timed = on && !s.live;
+    set_text(gone_, timed ? clock_text(s.pos_ms / 1000) : "");
+    set_text(left_, timed && s.len_sec ? "-" + clock_text(s.len_sec - std::min<uint64_t>(s.len_sec, s.pos_ms / 1000)) : "");
+    set_text(state_, state);
+    lv_obj_align(left_, LV_ALIGN_TOP_RIGHT, kX + kBarW - kWidth, 56);
+    lv_obj_update_layout(state_);
+    lv_obj_set_pos(state_, kX + (kBarW - lv_obj_get_width(state_)) / 2, 56);
 }
 
 } // namespace ui

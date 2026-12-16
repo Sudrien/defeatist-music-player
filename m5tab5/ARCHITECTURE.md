@@ -1944,3 +1944,23 @@ the board, where under qemu `--measure` says the same as on a PC. Four
 minutes of FLAC take 0.5 s on a PC. *Not checked:* how long on a board, or
 whether that is ever heard; a sidecar the Tab5 wrote (FAT's times must come
 out the same on both for it to be believed).
+
+### 9027 -- cardputerzero/: the Tab5's bar, and no volume on the page
+
+9025 drew a bar of its own making, and kept the volume on the page. Now:
+
+- **The bar is the Tab5's**, as on its side: one sideband up from the line,
+  `C_WAVE_PAST` to where it is and `C_WAVE_FUTURE` after, the white mark
+  between. Drawn from the track's own quietest to its loudest, silence
+  apart, as `waveform.c` does; of the columns that share a pixel, the
+  loudest. Until a file has been measured it is the grey block, with
+  "ReplayGain is listening…" while that is so; with no length, the groove.
+- **A station has LIVE and the level strip** of `draw_level_strip()`, with
+  `levelhist.h` itself: 40 s behind the mark, and ahead of it what has been
+  decoded and not heard. When there is no sound the strip gives way to the
+  reason, and there are no times, as there.
+- **The volume is shown only while it is changed**, as on the other pages;
+  muted is a mark between the times. The meters are gone with it.
+
+*Checked:* by pictures, under ASan and UBSan, a station that is cut off
+included; the levels ahead in `engine_check`. *Not checked:* a board.

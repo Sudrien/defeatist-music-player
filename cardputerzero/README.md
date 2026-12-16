@@ -4,7 +4,7 @@ The player for M5Stack's CardputerZero: the Tab5's decoder and playlist,
 unchanged, with an engine, an output and a screen of its own. It plays
 folders, podcasts and internet radio. Not yet tried on a board.
 
-![Playing](screenshot/playing.png) ![Files](screenshot/files.png) ![Sleep](screenshot/sleep.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![Podcast](screenshot/podcast.png) ![In Japanese](screenshot/japanese.png)
+![Playing](screenshot/playing.png) ![A station](screenshot/listening.png) ![Files](screenshot/files.png) ![Sleep](screenshot/sleep.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![Podcast](screenshot/podcast.png) ![In Japanese](screenshot/japanese.png)
 
 *Pictures from the PC build, whose battery and network are made up.*
 
@@ -28,13 +28,14 @@ folders, podcasts and internet radio. Not yet tried on a board.
 Q W E, A S D, F X Z C, L and M are where the keyboard has those marks in
 red, and work with Fn or without.
 
-Starting something opens its page: the cover, how loud it has been so far, the
-times, the title, the volume, and the level of left and right around that. Up
-and down are the volume there, left and right 10 s, and Enter pauses. The cover
+Starting something opens its page: the cover, the Tab5's bar, the times and the
+title. Up and down are the volume there, shown while it changes, left and right
+10 s, and Enter pauses. The bar is a file's wave, red as far as it has played,
+and a grey block until it has been measured. For a station it is LIVE and the
+levels of the last 40 s, the white mark, and what has come ahead. The cover
 is the file's own, else the episode's or the folder's (`cover.jpg`,
 `folder.png` and so on, as on the Tab5).
 
-The levels become the whole track's wave once it has been measured.
 Files are measured ahead: the one that plays, the next, and one the cursor has
 been on for a second. That gives each its ReplayGain too, up or down to
 -18 LUFS, from its first sample if it was measured in time, and gradually if

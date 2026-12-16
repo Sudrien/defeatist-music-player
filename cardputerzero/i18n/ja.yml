@@ -48,6 +48,8 @@ ja:
     "It knows no such station.": "そのような局は見つかりません。"
     # ui/shell.cpp
     "Kept": "保存しました"
+    # ui/playback_page.cpp
+    "LIVE": "ライブ"
     # ui/shell.cpp
     "Language": "言語"
     # ui/podcast_page.cpp
@@ -72,6 +74,8 @@ ja:
     "Podcast Index refused the key. Is the clock right?": "Podcast Index がキーを拒否しました。時計は合っていますか？"
     # ui/playback_page.cpp
     "Reconnecting": "再接続中"
+    # ui/playback_page.cpp
+    "ReplayGain is listening…": "ReplayGain 測定中…"
     # ui/shell.cpp
     "Screenshot saved": "画面を保存しました"
     # ui/shell.cpp

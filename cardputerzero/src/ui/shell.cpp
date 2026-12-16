@@ -199,7 +199,7 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
     lv_timer_create([](lv_timer_t* t) { static_cast<Shell*>(lv_timer_get_user_data(t))->tick(); }, 250, this);
     lv_timer_create([](lv_timer_t* t) {
         auto* me = static_cast<Shell*>(lv_timer_get_user_data(t));
-        me->playback_->hear(me->engine_.status(), me->engine_.take_peaks());
+        me->playback_->hear(me->engine_);
     }, 50, this);
 }
 
@@ -362,10 +362,10 @@ void Shell::refresh_title() {
 
 void Shell::refresh_now(const engine::PlayerStatus& s) {
     PlaybackPage::Around a;
-    a.volume = volume_;
     a.muted = muted_;
     if (sleep_at_us_) a.sleep = clock_text(static_cast<uint64_t>(sleeptimer_seconds_left(esp_timer_get_time(), sleep_at_us_)));
     a.last = last_station_.empty() ? last_track_ : last_station_name_;
+    a.measuring = measuring_;
     playback_->refresh(s, a);
 }
 
@@ -421,6 +421,7 @@ void Shell::look_at_levels(const engine::PlayerStatus& s) {
 
     app::Measured m;
     for (const auto& p : want) if (measurer_.find(p, m) && m.known) engine_.set_track_gain(p, m.gain_db);
+    measuring_ = s.state != engine::PlayState::Stopped && !s.live && !s.path.empty() && !measurer_.find(s.path, m);
     if (!s.live && !playback_->has_wave() && measurer_.find(playback_->path(), m)) playback_->set_wave(m.wave);
     measurer_.want(std::move(want));
 }
@@ -760,11 +761,11 @@ void Shell::key(uint32_t k, bool held) {
     case 'a':
         muted_ = !muted_;
         apply_volume();
-        if (!playback_->shown()) toast(muted_ ? std::string(LV_SYMBOL_MUTE) : std::string(LV_SYMBOL_VOLUME_MAX "  ") + std::to_string(volume_), 1000);
+        toast(muted_ ? std::string(LV_SYMBOL_MUTE) : std::string(LV_SYMBOL_VOLUME_MAX "  ") + std::to_string(volume_), 1000);
         break;
     case 's': case 'd':
         step_volume(k == 'd' ? 5 : -5);
-        if (!playback_->shown()) toast(std::string(LV_SYMBOL_VOLUME_MAX "  ") + std::to_string(volume_), 1000);
+        toast(std::string(LV_SYMBOL_VOLUME_MAX "  ") + std::to_string(volume_), 1000);
         break;
     case 'h': case platform::kKeyHelp: help(true); break;
     /* The launcher's, which lets go of them while an app runs. */

@@ -106,6 +106,7 @@ private:
     std::unique_ptr<PlaybackPage> playback_;
     uint32_t stepped_at_ = 0;
     app::Measurer measurer_;
+    bool measuring_ = false;                /* what is heard */
     std::string rested_on_;                 /* the file under the cursor */
     uint32_t rested_at_ = 0;
     std::array<lv_obj_t*, TabCount> words_{}, marks_{};

@@ -67,6 +67,7 @@ bool draw(const uint8_t* data, size_t n, TrackInfo& out) {
     sws_freeContext(s);
     if (!ok) return false;
     px.resize(static_cast<size_t>(stride) * static_cast<size_t>(h));
+    for (size_t i = 3; i < px.size(); i += 4) px[i] = 255;      /* LVGL draws over it by this */
     out.w = w;
     out.h = h;
     out.bgrx = std::move(px);

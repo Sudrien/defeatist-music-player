@@ -20,6 +20,7 @@
 
 extern "C" {
 #include "bufferplan.h"
+#include "levelhist.h"
 #include "netdec.h"
 #include "netstream.h"
 }
@@ -32,6 +33,7 @@ const char* TAG = "engine";
 /* src: chosen. 2^20 frames: 24 s at 44.1 kHz, which is what the Tab5's
  * ring holds, and 5 s at 192. 4 MB. */
 constexpr size_t kRing = size_t{1} << 20;
+constexpr size_t kBlock = size_t{1} << 11;  /* src: chosen, 46 ms */
 
 /* src: chosen. Pause, resume and a jump ramp over this rather than click. */
 constexpr double kRampSec = 0.005;
@@ -69,7 +71,7 @@ void to_stereo(const int16_t* in, int ch, int16_t* out) {
 
 } // namespace
 
-PlayerEngine::PlayerEngine() : block_(DECODER_MAX_INT16), ring_(kRing * 2) {
+PlayerEngine::PlayerEngine() : block_(DECODER_MAX_INT16), ring_(kRing * 2), blocks_(kRing / kBlock) {
     decoder_register_codecs();
     playlist_init();
     thread_ = std::thread([this] { run(); });
@@ -186,6 +188,21 @@ PlayerStatus PlayerEngine::status() const {
     return s;
 }
 
+int PlayerEngine::reserve(uint8_t* out, int n, int ms) const {
+    std::fill_n(out, n, uint8_t{0});
+    std::lock_guard<std::mutex> l(ring_mutex_);
+    if (segs_.empty() || rpos_ == wpos_) return 0;
+    const uint32_t rate = segs_.front().rate;
+    for (int c = 0; c < n; c++) {
+        const uint64_t a = rpos_ + uint64_t(c) * static_cast<uint64_t>(ms) * rate / 1000;
+        const uint64_t b = std::min(wpos_, rpos_ + uint64_t(c + 1) * static_cast<uint64_t>(ms) * rate / 1000);
+        int peak = 0;
+        for (uint64_t k = a / kBlock; k * kBlock < b; k++) peak = std::max<int>(peak, blocks_[k % blocks_.size()]);
+        if (a < b) out[c] = levelhist_peak_to_column(static_cast<int>(peak * track_gain_));
+    }
+    return static_cast<int>((wpos_ - rpos_) * 1000 / rate);
+}
+
 /* ------------------------------------------------------------------ */
 /* The output's side                                                   */
 /* ------------------------------------------------------------------ */
@@ -218,7 +235,7 @@ size_t PlayerEngine::render(int32_t* out, size_t frames, uint32_t rate) {
             n++;
         }
     }
-    int peak[2] = {0, 0};
+    int peak = 0;
     if (!playing && rpos_ == wpos_) fade_ = 0;      /* whatever comes waits */
 
     while (n < frames && !filling_ && rpos_ < wpos_ && segs_.front().rate == rate) {
@@ -244,7 +261,7 @@ size_t PlayerEngine::render(int32_t* out, size_t frames, uint32_t rate) {
             const double g = gain_ * fade_ * track_gain_;
             const int16_t* s = &ring_[(rpos_ & (kRing - 1)) * 2];
             for (int c = 0; c < 2; c++) {
-                peak[c] = std::max(peak[c], std::min(32768, static_cast<int>(std::abs(s[c]) * track_gain_)));
+                peak = std::max(peak, std::min(32768, static_cast<int>(std::abs(s[c]) * track_gain_)));
                 out[n * 2 + c] = scaled(s[c], g);
             }
             rpos_++;
@@ -255,9 +272,7 @@ size_t PlayerEngine::render(int32_t* out, size_t frames, uint32_t rate) {
             if (segs_.front().begins) tracks_++;
         }
     }
-    for (int c = 0; c < 2; c++) {
-        for (int was = peak_[c]; was < peak[c] && !peak_[c].compare_exchange_weak(was, peak[c]);) {}
-    }
+    for (int was = peak_; was < peak && !peak_.compare_exchange_weak(was, peak);) {}
     if (n) dry_ = false;
     while (!titles_.empty() && titles_.front().first <= rpos_) {
         title_ = titles_.front().second;
@@ -727,8 +742,11 @@ bool PlayerEngine::push() {
         n = std::min(kRing - static_cast<size_t>(wpos_ - rpos_), (pend_.size() - pend_pos_) / 2);
         for (size_t done = 0; done < n;) {
             const size_t at = static_cast<size_t>(wpos_ & (kRing - 1));
-            const size_t run = std::min(n - done, kRing - at);
+            const size_t run = std::min(n - done, kBlock - at % kBlock);
             std::memcpy(&ring_[at * 2], &pend_[pend_pos_], run * 2 * sizeof(int16_t));
+            int peak = at % kBlock ? blocks_[at / kBlock] : 0;
+            for (size_t i = 0; i < run * 2; i++) peak = std::max(peak, std::abs(static_cast<int>(pend_[pend_pos_ + i])));
+            blocks_[at / kBlock] = static_cast<uint16_t>(peak);
             pend_pos_ += run * 2;
             wpos_ += run;
             done += run;

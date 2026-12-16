@@ -339,8 +339,11 @@ static void volume(const fs::path& scratch) {
     std::vector<int32_t> x(2000);
     e.render(x.data(), 1000, 44100);
     const double want = 10000 * 65536.0 * std::pow(10, -1);
-    CHECK(e.take_peaks()[0] == 10000 && e.take_peaks()[1] == 0, "the peak is not the file's, or stays");
+    CHECK(e.take_peak() == 10000 && e.take_peak() == 0, "the peak is not the file's, or stays");
     CHECK(std::fabs(x[0] / want - 1) < 1e-6, "60 is not -20 dB from the first sample: %d", x[0]);
+    uint8_t ahead[8];
+    until([&] { return e.reserve(ahead, 8, 250) == 39000 * 1000 / 44100; });
+    CHECK(e.reserve(ahead, 8, 250) == 884 && ahead[0] == 10000 >> 7 && ahead[3] == 10000 >> 7 && ahead[4] == 0, "what is ahead: %d ms, %d %d %d", e.reserve(ahead, 8, 250), ahead[0], ahead[3], ahead[4]);
     e.set_volume(0);
     e.render(x.data(), 1000, 44100);
     CHECK(x[1999] == 0, "0 is not silence");

@@ -1,10 +1,11 @@
 /*
  * playback_page.h -- what is playing, as the Tab5 shows it on its side:
- * the cover on the left; on the right the level strip, the times, the
- * title, and the volume with a meter each for left and right around it.
+ * the cover on the left; on the right its bar, the times and the title.
  *
- * The strip is the track from end to end: its wave, or until that has been
- * measured, as loud as it was heard. For a station it is the last 46 s.
+ * The bar is the Tab5's (waveform.c, and draw_level_strip() in ui.c), in
+ * its colours: for a file the upper half of its wave, red up to where it
+ * is and grey from there; a grey block until that is known. For a station
+ * LIVE, and its levels: 40 s behind the mark, and what has come ahead.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -14,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "levelhist.h"
 #include "lvgl.h"
 #include "player_engine.h"
 #include "track_info.h"
@@ -26,43 +28,39 @@ public:
     void show(bool on);
     bool shown() const { return shown_; }
 
-    /* Twenty times a second, shown or not: the strip is of all of it. */
-    void hear(const engine::PlayerStatus& s, const std::array<int, 2>& peaks);
+    /* Twenty times a second, shown or not: a station's history is. */
+    void hear(engine::PlayerEngine& engine);
 
-    /* What there is to say when nothing plays. */
-    struct Around {
-        int volume = 0;
-        bool muted = false;
-        std::string sleep;          /* what is left, or "" */
-        std::string last;           /* a path or a station's name */
-    };
-    /* The file's whole wave, when it is known, instead of what was heard. */
     const std::string& path() const { return path_; }
     bool has_wave() const { return !wave_.empty(); }
     void set_wave(const std::vector<uint8_t>& levels);
+
+    /* What the engine does not say. */
+    struct Around {
+        bool muted = false;
+        bool measuring = false;     /* what plays */
+        std::string sleep;          /* what is left, or "" */
+        std::string last;           /* a path or a station's name */
+    };
     void refresh(const engine::PlayerStatus& s, const Around& a);
 
 private:
-    static constexpr int kStripW = 184, kStripH = 32;
-    void forget(const std::string& path);
-    void draw_strip(int now, bool on);
-    void draw_meters(int volume, bool muted);
+    static constexpr int kBarW = 184, kBarH = 52, kBarTall = kBarH + 2;
+    void column(int x, int h, uint32_t colour);
+    void draw_file(const engine::PlayerStatus& s);
+    void draw_station(const engine::PlayerEngine& engine);
 
-    lv_obj_t *page_, *art_, *kind_, *strip_, *gone_, *left_, *state_, *title_, *artist_, *album_, *speaker_, *track_, *knob_;
-    std::array<lv_obj_t*, 2> meters_{};
+    lv_obj_t *page_, *art_, *kind_, *bar_, *listening_, *live_, *status_, *gone_, *left_, *state_, *title_, *artist_, *album_;
     app::TrackInfoReader reader_;
     app::TrackInfo info_;
-    lv_image_dsc_t art_image_{}, strip_image_{};
-    std::array<uint32_t, kStripW * kStripH> strip_px_{};
-    std::array<uint8_t, kStripW> heard_{};
-    std::vector<uint8_t> wave_;             /* kStripW of it, or none */
-    std::string path_;                      /* whose heard_ is */
-    int last_ = -1;                         /* the column heard last */
-    uint32_t tracks_ = 0;
-    uint32_t moved_at_ = 0;                 /* a station's strip */
-    std::array<double, 2> meter_db_{-60, -60};
-    int volume_ = 0;
-    bool muted_ = false, shown_ = false;
+    lv_image_dsc_t art_image_{}, bar_image_{};
+    std::array<uint32_t, kBarW * kBarTall> px_{};
+    std::vector<uint8_t> wave_;             /* heights, a column each; or none */
+    std::string path_;                      /* whose it is */
+    levelhist_t history_{};
+    uint32_t heard_at_ = 0;
+    int levels_x_ = 0;                      /* right of LIVE */
+    bool shown_ = false;
 };
 
 } // namespace ui
