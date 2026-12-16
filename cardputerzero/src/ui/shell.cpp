@@ -166,6 +166,8 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
     for (size_t i = 0; i < TabCount; i++) {
         words_[i] = label(nav, 12, kDim);
         marks_[i] = box(nav, kKeyX[i] - 20, kNavHeight - 3, 40, 2, kLit);
+        dots_[i] = box(nav, kKeyX[i] - 19, kNavHeight - 3, 38, 2, kBlack);
+        for (int x = 0; x < 38; x += 4) box(dots_[i], x, 0, 2, 2, kLit);
     }
 
     toast_ = label(lv_layer_top(), 14, kText);
@@ -245,10 +247,6 @@ void Shell::collect(app::Settings& s) const {
 void Shell::show(Tab t) {
     place_[tab_] = list_->selected();
     tab_ = t;
-    for (size_t i = 0; i < TabCount; i++) {
-        lv_obj_set_style_text_color(words_[i], lv_color_hex(i == t ? kLit : kDim), 0);
-        visible(marks_[i], i == t);
-    }
     switch (t) {
     case Files:
         list_->set_empty(!unreadable_.empty() ? _("This folder cannot be read.") : _("Nothing here to play."));
@@ -257,6 +255,7 @@ void Shell::show(Tab t) {
     default:      break;
     }
     const auto s = engine_.status();
+    refresh_nav(s);
     list_->set_rows(rows_for(t, s));
     list_->select(place_[t]);
     refresh_page(s);
@@ -360,7 +359,29 @@ void Shell::refresh_title() {
     }
 }
 
+/* In the lists, a line under the one chosen. On the playback page, dots
+ * under where what plays, or is paused, is from; none if nothing does. */
+void Shell::refresh_nav(const engine::PlayerStatus& s) {
+    const bool home = playback_->shown();
+    int at = tab_;
+    if (home) {
+        at = s.state == engine::PlayState::Stopped                     ? TabCount
+           : s.live                                                    ? Radio
+           : s.path.rfind(app::podcasts_root() + "/", 0) == 0            ? Podcast : Files;
+    }
+    const int mark = at + (home ? TabCount + 1 : 0);
+    if (mark == marked_) return;
+    marked_ = mark;
+    for (int i = 0; i < TabCount; i++) {
+        const auto k = static_cast<size_t>(i);
+        lv_obj_set_style_text_color(words_[k], lv_color_hex(i == at ? kLit : kDim), 0);
+        visible(marks_[k], !home && i == at);
+        visible(dots_[k], home && i == at);
+    }
+}
+
 void Shell::refresh_now(const engine::PlayerStatus& s) {
+    refresh_nav(s);
     PlaybackPage::Around a;
     a.muted = muted_;
     if (sleep_at_us_) a.sleep = clock_text(static_cast<uint64_t>(sleeptimer_seconds_left(esp_timer_get_time(), sleep_at_us_)));

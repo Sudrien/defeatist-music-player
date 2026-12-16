@@ -2001,3 +2001,15 @@ board's build under qemu. `albumart.c`, `id3tag.c` and `replaygain.c` compile
 with -Wall -Werror against stand-ins for ESP-IDF's headers. *Not checked:*
 the Tab5's firmware itself; a sidecar a Tab5 wrote; a FAT or exFAT drive on a
 board.
+
+### 9029 -- cardputerzero/: dots under where it plays from
+
+The line under files, podcast, radio, sleep and settings said which list had
+been open last, on the playback page too. It is under the open list only now.
+On the playback page there are dots instead, under files, podcast or radio,
+whichever what plays or is paused is from, and none when nothing does. A file
+anywhere under `~/Podcasts` is a podcast, however it was started.
+
+*Checked:* by pictures, under ASan and UBSan: each of the three, nothing
+playing, and a file playing with another list opened since. *Not checked:* a
+board.

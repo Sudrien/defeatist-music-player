@@ -34,7 +34,8 @@ title. Up and down are the volume there, shown while it changes, left and right
 and a grey block until it has been measured. For a station it is LIVE and the
 levels of the last 40 s, the white mark, and what has come ahead. The cover
 is the file's own, else the episode's or the folder's (`cover.jpg`,
-`folder.png` and so on, as on the Tab5).
+`folder.png` and so on, as on the Tab5). Dots under files, podcast or radio say
+which it is from; in the lists a line is under the one that is open.
 
 Files are measured ahead: the one that plays, the next, and one the cursor has
 been on for a second. That gives each its ReplayGain too, up or down to

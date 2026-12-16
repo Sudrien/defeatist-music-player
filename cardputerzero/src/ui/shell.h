@@ -71,6 +71,7 @@ private:
     void step_volume(int by);
     void refresh_title();
     void show_playback(bool on);
+    void refresh_nav(const engine::PlayerStatus& s);
     void refresh_now(const engine::PlayerStatus& s);
     void refresh_page(const engine::PlayerStatus& s);
     void toast(const std::string& text, int ms);
@@ -109,7 +110,8 @@ private:
     bool measuring_ = false;                /* what is heard */
     std::string rested_on_;                 /* the file under the cursor */
     uint32_t rested_at_ = 0;
-    std::array<lv_obj_t*, TabCount> words_{}, marks_{};
+    std::array<lv_obj_t*, TabCount> words_{}, marks_{}, dots_{};
+    int marked_ = -1;
     lv_obj_t *toast_, *help_;
     std::array<lv_obj_t*, 9> help_words_{};
     int language_ = -1;         /* i18n_lang_t; -1: as the system */
