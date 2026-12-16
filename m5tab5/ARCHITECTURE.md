@@ -2237,3 +2237,21 @@ given late. It fails with each of four of these broken. In the PC build,
 `DEFEATIST_KEYS`' new `\p` in the middle of a search leaves what was typed. The
 arm64 package builds. *Not checked:* a board, a headset, or that the keys'
 bus is USB's there.
+
+### 9041 -- cardputerzero/: the blue marks
+
+On a board, Sym and 3 typed `;` and not `#`. 9021's guess, that Sym comes as
+Shift with a US keyboard's key, was wrong. The keyboard's driver has a map of
+its own for Sym, of codes borrowed from other keys and sent without Shift: 39
+for `#`, which on a US keyboard is `;`. What they stand for is in a map for the
+console beside the driver (m5stack/m5stack-linux-dtoverlays,
+`modules/tca8418-1.0`). So each of the 32 marks was wrong, or nothing.
+
+`sym_key` in `linux_input.cpp` is that map, for a keyboard on I2C and while
+text is typed. None of its codes is one the keyboard sends without Sym. A USB
+keyboard's `;` stays one. The driver also says that its bus is I2C, which 9040
+could not check.
+
+*Checked:* the table against M5Stack's two files, all 32 the same;
+`input_check` types each of them, and letters and digits after, and fails
+without the table. *Not checked:* the fix on a board.

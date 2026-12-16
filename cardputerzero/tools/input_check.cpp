@@ -149,6 +149,15 @@ int main() {
     platform::set_text_entry(true);
     CHECK(press("event3", KEY_PLAYPAUSE) == media('q'), "a headset's play while typing");
     CHECK(press("event0", KEY_Q) == 'q', "a letter typed");
+    /* Sym and each key, in the order of the keys: M5Stack's keymap1. */
+    const std::string marks = "!@#$%^&*()~`_-+=[]{};:'\"<>\\|,./?";
+    const int sym[] = {26, 27, 39, 40, 41, 43, 51, 52, 53, 94, 55, 69, 70, 71, 72, 73, 74, 75, 76, 77,
+                       79, 80, 81, 82, 83, 85, 86, 89, 90, 91, 92, 93};
+    CHECK(marks.size() == std::size(sym), "as many marks as keys");
+    for (size_t i = 0; i < marks.size(); i++) CHECK(press("event0", sym[i]) == static_cast<uint32_t>(marks[i]), "a blue mark");
+    send("event0", KEY_LEFTSHIFT, 1);
+    CHECK(press("event0", KEY_A) == 'A' && press("event0", KEY_3) == '#', "with Shift");
+    send("event0", KEY_LEFTSHIFT, 0);
     platform::set_text_entry(false);
 
     /* Unplugged with a key down: released, once. */
@@ -167,6 +176,9 @@ int main() {
     plug("event3", BUS_USB, {KEY_ESC, KEY_A, KEY_PLAYPAUSE});
     run(400);
     CHECK(press("event3", KEY_A) == 'a' && press("event3", KEY_PLAYPAUSE) == media('q'), "a USB keyboard");
+    platform::set_text_entry(true);
+    CHECK(press("event3", KEY_SEMICOLON) == ';', "its ; is one");
+    platform::set_text_entry(false);
     const int old = fakes["event3"].fd;
     fs::remove(dir / "event3");
     plug("event3", BUS_USB, remote);

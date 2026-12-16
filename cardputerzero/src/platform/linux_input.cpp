@@ -53,6 +53,7 @@ struct EvdevKeypad {
     int fd{-1};
     std::string name;         /* event5 */
     bool usb{false};
+    bool built_in{false};     /* the board's, on I2C */
     bool gone{false};         /* unplugged: for watch_devices to delete */
     lv_indev_state_t state{LV_INDEV_STATE_RELEASED};
     uint32_t key{0};
@@ -210,9 +211,27 @@ void key_event_cb(lv_event_t* event) {
 }
 
 #if !USE_DESKTOP
-/* The character a key types. Linux has no codes for : or ~, only Shift
- * with ; and `, as a US keyboard has them; so the keyboard's Sym must come
- * as that. Not tried on a board. */
+/* The blue marks. With Sym the board's keyboard sends codes borrowed from
+ * other keys, 39 (a US keyboard's ;) for #, and no Shift; the marks are in
+ * the order of the keys. They are M5Stack's: tca8418_m5stack.dts has the
+ * codes and tca8418_keypad_m5stack_keymap.map what they stand for
+ * (m5stack/m5stack-linux-dtoverlays). None is a code the keyboard sends
+ * without Sym. 0 for any other. */
+uint32_t sym_key(uint16_t code) {
+    static const struct { uint8_t code; char c; } kMarks[] = {
+        {26, '!'}, {27, '@'}, {39, '#'}, {40, '$'}, {41, '%'}, {43, '^'}, {51, '&'}, {52, '*'}, {53, '('}, {94, ')'},
+        {55, '~'}, {69, '`'}, {70, '_'}, {71, '-'}, {72, '+'}, {73, '='}, {74, '['}, {75, ']'}, {76, '{'}, {77, '}'},
+        {79, ';'}, {80, ':'}, {81, '\''}, {82, '"'}, {83, '<'}, {85, '>'}, {86, '\\'}, {89, '|'},
+        {90, ','}, {91, '.'}, {92, '/'}, {93, '?'},
+    };
+    for (const auto& k : kMarks) {
+        if (k.code == code) return static_cast<uint32_t>(k.c);
+    }
+    return 0;
+}
+
+/* The character a key types, on a US keyboard, which the board's is but for
+ * Sym. */
 uint32_t text_key(uint16_t code, bool shift) {
     static const struct { uint16_t code; char plain, shifted; } kKeys[] = {
         {KEY_A, 'a', 'A'}, {KEY_B, 'b', 'B'}, {KEY_C, 'c', 'C'}, {KEY_D, 'd', 'D'}, {KEY_E, 'e', 'E'},
@@ -360,9 +379,9 @@ uint32_t map_usb_media_key(uint16_t code) {
     }
 }
 
-bool is_usb(int fd) {
+uint16_t bus_of(int fd) {
     input_id id{};
-    return ioctl(fd, EVIOCGID, &id) >= 0 && id.bustype == BUS_USB;
+    return ioctl(fd, EVIOCGID, &id) >= 0 ? id.bustype : 0;
 }
 
 bool has_our_keys(int fd, bool usb) {
@@ -405,7 +424,8 @@ void evdev_read_cb(lv_indev_t* indev, lv_indev_data_t* data) {
             continue;
         }
         const uint32_t media = keypad->usb ? map_usb_media_key(input.code) : 0;
-        const uint32_t text = text_entry ? text_key(input.code, shift_down) : 0;
+        const uint32_t mark = text_entry && keypad->built_in ? sym_key(input.code) : 0;
+        const uint32_t text = mark ? mark : text_entry ? text_key(input.code, shift_down) : 0;
         const auto key = media ? media : text ? text : map_evdev_key(input.code);
         const bool again = text_entry ? key == LV_KEY_BACKSPACE : repeats(key);
         if (!key || (input.value == 2 && !again)) {
@@ -442,11 +462,12 @@ void evdev_delete_cb(lv_event_t* event) {
     delete keypad;
 }
 
-lv_indev_t* create_keypad_from_fd(int fd, const char* name, bool usb) {
+lv_indev_t* create_keypad_from_fd(int fd, const char* name, uint16_t bus) {
     auto* keypad = new EvdevKeypad;
     keypad->fd = fd;
     keypad->name = name;
-    keypad->usb = usb;
+    keypad->usb = bus == BUS_USB;
+    keypad->built_in = bus == BUS_I2C;
 
     auto* indev = lv_indev_create();
     if (!indev) {
@@ -475,15 +496,15 @@ lv_indev_t* try_create_keypad(const char* path) {
         return nullptr;
     }
 
-    const bool usb = is_usb(fd);
-    if (!has_our_keys(fd, usb)) {
+    const uint16_t bus = bus_of(fd);
+    if (!has_our_keys(fd, bus == BUS_USB)) {
         close(fd);
         return nullptr;
     }
 
     LV_LOG_INFO("using evdev key input %s", path);
     const char* slash = std::strrchr(path, '/');
-    return create_keypad_from_fd(fd, slash ? slash + 1 : path, usb);
+    return create_keypad_from_fd(fd, slash ? slash + 1 : path, bus);
 }
 
 EvdevKeypad* keypad_of(lv_indev_t* indev) {
