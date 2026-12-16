@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <utility>
 
 #include "lvgl.h"
 #include "podparse.h"
@@ -28,7 +29,7 @@ std::string length_text(int sec) {
 
 } // namespace
 
-PodcastPage::PodcastPage() : key_(app::read_index_key()) { read_top(); }
+PodcastPage::PodcastPage() : key_(app::read_index_key()), key_works_(!key_.key.empty()) { read_top(); }
 
 void PodcastPage::read_top() { top_ = kept_ = app::read_shows(); }
 
@@ -58,17 +59,28 @@ void PodcastPage::look() {
     const uint32_t before = version_;
     source_.answer(answer_, version_);
     if (version_ == before) return;
+    if (checking_) {
+        if (answer_.state == State::Asking) return;
+        checking_ = false;
+        checked_ = answer_.state;
+        if (checked_ != State::Here) return;
+        key_works_ = key_news_ = true;
+        app::write_index_key(key_);
+        if (level_ != Form) return;
+        /* On with what it was wanted for. The question was the list of the
+         * most listened, so that is here. */
+        level_ = Top;
+        read_top();
+        if (action_ == Search) start_typing(Term);
+        else if (action_ == Popular) level_ = Found;
+    }
     if (level_ == Found) {
         found_ = answer_.shows;
-        if (answer_.state == State::Here && !key_tried_) key_tried_ = app::write_index_key(key_);
     } else if (level_ == Episodes) {
         if (show_.title.empty()) show_.title = answer_.show.title;
         merge();
     }
-    if (answer_.state == State::Refused) {
-        key_ = {};
-        key_tried_ = true;
-    }
+    if (answer_.state == State::Refused) key_works_ = false;
 }
 
 std::vector<Row> PodcastPage::rows(const engine::PlayerStatus& s) {
@@ -82,6 +94,15 @@ std::vector<Row> PodcastPage::rows(const engine::PlayerStatus& s) {
         v.push_back({_("search by name"), LV_SYMBOL_RIGHT, false});
         v.push_back({_("most listened"), LV_SYMBOL_RIGHT, false});
         v.push_back({_("add by address"), LV_SYMBOL_RIGHT, false});
+        if (!key_works_) v.push_back({_("Podcast Index key"), LV_SYMBOL_RIGHT, false});
+    } else if (level_ == Form) {
+        const auto brief = [](const std::string& t) { return t.size() <= 20 ? t : t.substr(0, 10) + "..." + t.substr(t.size() - 4); };
+        v.push_back({_("key"), key_.key.empty() ? "api.podcastindex.org" : brief(key_.key), false});      /* where to get one */
+        v.push_back({_("secret"), brief(key_.secret), false});
+        v.push_back({_("check and keep"), checking_                      ? _("checking")
+                                          : checked_ == State::Refused  ? _("refused: is the clock right?")
+                                          : checked_ == State::NoAnswer ? _("no answer: is there a network?")
+                                                                        : LV_SYMBOL_RIGHT, false});
     } else if (level_ == Found) {
         for (const auto& p : found_) v.push_back({p.title, kept(p) ? LV_SYMBOL_OK : LV_SYMBOL_RIGHT, false});
     } else if (level_ == Episodes) {
@@ -124,6 +145,7 @@ std::string PodcastPage::title() const {
     switch (level_) {
     case Found:    return action_ == Search ? term_ : _("most listened");
     case Episodes: return show_.title;
+    case Form:     return "Podcast Index";
     case Typing:   return field_ == Term ? _("search by name") : field_ == Address ? _("add by address") : "Podcast Index";
     default:       return "";
     }
@@ -132,13 +154,13 @@ std::string PodcastPage::title() const {
 void PodcastPage::start_typing(Field f) {
     level_ = Typing;
     field_ = f;
-    text_.clear();
+    text_ = f == Key ? key_.key : f == Secret ? key_.secret : "";
 }
 
 void PodcastPage::ask(Action a) {
     action_ = a;
-    if (key_.key.empty() || key_.secret.empty()) {
-        start_typing(Key);
+    if (!key_works_) {
+        open_form(a);
         return;
     }
     if (a == Search && term_.empty()) {
@@ -146,13 +168,31 @@ void PodcastPage::ask(Action a) {
         return;
     }
     level_ = Found;
+    checking_ = false;
     found_.clear();
     kept_ = app::read_shows();
     if (a == Search) source_.ask_search(term_, key_);
     else source_.ask_popular(key_);
 }
 
+void PodcastPage::open_form(Action then) {
+    action_ = then;
+    level_ = Form;
+    form_row_ = key_.key.empty() ? KeyRow : key_.secret.empty() ? SecretRow : CheckRow;
+    if (!checking_) checked_ = State::Here;
+}
+
+void PodcastPage::check() {
+    if (key_.key.empty() || key_.secret.empty()) {
+        start_typing(key_.key.empty() ? Key : Secret);
+        return;
+    }
+    checking_ = true;
+    source_.ask_popular(key_);
+}
+
 void PodcastPage::open_show(const app::Show& s, Level from) {
+    checking_ = false;
     from_ = from;
     level_ = Episodes;
     show_ = s;
@@ -173,7 +213,15 @@ std::string PodcastPage::activate(int row) {
         } else if (row - n < ActionCount) {
             term_.clear();
             ask(static_cast<Action>(row - n));
+        } else {
+            open_form(Add);
         }
+        return "";
+    }
+    if (level_ == Form) {
+        form_row_ = row;
+        if (row == CheckRow) check();
+        else start_typing(row == KeyRow ? Key : Secret);
         return "";
     }
     if (level_ == Found) {
@@ -200,9 +248,13 @@ int PodcastPage::up() {
         kept_ = app::read_shows();
         return found_row_;
     }
+    if (level_ == Typing && (field_ == Key || field_ == Secret)) {
+        level_ = Form;
+        return form_row_;
+    }
     level_ = Top;
     read_top();
-    return std::min(top_row_, static_cast<int>(top_.size()) + ActionCount - 1);
+    return std::min(top_row_, static_cast<int>(top_.size()) + ActionCount - (key_works_ ? 1 : 0));
 }
 
 void PodcastPage::type(uint32_t key) {
@@ -231,13 +283,20 @@ void PodcastPage::type(uint32_t key) {
     }
     case Key:
         key_.key = text_;
-        key_.secret.clear();
-        start_typing(Secret);
+        checking_ = false;
+        checked_ = State::Here;
+        if (key_.secret.empty()) {
+            form_row_ = SecretRow;
+            start_typing(Secret);
+        } else {
+            open_form(action_);
+        }
         break;
     case Secret:
         key_.secret = text_;
-        key_tried_ = false;         /* kept once it has been answered */
-        ask(action_);
+        checking_ = false;
+        checked_ = State::Here;
+        open_form(action_);
         break;
     }
 }
@@ -274,7 +333,9 @@ PodcastPage::Remove PodcastPage::remove(int row, std::string& path) {
 }
 
 PodcastPage::News PodcastPage::news() {
+    look();
     News n;
+    n.key = std::exchange(key_news_, false);
     Downloads::Item i;
     if (!downloads_.take_ended(i)) return n;
     n.state = i.state;

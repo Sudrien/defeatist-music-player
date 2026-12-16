@@ -71,6 +71,8 @@ en:
     # ui/podcast_page.cpp
     "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": ~
     # ui/podcast_page.cpp
+    "Podcast Index key": ~
+    # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": ~
     # ui/playback_page.cpp
     "Reconnecting": ~
@@ -88,6 +90,8 @@ en:
     "The brightness cannot be changed": ~
     # ui/shell.cpp
     "The download failed": ~
+    # ui/shell.cpp
+    "The key works, and is kept": ~
     # ui/shell.cpp
     "The screenshot could not be saved": ~
     # ui/shell.cpp
@@ -116,6 +120,10 @@ en:
     "built in": ~
     # ui/shell.cpp
     "cannot be opened": ~
+    # ui/podcast_page.cpp
+    "check and keep": ~
+    # ui/podcast_page.cpp
+    "checking": ~
     # ui/radio_page.cpp
     "classical": ~
     # ui/radio_page.cpp
@@ -132,6 +140,8 @@ en:
     "keep a station or a podcast": ~
     # ui/radio_page.cpp
     "kept stations": ~
+    # ui/podcast_page.cpp
+    "key": ~
     # ui/radio_page.cpp
     "metal": ~
     # ui/podcast_page.cpp, ui/radio_page.cpp
@@ -142,6 +152,8 @@ en:
     "mute, quieter, louder": ~
     # ui/radio_page.cpp
     "news": ~
+    # ui/podcast_page.cpp
+    "no answer: is there a network?": ~
     # ui/shell.cpp
     "none found": ~
     # ui/shell.cpp
@@ -172,6 +184,8 @@ en:
     "radio": ~
     # ui/radio_page.cpp
     "radio-browser.info does not answer. Is there a network?": ~
+    # ui/podcast_page.cpp
+    "refused: is the clock right?": ~
     # ui/shell.cpp
     "repeat the folder": ~
     # ui/shell.cpp
@@ -180,6 +194,8 @@ en:
     "rock": ~
     # ui/podcast_page.cpp, ui/radio_page.cpp
     "search by name": ~
+    # ui/podcast_page.cpp
+    "secret": ~
     # ui/shell.cpp
     "settings": ~
     # ui/shell.cpp

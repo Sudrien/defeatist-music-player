@@ -67,8 +67,10 @@ gone on with from where it was left. At its end comes the next by date.
 *Add by address* takes the address of a podcast's feed, and needs no
 account. The search and *most listened* are [Podcast
 Index](https://podcastindex.org)'s, which asks for a key of your own: free,
-from api.podcastindex.org. Type the two parts when asked, capitals with
-Shift and the blue marks with Sym, or put them on two lines in
+from api.podcastindex.org. While there is none that works, *Podcast Index key* is
+the last row of the podcast list: Enter there, type the key and the secret,
+capitals with Shift and the blue marks with Sym, and *check and keep*. It is
+kept once Podcast Index has accepted it. Or put the two on two lines in
 `~/.config/defeatist/podcastindex`.
 
 The folder is laid out as the Tab5's `Podcasts` is, and may be copied

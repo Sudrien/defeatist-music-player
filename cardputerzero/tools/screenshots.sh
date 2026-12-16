@@ -89,6 +89,7 @@ shot files    4500 "$album\\nv"
 shot playing  9000 "$album\\neeeee"
 shot alike    4500 '\nx\nxx'
 shot podcast  5500 '5\n\w\nvx\n'
+shot key      3000 '5xxxxxx'
 shot radio    2500 '6x'
 shot stations 6500 '6xxxxxxx\nkxxk'
 shot listening 22000 '6xxxxxxx\n\n'

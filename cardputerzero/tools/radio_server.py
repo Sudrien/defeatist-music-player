@@ -19,6 +19,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        if self.path.startswith("/api/") and self.headers.get("X-Auth-Key", "").startswith("BAD"):
+            self.send_error(401)
+            return
         self.send_response(200)
         if self.path.startswith("/m3u/"):
             base = f"http://127.0.0.1:{self.server.server_port}"

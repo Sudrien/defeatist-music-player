@@ -2040,3 +2040,24 @@ nothing plays.
 *Checked:* by pictures, under ASan and UBSan: from files, radio and settings,
 out of folders to it, back again, and with nothing playing. *Not checked:* a
 board.
+
+### 9032 -- cardputerzero/: a form for the Podcast Index key
+
+The key was asked for only once a search or "most listened" had been chosen,
+and nothing on the list said that there was such a thing. Now:
+
+- **"Podcast Index key" is the last row of the podcast list while none is
+  known to work**: none has been entered, or the one there was refused.
+- **Behind it is a form**: the key, the secret, and "check and keep", which
+  asks Podcast Index and says beside itself what came of it. What was typed
+  stays to be put right, where a refusal used to throw it away. It is written
+  down only once accepted, as before.
+- A search or "most listened" without a key opens the same form, and goes on
+  by itself when the key is accepted.
+
+A key put in the file by hand is taken to work until it is refused.
+
+*Checked:* by pictures, under ASan and UBSan, against a server of our own:
+accepted, refused, no answer, left half way, and going on to a search and to
+the most listened. *Not checked:* Podcast Index itself; a board. The eight new
+strings have not been read by native speakers.

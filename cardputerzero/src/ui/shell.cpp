@@ -578,6 +578,15 @@ void Shell::look_at_podcasts(const engine::PlayerStatus& s) {
     if (s.state != engine::PlayState::Stopped && !s.live) positions_.note(s.path, s.pos_ms, s.len_sec);
     if (ticks_ % 40 == 0) positions_.save();
     const auto n = podcast_.news();
+    if (n.key) {
+        toast(_("The key works, and is kept"), 2500);
+        if (tab_ == Podcast) {          /* it may have gone on by itself */
+            platform::set_text_entry(typing());
+            list_->select(0);
+            refresh_page(s);
+            refresh_title();
+        }
+    }
     if (n.state == net::Downloads::State::Done) {
         if (!n.play.empty() && s.state == engine::PlayState::Stopped) play_file(n.play);
         else toast(std::string(LV_SYMBOL_DOWNLOAD "  ") + n.name, 2500);
@@ -602,9 +611,10 @@ void Shell::activate() {
         const std::string before = tab_ == Radio ? radio_.title() : podcast_.title();
         if (tab_ == Radio) play_station(radio_.activate(i));
         else if (const std::string file = podcast_.activate(i); !file.empty()) choose_file(file);
-        if ((tab_ == Radio ? radio_.title() : podcast_.title()) != before) list_->select(0);
+        const bool moved = (tab_ == Radio ? radio_.title() : podcast_.title()) != before;
         platform::set_text_entry(typing());
         refresh_page(engine_.status());
+        if (moved) list_->select(tab_ == Podcast ? podcast_.row() : 0);
         return;
     }
     if (tab_ == Files && i < static_cast<int>(entries_.size())) {
@@ -673,8 +683,8 @@ void Shell::key(uint32_t k, bool held) {
         if (tab_ == Radio) radio_.type(k);
         else podcast_.type(k);
         platform::set_text_entry(typing());
-        if (!typing()) list_->select(0);
         refresh_page(engine_.status());
+        if (!typing()) list_->select(tab_ == Podcast ? podcast_.row() : 0);
         return;
     }
     if (playback_->shown()) {

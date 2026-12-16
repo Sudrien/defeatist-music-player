@@ -71,6 +71,8 @@ ja:
     # ui/podcast_page.cpp
     "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": "Podcast Index にはキーが必要です（api.podcastindex.org で無料）。キーを入力して Enter："
     # ui/podcast_page.cpp
+    "Podcast Index key": "Podcast Index のキー"
+    # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": "Podcast Index がキーを拒否しました。時計は合っていますか？"
     # ui/playback_page.cpp
     "Reconnecting": "再接続中"
@@ -88,6 +90,8 @@ ja:
     "The brightness cannot be changed": "明るさを変えられません"
     # ui/shell.cpp
     "The download failed": "ダウンロードに失敗しました"
+    # ui/shell.cpp
+    "The key works, and is kept": "キーを確認し、保存しました"
     # ui/shell.cpp
     "The screenshot could not be saved": "画面を保存できませんでした"
     # ui/shell.cpp
@@ -116,6 +120,10 @@ ja:
     "built in": "内蔵"
     # ui/shell.cpp
     "cannot be opened": "開けません"
+    # ui/podcast_page.cpp
+    "check and keep": "確認して保存"
+    # ui/podcast_page.cpp
+    "checking": "確認中"
     # ui/radio_page.cpp
     "classical": "クラシック"
     # ui/radio_page.cpp
@@ -132,6 +140,8 @@ ja:
     "keep a station or a podcast": "局や番組を保存"
     # ui/radio_page.cpp
     "kept stations": "保存した局"
+    # ui/podcast_page.cpp
+    "key": "キー"
     # ui/radio_page.cpp
     "metal": "メタル"
     # ui/podcast_page.cpp, ui/radio_page.cpp
@@ -142,6 +152,8 @@ ja:
     "mute, quieter, louder": "消音、音量を下げる、上げる"
     # ui/radio_page.cpp
     "news": "ニュース"
+    # ui/podcast_page.cpp
+    "no answer: is there a network?": "応答なし。ネットワークは？"
     # ui/shell.cpp
     "none found": "見つかりません"
     # ui/shell.cpp
@@ -172,6 +184,8 @@ ja:
     "radio": "ラジオ"
     # ui/radio_page.cpp
     "radio-browser.info does not answer. Is there a network?": "radio-browser.info が応答しません。ネットワークにつながっていますか？"
+    # ui/podcast_page.cpp
+    "refused: is the clock right?": "拒否されました。時計は合っていますか？"
     # ui/shell.cpp
     "repeat the folder": "フォルダを繰り返す"
     # ui/shell.cpp
@@ -180,6 +194,8 @@ ja:
     "rock": "ロック"
     # ui/podcast_page.cpp, ui/radio_page.cpp
     "search by name": "名前で検索"
+    # ui/podcast_page.cpp
+    "secret": "シークレット"
     # ui/shell.cpp
     "settings": "設定"
     # ui/shell.cpp

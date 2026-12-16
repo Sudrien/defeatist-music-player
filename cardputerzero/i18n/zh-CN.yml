@@ -71,6 +71,8 @@ zh-CN:
     # ui/podcast_page.cpp
     "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": "Podcast Index 需要密钥，可在 api.podcastindex.org 免费获取。输入密钥，然后按 Enter："
     # ui/podcast_page.cpp
+    "Podcast Index key": "Podcast Index 密钥"
+    # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": "Podcast Index 拒绝了密钥。时钟准确吗？"
     # ui/playback_page.cpp
     "Reconnecting": "重新连接中"
@@ -88,6 +90,8 @@ zh-CN:
     "The brightness cannot be changed": "无法调节亮度"
     # ui/shell.cpp
     "The download failed": "下载失败"
+    # ui/shell.cpp
+    "The key works, and is kept": "密钥有效，已保存"
     # ui/shell.cpp
     "The screenshot could not be saved": "截图无法保存"
     # ui/shell.cpp
@@ -116,6 +120,10 @@ zh-CN:
     "built in": "内置"
     # ui/shell.cpp
     "cannot be opened": "无法打开"
+    # ui/podcast_page.cpp
+    "check and keep": "检查并保存"
+    # ui/podcast_page.cpp
+    "checking": "正在检查"
     # ui/radio_page.cpp
     "classical": "古典"
     # ui/radio_page.cpp
@@ -132,6 +140,8 @@ zh-CN:
     "keep a station or a podcast": "保存电台或播客"
     # ui/radio_page.cpp
     "kept stations": "已保存的电台"
+    # ui/podcast_page.cpp
+    "key": "密钥"
     # ui/radio_page.cpp
     "metal": "金属"
     # ui/podcast_page.cpp, ui/radio_page.cpp
@@ -142,6 +152,8 @@ zh-CN:
     "mute, quieter, louder": "静音、减小、增大音量"
     # ui/radio_page.cpp
     "news": "新闻"
+    # ui/podcast_page.cpp
+    "no answer: is there a network?": "无响应：有网络吗？"
     # ui/shell.cpp
     "none found": "未找到"
     # ui/shell.cpp
@@ -172,6 +184,8 @@ zh-CN:
     "radio": "电台"
     # ui/radio_page.cpp
     "radio-browser.info does not answer. Is there a network?": "radio-browser.info 没有响应。网络连接了吗？"
+    # ui/podcast_page.cpp
+    "refused: is the clock right?": "被拒绝：时钟准确吗？"
     # ui/shell.cpp
     "repeat the folder": "循环文件夹"
     # ui/shell.cpp
@@ -180,6 +194,8 @@ zh-CN:
     "rock": "摇滚"
     # ui/podcast_page.cpp, ui/radio_page.cpp
     "search by name": "按名称搜索"
+    # ui/podcast_page.cpp
+    "secret": "密文"
     # ui/shell.cpp
     "settings": "设置"
     # ui/shell.cpp

@@ -71,6 +71,8 @@ es:
     # ui/podcast_page.cpp
     "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": "Podcast Index pide una clave, gratis en api.podcastindex.org. La clave, luego Enter:"
     # ui/podcast_page.cpp
+    "Podcast Index key": "clave de Podcast Index"
+    # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": "Podcast Index rechazó la clave. ¿Está bien la hora?"
     # ui/playback_page.cpp
     "Reconnecting": "Reconectando"
@@ -88,6 +90,8 @@ es:
     "The brightness cannot be changed": "No se puede cambiar el brillo"
     # ui/shell.cpp
     "The download failed": "La descarga falló"
+    # ui/shell.cpp
+    "The key works, and is kept": "La clave funciona y se ha guardado"
     # ui/shell.cpp
     "The screenshot could not be saved": "No se pudo guardar la captura"
     # ui/shell.cpp
@@ -116,6 +120,10 @@ es:
     "built in": "integrada"
     # ui/shell.cpp
     "cannot be opened": "no se puede abrir"
+    # ui/podcast_page.cpp
+    "check and keep": "comprobar y guardar"
+    # ui/podcast_page.cpp
+    "checking": "comprobando"
     # ui/radio_page.cpp
     "classical": "clásica"
     # ui/radio_page.cpp
@@ -132,6 +140,8 @@ es:
     "keep a station or a podcast": "guardar emisora o pódcast"
     # ui/radio_page.cpp
     "kept stations": "emisoras guardadas"
+    # ui/podcast_page.cpp
+    "key": "clave"
     # ui/radio_page.cpp
     "metal": "metal"
     # ui/podcast_page.cpp, ui/radio_page.cpp
@@ -142,6 +152,8 @@ es:
     "mute, quieter, louder": "silencio, más bajo, más alto"
     # ui/radio_page.cpp
     "news": "noticias"
+    # ui/podcast_page.cpp
+    "no answer: is there a network?": "sin respuesta: ¿hay red?"
     # ui/shell.cpp
     "none found": "ninguna"
     # ui/shell.cpp
@@ -172,6 +184,8 @@ es:
     "radio": "radio"
     # ui/radio_page.cpp
     "radio-browser.info does not answer. Is there a network?": "radio-browser.info no responde. ¿Hay red?"
+    # ui/podcast_page.cpp
+    "refused: is the clock right?": "rechazada: ¿está bien la hora?"
     # ui/shell.cpp
     "repeat the folder": "repetir la carpeta"
     # ui/shell.cpp
@@ -180,6 +194,8 @@ es:
     "rock": "rock"
     # ui/podcast_page.cpp, ui/radio_page.cpp
     "search by name": "buscar por nombre"
+    # ui/podcast_page.cpp
+    "secret": "secreto"
     # ui/shell.cpp
     "settings": "ajustes"
     # ui/shell.cpp
