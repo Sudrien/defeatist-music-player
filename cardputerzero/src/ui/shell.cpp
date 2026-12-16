@@ -22,12 +22,13 @@
 #include "sleeptimer.h"
 #include "store_status_assets.h"
 #include "style.h"
+#include "widgets.h"
 #include "tr.h"
 
 namespace ui {
 namespace {
 
-constexpr int kPage = 5;        /* the rows that show */
+constexpr int kPage = 6;        /* the rows that show */
 
 /* The keys' centres under the screen, in its pixels (the sibling apps'). */
 constexpr std::array<int, 5> kKeyX = {54, 109, 162, 213, 266};
@@ -43,34 +44,6 @@ const char* order_name(play_order_t o) {
     case PLAY_ORDER_REPEAT_ALL: return _("repeat the folder");
     default:                    return _("the folder once");
     }
-}
-
-lv_obj_t* box(lv_obj_t* parent, int x, int y, int w, int h, uint32_t colour) {
-    lv_obj_t* o = lv_obj_create(parent);
-    lv_obj_remove_style_all(o);
-    lv_obj_set_pos(o, x, y);
-    lv_obj_set_size(o, w, h);
-    lv_obj_set_style_bg_color(o, lv_color_hex(colour), 0);
-    lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-    return o;
-}
-
-lv_obj_t* label(lv_obj_t* parent, int size, uint32_t colour) {
-    lv_obj_t* o = lv_label_create(parent);
-    lv_obj_set_style_text_font(o, font(size), 0);
-    lv_obj_set_style_text_color(o, lv_color_hex(colour), 0);
-    lv_label_set_text(o, "");
-    return o;
-}
-
-void set_text(lv_obj_t* l, const std::string& t) {
-    if (t != lv_label_get_text(l)) lv_label_set_text(l, t.c_str());
-}
-
-void visible(lv_obj_t* o, bool on) {
-    if (on) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
-    else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
 }
 
 /* The keyboard's arrows, filled as they are printed on it: how much of each
@@ -186,17 +159,7 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
     page_ = box(s, 0, kTitleHeight, kWidth, kContentHeight, kBlack);
     list_ = std::make_unique<ListView>(page_, kContentHeight);
 
-    lv_obj_t* now = box(s, 0, kTitleHeight + kContentHeight, kWidth, kNowHeight, kCard);
-    now_mark_ = label(now, 12, kLit);
-    lv_obj_set_style_text_font(now_mark_, &lv_font_montserrat_12, 0);
-    lv_obj_align(now_mark_, LV_ALIGN_LEFT_MID, 8, -1);
-    now_time_ = label(now, 12, kDim);
-    lv_obj_align(now_time_, LV_ALIGN_RIGHT_MID, -8, -1);
-    now_text_ = label(now, 12, kText);
-    lv_label_set_long_mode(now_text_, LV_LABEL_LONG_SCROLL_CIRCULAR);
-    lv_obj_set_width(now_text_, 180);
-    lv_obj_align(now_text_, LV_ALIGN_LEFT_MID, 26, -1);
-    now_line_ = box(now, 0, kNowHeight - 2, 0, 2, kLit);
+    playback_ = std::make_unique<PlaybackPage>(s);
 
     lv_obj_t* nav = box(s, 0, kHeight - kNavHeight, kWidth, kNavHeight, kBlack);
     for (size_t i = 0; i < TabCount; i++) {
@@ -216,13 +179,13 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
     visible(toast_, false);
 
     help_ = box(lv_layer_top(), 0, kTitleHeight, kWidth, kHeight - kTitleHeight, kBlack);
-    const std::array<const char*, 8> keys = {"F X Z C", "Enter", "Q", "W  E", "A  S  D", "P  N", "K", "Esc"};
+    const std::array<const char*, 9> keys = {"F X Z C", "Enter", "Tab  V", "Q", "W  E", "A  S  D", "P  N", "K", "Esc"};
     for (size_t i = 0; i < keys.size(); i++) {
         lv_obj_t* k = label(help_, 14, kLit);
         lv_label_set_text(k, keys[i]);
-        lv_obj_set_pos(k, 12, static_cast<int>(i) * 18);
+        lv_obj_set_pos(k, 12, static_cast<int>(i) * 33 / 2);
         help_words_[i] = label(help_, 14, kText);
-        lv_obj_set_pos(help_words_[i], 92, static_cast<int>(i) * 18);
+        lv_obj_set_pos(help_words_[i], 92, static_cast<int>(i) * 33 / 2);
     }
     visible(help_, false);
     set_language(language_of(settings.language));
@@ -233,6 +196,10 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
     show(Files);
     refresh_status();
     lv_timer_create([](lv_timer_t* t) { static_cast<Shell*>(lv_timer_get_user_data(t))->tick(); }, 250, this);
+    lv_timer_create([](lv_timer_t* t) {
+        auto* me = static_cast<Shell*>(lv_timer_get_user_data(t));
+        me->playback_->hear(me->engine_.status(), me->engine_.take_peaks());
+    }, 50, this);
 }
 
 void Shell::apply_volume() { engine_.set_volume(muted_ ? 0 : volume_); }
@@ -253,8 +220,8 @@ void Shell::set_language(int language) {
         lv_label_set_text(words_[i], names[i]);
         lv_obj_align(words_[i], LV_ALIGN_CENTER, kKeyX[i] - kWidth / 2, 0);
     }
-    const std::array<const char*, 8> help = {
-        _("up, down, left, right"), _("play, open, change"), _("play, pause"),
+    const std::array<const char*, 9> help = {
+        _("up, down, left, right"), _("play, open, change"), _("what is playing, and back"), _("play, pause"),
         _("10 s back, 10 s on"), _("mute, quieter, louder"), _("previous, next"),
         _("keep a station or a podcast"), _("out of a folder; held, exit"),
     };
@@ -364,6 +331,13 @@ void Shell::refresh_title() {
     if (tab_ == SettingsTab || (tab_ == Files && i < entries_.size() && entries_[i].folder) || (tab_ == Radio && !radio_.inside()) ||
         (tab_ == Podcast && podcast_.opens() && !list_->rows().empty())) right = true;
     std::array<bool, 4> on = {rows, rows, left, right};
+    if (playback_->shown()) {
+        const auto s = engine_.status();
+        const bool file = s.state != engine::PlayState::Stopped && !s.live;
+        on = {true, true, file, file};      /* volume; 10 s */
+        t = s.live ? _("radio") : base(s.path.substr(0, s.path.rfind('/') == std::string::npos ? 0 : s.path.rfind('/')));
+        if (t.empty()) t = "Defeatist";
+    }
     if (!lv_obj_has_flag(help_, LV_OBJ_FLAG_HIDDEN)) on = {};
     constexpr int kGap = 5;
     int wide = 0;
@@ -384,31 +358,20 @@ void Shell::refresh_title() {
 }
 
 void Shell::refresh_now(const engine::PlayerStatus& s) {
-    const bool on = s.state != engine::PlayState::Stopped;
-    set_text(now_mark_, !on ? "" : s.state == engine::PlayState::Paused ? LV_SYMBOL_PAUSE : LV_SYMBOL_PLAY);
-    if (s.live) {
-        const std::string name = s.station.empty() ? s.path : s.station;
-        const char* state = !on                                              ? _("No signal")
-                          : s.state == engine::PlayState::Paused             ? nullptr
-                          : s.live_state == engine::LiveState::Connecting   ? _("Connecting")
-                          : s.live_state == engine::LiveState::Buffering    ? _("Buffering")
-                          : s.live_state == engine::LiveState::Reconnecting ? _("Reconnecting")
-                                                                            : nullptr;
-        set_text(now_text_, state ? std::string(state) + ": " + name : s.title.empty() ? name : s.title + "  -  " + name);
-    } else if (!on && !s.error.empty()) set_text(now_text_, std::string(_("Would not play: ")) + base(s.error));
-    else if (on) set_text(now_text_, base(s.path));
-    else if (!last_station_.empty()) set_text(now_text_, last_station_name_);
-    else set_text(now_text_, last_track_.empty() ? _("Nothing playing") : base(last_track_));
-    std::string t = on ? clock_text(s.pos_ms / 1000) : "";
-    if (on && s.len_sec) t += " / " + clock_text(s.len_sec);
-    if (muted_) t = std::string(LV_SYMBOL_MUTE " ") + t;
-    if (sleep_at_us_) t = std::string(LV_SYMBOL_EYE_CLOSE " ") + t;
-    set_text(now_time_, t);
-    lv_obj_update_layout(now_time_);
-    lv_obj_align(now_time_, LV_ALIGN_RIGHT_MID, -8, -1);
-    lv_obj_set_width(now_text_, kWidth - 26 - 16 - lv_obj_get_width(now_time_));
-    const uint64_t len = uint64_t{s.len_sec} * 1000;
-    lv_obj_set_width(now_line_, on && len ? static_cast<int>(std::min(s.pos_ms, len) * kWidth / len) : 0);
+    PlaybackPage::Around a;
+    a.volume = volume_;
+    a.muted = muted_;
+    if (sleep_at_us_) a.sleep = clock_text(static_cast<uint64_t>(sleeptimer_seconds_left(esp_timer_get_time(), sleep_at_us_)));
+    a.last = last_station_.empty() ? last_track_ : last_station_name_;
+    playback_->refresh(s, a);
+}
+
+/* What is playing, over the tab it was asked for from; and back. */
+void Shell::show_playback(bool on) {
+    playback_->show(on);
+    visible(page_, !on);
+    refresh_now(engine_.status());
+    refresh_title();
 }
 
 void Shell::refresh_status() {
@@ -534,11 +497,22 @@ void Shell::up() {
 }
 
 void Shell::play_station(const station_t* s) {
-    if (s) engine_.open_station(s->url, s->name);
+    if (!s) return;
+    const auto now = engine_.status();      /* chosen again, it is looked at and not begun again */
+    if (now.state != engine::PlayState::Playing || now.path != s->url) engine_.open_station(s->url, s->name);
+    show_playback(true);
 }
 
 /* An episode goes on from where it was left. */
 void Shell::play_file(const std::string& path) { engine_.open(path, positions_.of(path)); }
+
+/* Enter on a file: played, unless it is what plays, and looked at. */
+void Shell::choose_file(const std::string& path) {
+    const auto s = engine_.status();
+    if (s.state == engine::PlayState::Stopped || s.path != path) play_file(path);
+    else engine_.set_paused(false);
+    show_playback(true);
+}
 
 /* The Radio and Podcast tabs' further levels. */
 bool Shell::inside() const { return tab_ == Radio ? radio_.inside() : tab_ == Podcast && podcast_.inside(); }
@@ -571,7 +545,7 @@ void Shell::activate() {
     if (tab_ == Radio || tab_ == Podcast) {
         const std::string before = tab_ == Radio ? radio_.title() : podcast_.title();
         if (tab_ == Radio) play_station(radio_.activate(i));
-        else if (const std::string file = podcast_.activate(i); !file.empty()) play_file(file);
+        else if (const std::string file = podcast_.activate(i); !file.empty()) choose_file(file);
         if ((tab_ == Radio ? radio_.title() : podcast_.title()) != before) list_->select(0);
         platform::set_text_entry(typing());
         refresh_page(engine_.status());
@@ -582,7 +556,7 @@ void Shell::activate() {
         if (!e.device.empty()) {
             if (!mounting_.valid()) mounting_ = std::async(std::launch::async, app::mount_drive, e.device);
         } else if (e.folder) enter_folder(e.path, "");
-        else engine_.open(e.path);
+        else choose_file(e.path);
     } else if (tab_ == Sleep) {
         sleep_step_ = i;
         sleep_at_us_ = i ? esp_timer_get_time() + int64_t{sleeptimer_minutes(i)} * 60 * 1000000 : 0;
@@ -643,6 +617,30 @@ void Shell::key(uint32_t k, bool held) {
         platform::set_text_entry(typing());
         if (!typing()) list_->select(0);
         refresh_page(engine_.status());
+        return;
+    }
+    if (playback_->shown()) {
+        switch (k) {
+        case LV_KEY_ESC:
+            held_ = k;
+            show_playback(false);
+            return;
+        case LV_KEY_BACKSPACE: case LV_KEY_NEXT: case 'v': show_playback(false); return;
+        case LV_KEY_ENTER: k = 'q'; break;
+        case 'z': case LV_KEY_LEFT: k = 'w'; break;
+        case 'c': case LV_KEY_RIGHT: k = 'e'; break;
+        case 'f': case 'x': case LV_KEY_UP: case LV_KEY_DOWN:
+            /* These go on while held; the volume at a walk. */
+            if (lv_tick_elaps(stepped_at_) < 150) return;
+            stepped_at_ = lv_tick_get();
+            k = k == 'f' || k == LV_KEY_UP ? 'd' : 's';
+            break;
+        case '4': case '5': case '6': case '7': case '8': show_playback(false); break;
+        case 'k': case 'l': case 'm': case LV_KEY_DEL: return;
+        default: break;
+        }
+    } else if (k == LV_KEY_NEXT || k == 'v') {
+        show_playback(true);
         return;
     }
     const auto status = engine_.status();
@@ -727,11 +725,11 @@ void Shell::key(uint32_t k, bool held) {
     case 'a':
         muted_ = !muted_;
         apply_volume();
-        toast(muted_ ? std::string(LV_SYMBOL_MUTE) : std::string(LV_SYMBOL_VOLUME_MAX "  ") + std::to_string(volume_), 1000);
+        if (!playback_->shown()) toast(muted_ ? std::string(LV_SYMBOL_MUTE) : std::string(LV_SYMBOL_VOLUME_MAX "  ") + std::to_string(volume_), 1000);
         break;
     case 's': case 'd':
         step_volume(k == 'd' ? 5 : -5);
-        toast(std::string(LV_SYMBOL_VOLUME_MAX "  ") + std::to_string(volume_), 1000);
+        if (!playback_->shown()) toast(std::string(LV_SYMBOL_VOLUME_MAX "  ") + std::to_string(volume_), 1000);
         break;
     case 'h': case platform::kKeyHelp: help(true); break;
     /* The launcher's, which lets go of them while an app runs. */

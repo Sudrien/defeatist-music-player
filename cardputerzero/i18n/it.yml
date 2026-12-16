@@ -28,9 +28,9 @@ it:
     "Asking radio-browser.info": "Richiesta a radio-browser.info"
     # ui/shell.cpp
     "Bluetooth": "Bluetooth"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Buffering": "Buffering"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Connecting": "Connessione"
     # ui/shell.cpp
     "Deleted": "Eliminato"
@@ -54,13 +54,13 @@ it:
     "No answer. Is there a network?": "Nessuna risposta. C'è rete?"
     # ui/shell.cpp
     "No longer kept": "Non più salvata"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "No signal": "Nessun segnale"
     # ui/radio_page.cpp
     "None yet. K keeps a station from the lists.": "Ancora nessuna. K salva una radio dagli elenchi."
     # ui/shell.cpp
     "Nothing here to play.": "Niente da riprodurre qui."
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Nothing playing": "Niente in riproduzione"
     # ui/shell.cpp
     "Output": "Uscita"
@@ -70,7 +70,7 @@ it:
     "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": "Podcast Index chiede una chiave, gratuita su api.podcastindex.org. La chiave, poi Enter:"
     # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": "Podcast Index ha rifiutato la chiave. L'ora è giusta?"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Reconnecting": "Riconnessione"
     # ui/shell.cpp
     "Screenshot saved": "Schermata salvata"
@@ -98,8 +98,8 @@ it:
     "Version": "Versione"
     # ui/shell.cpp
     "Volume": "Volume"
-    # ui/shell.cpp
-    "Would not play: ": "Impossibile riprodurre: "
+    # ui/playback_page.cpp
+    "Would not play": "Impossibile riprodurre"
     # ui/podcast_page.cpp
     "add by address": "aggiungi per indirizzo"
     # ui/radio_page.cpp
@@ -186,6 +186,8 @@ it:
     "the folder once": "la cartella una volta"
     # ui/shell.cpp
     "up, down, left, right": "su, giù, sinistra, destra"
+    # ui/shell.cpp
+    "what is playing, and back": "cosa suona, e indietro"
     # ui/shell.cpp
     "when something plays": "quando suona qualcosa"
   plural:

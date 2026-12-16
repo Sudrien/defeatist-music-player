@@ -4,7 +4,7 @@ The player for M5Stack's CardputerZero: the Tab5's decoder and playlist,
 unchanged, with an engine, an output and a screen of its own. It plays
 folders, podcasts and internet radio. Not yet tried on a board.
 
-![Files](screenshot/files.png) ![Sleep](screenshot/sleep.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![Podcast](screenshot/podcast.png) ![In Japanese](screenshot/japanese.png)
+![Playing](screenshot/playing.png) ![Files](screenshot/files.png) ![Sleep](screenshot/sleep.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![Podcast](screenshot/podcast.png) ![In Japanese](screenshot/japanese.png)
 
 *Pictures from the PC build, whose battery and network are made up.*
 
@@ -13,11 +13,12 @@ folders, podcasts and internet radio. Not yet tried on a board.
 | 4 5 6 7 8 | files, podcast, radio, sleep, settings |
 | F X Z C, or Fn and an arrow | up, down, left, right: those that do something are shown after the title, in the red they are printed in |
 | Enter | play, open, change |
+| Tab, V | what is playing, and back |
 | Q, Space | play, pause |
 | W, E | 10 s back, 10 s on |
 | A, S, D | mute, quieter, louder |
 | P, N | the track's start, and again soon, the one before; next |
-| L, M | five rows up, down |
+| L, M | six rows up, down |
 | K | on a station or a podcast: keep it, or no longer |
 | Fn and Del | on an episode: stop its download; pressed twice, delete it |
 | Esc | out of a folder; held 3 s, exit |
@@ -26,6 +27,12 @@ folders, podcasts and internet radio. Not yet tried on a board.
 
 Q W E, A S D, F X Z C, L and M are where the keyboard has those marks in
 red, and work with Fn or without.
+
+Starting something opens its page: the cover, how loud it has been so far, the
+times, the title, the volume, and the level of left and right around that. Up
+and down are the volume there, left and right 10 s, and Enter pauses. The cover
+is the file's own, else the episode's or the folder's (`cover.jpg`,
+`folder.png` and so on, as on the Tab5).
 
 Sound goes to a USB sound card if there is one (with the Host/Slave switch
 at Host), else a Bluetooth headset, else the speaker or the jack; Settings
@@ -67,8 +74,8 @@ may be edited or copied between the two.
 ## Build and check on a PC
 
 Needs CMake 3.25, Ninja, a C++ compiler, and on Debian and Ubuntu
-`libavcodec-dev libavutil-dev libcurl4-openssl-dev libsdl2-dev libfreetype-dev libpng-dev
-zlib1g-dev`. `build/pc/defeatist` is then the app in a window.
+`libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libcurl4-openssl-dev
+libsdl2-dev libfreetype-dev libpng-dev zlib1g-dev`. `build/pc/defeatist` is then the app in a window.
 
     cmake -S . -B build/pc -G Ninja
     cmake --build build/pc
@@ -120,5 +127,6 @@ board, then:
   `screenshot_service` in `src/platform`.
 - errant-moving-map's: `backlight` in `src/platform`.
 
-libcurl is the system's. So is libavcodec, linked and not included: Debian's build is
+libcurl is the system's. So are libavcodec, libavformat and libswscale, linked and
+not included: Debian's build is
 GPL, so it is never part of our package.

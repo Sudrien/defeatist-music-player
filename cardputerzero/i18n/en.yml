@@ -28,9 +28,9 @@ en:
     "Asking radio-browser.info": ~
     # ui/shell.cpp
     "Bluetooth": ~
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Buffering": ~
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Connecting": ~
     # ui/shell.cpp
     "Deleted": ~
@@ -54,13 +54,13 @@ en:
     "No answer. Is there a network?": ~
     # ui/shell.cpp
     "No longer kept": ~
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "No signal": ~
     # ui/radio_page.cpp
     "None yet. K keeps a station from the lists.": ~
     # ui/shell.cpp
     "Nothing here to play.": ~
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Nothing playing": ~
     # ui/shell.cpp
     "Output": ~
@@ -70,7 +70,7 @@ en:
     "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": ~
     # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": ~
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Reconnecting": ~
     # ui/shell.cpp
     "Screenshot saved": ~
@@ -98,8 +98,8 @@ en:
     "Version": ~
     # ui/shell.cpp
     "Volume": ~
-    # ui/shell.cpp
-    "Would not play: ": ~
+    # ui/playback_page.cpp
+    "Would not play": ~
     # ui/podcast_page.cpp
     "add by address": ~
     # ui/radio_page.cpp
@@ -186,6 +186,8 @@ en:
     "the folder once": ~
     # ui/shell.cpp
     "up, down, left, right": ~
+    # ui/shell.cpp
+    "what is playing, and back": ~
     # ui/shell.cpp
     "when something plays": ~
   plural:

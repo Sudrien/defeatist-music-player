@@ -240,6 +240,8 @@ uint32_t map_evdev_key(uint16_t code) {
     switch (code) {
         case KEY_DELETE:
             return LV_KEY_DEL;
+        case KEY_TAB:
+            return LV_KEY_NEXT;
         case KEY_BACKSPACE:
             return LV_KEY_BACKSPACE;
         case KEY_ESC:

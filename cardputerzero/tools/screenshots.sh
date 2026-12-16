@@ -21,6 +21,24 @@ cp "$files/06 ogg-vorbis.ogg" "$a/02 A Name a Good Deal Longer than the Screen I
 for n in "03 Landing" "04 Banister" "05 The Other Staircase" "06 Attic"; do
     cp "$files/13 flac-short-3s.flac" "$a/$n.flac"
 done
+# A cover: stairs, going up.
+python3 - "$a/Cover.png" <<'PY'
+import struct, sys, zlib
+N = 480
+rows = b""
+for y in range(N):
+    rows += b"\0"
+    for x in range(N):
+        step = x // 60
+        top = N - 60 - step * 48
+        if y >= top: c = (214 - step * 12, 92 + step * 10, 70 + step * 14) if y < top + 12 else (60 + step * 8, 38, 72)
+        elif (x - 350) ** 2 + (y - 0) ** 2 < 4900: c = (250, 220, 150)
+        else: c = (24 + y // 8, 30 + y // 10, 66 + y // 6)
+        rows += bytes(c)
+chunk = lambda k, d: struct.pack(">I", len(d)) + k + d + struct.pack(">I", zlib.crc32(k + d))
+open(sys.argv[1], "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", N, N, 8, 2, 0, 0, 0)) +
+                              chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+PY
 cc -O2 -DPIC -shared -fPIC -o "$t/card.so" "$here/tools/unplug/fakecard.c" -lasound
 cat > "$t/.asoundrc" <<ASOUND
 pcm_type.fakecard { lib "$t/card.so" }
@@ -48,15 +66,14 @@ shot() {
     echo "$1"
 }
 album='\n\n\n'      # Music, Albums, the album
-shot files    6000 "$album\\n"
-shot next     7000 "$album\\nnn"
-shot restart  2500 '' keep
-shot pause    7500 "$album\\nee d"
-shot podcast  5500 '5\n\w\nx\n'
+shot files    4500 "$album\\nv"
+shot playing  9000 "$album\\n"
+shot podcast  5500 '5\n\w\nvx\n'
 shot radio    2500 '6x'
-shot stations 6500 '6xxxxxxx\nkxxk\n'
+shot stations 6500 '6xxxxxxx\nkxxk'
+shot listening 7500 '6xxxxxxx\n\n'
 shot search   3500 '6x\nattic'
-shot sleep    7000 "$album\\n7xx\\n"
-shot settings 6500 "$album\\n8xc"
-shot help     2500 'h'
-lang=ja_JP.UTF-8 shot japanese 6500 "$album\\n8xc"
+shot sleep    5000 "$album\\n7xx\\n"
+shot settings 4500 "$album\\nv8xc"
+shot help     2000 'h'
+lang=ja_JP.UTF-8 shot japanese 4500 "$album\\n8xc"

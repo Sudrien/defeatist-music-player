@@ -198,6 +198,7 @@ size_t PlayerEngine::render(int32_t* out, size_t frames, uint32_t rate) {
             n++;
         }
     }
+    int peak[2] = {0, 0};
     if (!playing && rpos_ == wpos_) fade_ = 0;      /* whatever comes waits */
 
     while (n < frames && !filling_ && rpos_ < wpos_ && segs_.front().rate == rate) {
@@ -216,6 +217,7 @@ size_t PlayerEngine::render(int32_t* out, size_t frames, uint32_t rate) {
             const double g = gain_ * fade_;
             const int16_t* s = &ring_[(rpos_ & (kRing - 1)) * 2];
             for (int c = 0; c < 2; c++) {
+                peak[c] = std::max(peak[c], std::abs(static_cast<int>(s[c])));
                 out[n * 2 + c] = g >= 1 ? static_cast<int32_t>(s[c]) * 65536
                                         : static_cast<int32_t>(std::lrint(s[c] * 65536.0 * g));
             }
@@ -226,6 +228,9 @@ size_t PlayerEngine::render(int32_t* out, size_t frames, uint32_t rate) {
             segs_.pop_front();
             if (segs_.front().begins) tracks_++;
         }
+    }
+    for (int c = 0; c < 2; c++) {
+        for (int was = peak_[c]; was < peak[c] && !peak_[c].compare_exchange_weak(was, peak[c]);) {}
     }
     if (n) dry_ = false;
     while (!titles_.empty() && titles_.front().first <= rpos_) {
@@ -543,12 +548,13 @@ void PlayerEngine::decode_block() {
     decoder_info_t info{};
     const int n = decoder_read(dec_, block_.data(), static_cast<int>(block_.size()), &info);
     if (n <= 0 || info.channels <= 0 || info.sample_rate <= 0) {
-        if (n < 0) {
-            ESP_LOGW(TAG, "%s: the decoder failed part way", dec_path_.c_str());
+        const bool nothing = dec_begins_ && dec_new_;       /* not one sample */
+        if (n < 0 || nothing) {
+            ESP_LOGW(TAG, "%s: %s", dec_path_.c_str(), nothing ? "nothing here to decode" : "the decoder failed part way");
             std::lock_guard<std::mutex> l(ring_mutex_);
             error_ = dec_path_;
         }
-        if (dec_begins_ && dec_new_) fruitless_++;      /* not one sample */
+        if (nothing) fruitless_++;
         advance();
         return;
     }

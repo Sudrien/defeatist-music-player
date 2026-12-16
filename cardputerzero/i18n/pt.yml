@@ -28,9 +28,9 @@ pt:
     "Asking radio-browser.info": "Consultando radio-browser.info"
     # ui/shell.cpp
     "Bluetooth": "Bluetooth"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Buffering": "Carregando"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Connecting": "Conectando"
     # ui/shell.cpp
     "Deleted": "Apagado"
@@ -54,13 +54,13 @@ pt:
     "No answer. Is there a network?": "Sem resposta. Há rede?"
     # ui/shell.cpp
     "No longer kept": "Não está mais guardada"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "No signal": "Sem sinal"
     # ui/radio_page.cpp
     "None yet. K keeps a station from the lists.": "Nenhuma ainda. K guarda uma rádio das listas."
     # ui/shell.cpp
     "Nothing here to play.": "Nada para tocar aqui."
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Nothing playing": "Nada tocando"
     # ui/shell.cpp
     "Output": "Saída"
@@ -70,7 +70,7 @@ pt:
     "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": "O Podcast Index pede uma chave, grátis em api.podcastindex.org. A chave, depois Enter:"
     # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": "O Podcast Index recusou a chave. O relógio está certo?"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Reconnecting": "Reconectando"
     # ui/shell.cpp
     "Screenshot saved": "Captura salva"
@@ -98,8 +98,8 @@ pt:
     "Version": "Versão"
     # ui/shell.cpp
     "Volume": "Volume"
-    # ui/shell.cpp
-    "Would not play: ": "Não foi possível tocar: "
+    # ui/playback_page.cpp
+    "Would not play": "Não foi possível tocar"
     # ui/podcast_page.cpp
     "add by address": "adicionar por endereço"
     # ui/radio_page.cpp
@@ -186,6 +186,8 @@ pt:
     "the folder once": "a pasta uma vez"
     # ui/shell.cpp
     "up, down, left, right": "cima, baixo, esquerda, direita"
+    # ui/shell.cpp
+    "what is playing, and back": "o que está tocando, e voltar"
     # ui/shell.cpp
     "when something plays": "ao tocar algo"
   plural:

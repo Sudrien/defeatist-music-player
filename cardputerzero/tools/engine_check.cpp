@@ -320,6 +320,10 @@ static void broken(const fs::path& scratch) {
     e.open(d.string());
     until([&] { return !e.status().error.empty(); });
     CHECK(until([&] { return e.status().state == PlayState::Stopped; }), "a folder of broken files does not end");
+    std::ofstream(d / "2.flac") << "junk";
+    PlayerEngine f;
+    f.open((d / "2.flac").string());
+    CHECK(until([&] { return !f.status().error.empty() && f.status().state == PlayState::Stopped; }), "a file with nothing in it is not named");
     e.open((d / "nowhere").string());
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
     CHECK(e.status().state == PlayState::Stopped, "a path that is not there plays");
@@ -335,6 +339,7 @@ static void volume(const fs::path& scratch) {
     std::vector<int32_t> x(2000);
     e.render(x.data(), 1000, 44100);
     const double want = 10000 * 65536.0 * std::pow(10, -1);
+    CHECK(e.take_peaks()[0] == 10000 && e.take_peaks()[1] == 0, "the peak is not the file's, or stays");
     CHECK(std::fabs(x[0] / want - 1) < 1e-6, "60 is not -20 dB from the first sample: %d", x[0]);
     e.set_volume(0);
     e.render(x.data(), 1000, 44100);

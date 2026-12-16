@@ -28,9 +28,9 @@ zh-CN:
     "Asking radio-browser.info": "正在询问 radio-browser.info"
     # ui/shell.cpp
     "Bluetooth": "蓝牙"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Buffering": "缓冲中"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Connecting": "连接中"
     # ui/shell.cpp
     "Deleted": "已删除"
@@ -54,13 +54,13 @@ zh-CN:
     "No answer. Is there a network?": "没有响应。网络连接了吗？"
     # ui/shell.cpp
     "No longer kept": "已取消保存"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "No signal": "无信号"
     # ui/radio_page.cpp
     "None yet. K keeps a station from the lists.": "还没有。在列表中按 K 保存电台。"
     # ui/shell.cpp
     "Nothing here to play.": "这里没有可播放的内容。"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Nothing playing": "未在播放"
     # ui/shell.cpp
     "Output": "输出"
@@ -70,7 +70,7 @@ zh-CN:
     "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": "Podcast Index 需要密钥，可在 api.podcastindex.org 免费获取。输入密钥，然后按 Enter："
     # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": "Podcast Index 拒绝了密钥。时钟准确吗？"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Reconnecting": "重新连接中"
     # ui/shell.cpp
     "Screenshot saved": "截图已保存"
@@ -98,8 +98,8 @@ zh-CN:
     "Version": "版本"
     # ui/shell.cpp
     "Volume": "音量"
-    # ui/shell.cpp
-    "Would not play: ": "无法播放："
+    # ui/playback_page.cpp
+    "Would not play": "无法播放"
     # ui/podcast_page.cpp
     "add by address": "按地址添加"
     # ui/radio_page.cpp
@@ -186,6 +186,8 @@ zh-CN:
     "the folder once": "文件夹一遍"
     # ui/shell.cpp
     "up, down, left, right": "上、下、左、右"
+    # ui/shell.cpp
+    "what is playing, and back": "正在播放，再按返回"
     # ui/shell.cpp
     "when something plays": "播放时选定"
   plural:

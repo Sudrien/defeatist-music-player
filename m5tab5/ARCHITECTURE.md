@@ -1876,3 +1876,40 @@ its v0.3.0 stopped in the same way.
 *Checked:* by pictures, with a made-up `/sys/block`: a drive there at the
 start, one that came later, and a refusal; under ASan and UBSan. *Not
 checked:* a real drive, udisks, a board.
+
+### 9025 -- cardputerzero/: a page for what is playing
+
+The bar under the lists is gone, and they have six rows. In its place is a
+page, laid out as the Tab5's is on its side: the cover; the level strip, the
+times, title, artist and album; the volume, with a meter each for left and
+right around it.
+
+- **Starting a file, an episode or a station opens it**, and Tab or V goes
+  there and back, Esc and Backspace back. An episode that begins by itself
+  when its download ends does not take the screen. Enter on the row that
+  plays opens the page and does not begin again.
+- **There, up and down are the volume**, left and right 10 s, Enter pause.
+  The rest of the keys are as everywhere; 4 to 8 leave it.
+- **The strip is what has been heard**, the loudest of each part of the
+  track at its place in it, and not yet the whole track's wave, which takes
+  a pass over the file first. A station's is its last 46 s, as `levelhist.h`
+  has it. The meters are after the volume, the strip before it. Both are of
+  the samples given to the sound card, so ahead of the ear by its buffer.
+- **Tags and covers are libavformat's** (`track_info`), on a thread of its
+  own, not `covertag.c`: its ID3 half is in one file with the Tab5's screen,
+  and this way every format has them. `cuedir.h` and `folderart.h` still say
+  what a sheet's track is called and which pictures beside a file count, in
+  which order. A picture is known by its first bytes, drawn by libavcodec
+  and made smaller by libswscale; one over 32 MB or 64 megapixels is not.
+- So the package needs `libavformat61` and `libswscale8` as well, from the
+  same source package as libavcodec and as little included. The board image
+  has both.
+- **A file with nothing in it to decode is named** as one that would not
+  play. Only those whose decoder had said so were.
+
+*Checked:* `info_check`, new: a cover inside the file, the folder's by any
+case, an episode's own before it, a broken one, tags, a sheet's track; the
+meter's peak in `engine_check`; all of them on a PC, the first also built
+for the board and run under qemu. The app by pictures under ASan and UBSan.
+*Not checked:* a board, and what twenty redraws of the strip a second cost
+it. The new strings have not been read by native speakers.

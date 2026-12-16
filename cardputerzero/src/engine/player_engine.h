@@ -27,6 +27,7 @@
  */
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <condition_variable>
 #include <cstddef>
@@ -94,6 +95,9 @@ public:
     int volume() const { return volume_; }
 
     PlayerStatus status() const;
+    /* The loudest sample rendered since the last call, left and right, 0 to
+     * 32768, before the volume: for a meter. */
+    std::array<int, 2> take_peaks() { return {peak_[0].exchange(0), peak_[1].exchange(0)}; }
 
     /* --- the output's side ------------------------------------------- */
 
@@ -186,6 +190,7 @@ private:
     /* Titles of what is in the ring: each is shown from where it was when
      * it came. */
     std::deque<std::pair<uint64_t, std::string>> titles_;
+    std::atomic<int> peak_[2] = {0, 0};
     uint32_t tracks_ = 0;
     uint32_t underruns_ = 0;
     std::string error_;

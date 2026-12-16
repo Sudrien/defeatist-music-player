@@ -37,6 +37,7 @@ set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/Sudrien/defeatist-music-pl
 string(JOIN ", " CPACK_DEBIAN_PACKAGE_DEPENDS
     libc6 libstdc++6 libgcc-s1
     "libavcodec61 | libavcodec-extra61" libavutil59
+    libavformat61 libswscale8
     "libcurl4t64 | libcurl4" ca-certificates
     "libasound2t64 | libasound2" libfreetype6 "libpng16-16t64 | libpng16-16" zlib1g)
 set(CPACK_DEBIAN_PACKAGE_RECOMMENDS fonts-noto-cjk)

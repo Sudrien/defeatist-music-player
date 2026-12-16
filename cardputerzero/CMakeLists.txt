@@ -59,7 +59,7 @@ fetch_source(feckless https://github.com/Sudrien/feckless-libs-for-m5tab5.git "$
 # minimp3, at the Tab5's pin, into the Tab5's (ignored) folder.
 include("${TAB5}/cmake/vendored.cmake")
 
-# libavcodec and libavutil: the system's, linked as shared libraries and
+# libavcodec and its siblings: the system's, linked as shared libraries and
 # NEVER put in our package -- Debian's build of them is GPL, and the .deb
 # names them in Depends instead (ARCHITECTURE.md, 9012).
 add_library(avcodec_system INTERFACE)
@@ -68,7 +68,7 @@ if(CMAKE_CROSSCOMPILING)
     # fetched at a release with the same major versions. avconfig.h is what
     # FFmpeg's configure would write: two facts about the CPU.
     set(_lib "${CMAKE_SYSROOT}/usr/lib/aarch64-linux-gnu")
-    foreach(_so libavcodec.so.61 libavutil.so.59)
+    foreach(_so libavformat.so.61 libavcodec.so.61 libswscale.so.8 libavutil.so.59)
         if(NOT EXISTS "${_lib}/${_so}")
             message(FATAL_ERROR "${_lib}/${_so} is missing: if the board's image has moved "
                                 "to another FFmpeg, move the headers below with it")
@@ -83,7 +83,7 @@ if(CMAKE_CROSSCOMPILING)
         "${ffmpeg_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/ffmpeg")
 else()
     find_package(PkgConfig REQUIRED)
-    pkg_check_modules(AV REQUIRED IMPORTED_TARGET "libavcodec>=59.24" libavutil)
+    pkg_check_modules(AV REQUIRED IMPORTED_TARGET "libavcodec>=59.24" libavutil libavformat libswscale)
     target_link_libraries(avcodec_system INTERFACE PkgConfig::AV)
 endif()
 find_package(Threads REQUIRED)
@@ -142,6 +142,7 @@ add_library(defeatist_player STATIC
     src/net/netstream_curl.cpp
     src/app/podcasts.cpp
     src/app/settings.cpp
+    src/app/track_info.cpp
     src/net/downloads.cpp
     src/net/pod_source.cpp
     src/net/podparse.c
@@ -192,6 +193,7 @@ if(DEFEATIST_APP)
         src/i18n/i18n_tab.c
         src/ui/fonts.cpp
         src/ui/list_view.cpp
+        src/ui/playback_page.cpp
         src/ui/podcast_page.cpp
         src/ui/radio_page.cpp
         src/ui/shell.cpp
@@ -237,6 +239,11 @@ add_executable(podcast_check tools/podcast_check.cpp)
 target_compile_options(podcast_check PRIVATE -Wall -Wextra)
 target_link_libraries(podcast_check PRIVATE defeatist_player)
 add_test(NAME podcast COMMAND podcast_check "${TAB5}/test_audio_files" "${CMAKE_CURRENT_BINARY_DIR}/podcast_check.tmp")
+
+add_executable(info_check tools/info_check.cpp)
+target_compile_options(info_check PRIVATE -Wall -Wextra)
+target_link_libraries(info_check PRIVATE defeatist_player)
+add_test(NAME info COMMAND info_check "${TAB5}/test_audio_files" "${CMAKE_CURRENT_BINARY_DIR}/info_check.tmp")
 
 add_executable(decode_check tools/decode_check.c)
 target_compile_options(decode_check PRIVATE -Wall -Wextra)

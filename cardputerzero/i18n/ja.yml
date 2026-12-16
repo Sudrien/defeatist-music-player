@@ -28,9 +28,9 @@ ja:
     "Asking radio-browser.info": "radio-browser.info に問い合わせ中"
     # ui/shell.cpp
     "Bluetooth": "Bluetooth"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Buffering": "バッファ中"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Connecting": "接続中"
     # ui/shell.cpp
     "Deleted": "削除しました"
@@ -54,13 +54,13 @@ ja:
     "No answer. Is there a network?": "応答がありません。ネットワークにつながっていますか？"
     # ui/shell.cpp
     "No longer kept": "保存をやめました"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "No signal": "信号なし"
     # ui/radio_page.cpp
     "None yet. K keeps a station from the lists.": "まだありません。一覧で K を押すと保存します。"
     # ui/shell.cpp
     "Nothing here to play.": "ここには再生できるものがありません。"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Nothing playing": "再生していません"
     # ui/shell.cpp
     "Output": "出力"
@@ -70,7 +70,7 @@ ja:
     "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": "Podcast Index にはキーが必要です（api.podcastindex.org で無料）。キーを入力して Enter："
     # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": "Podcast Index がキーを拒否しました。時計は合っていますか？"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Reconnecting": "再接続中"
     # ui/shell.cpp
     "Screenshot saved": "画面を保存しました"
@@ -98,8 +98,8 @@ ja:
     "Version": "バージョン"
     # ui/shell.cpp
     "Volume": "音量"
-    # ui/shell.cpp
-    "Would not play: ": "再生できません："
+    # ui/playback_page.cpp
+    "Would not play": "再生できません"
     # ui/podcast_page.cpp
     "add by address": "アドレスで追加"
     # ui/radio_page.cpp
@@ -186,6 +186,8 @@ ja:
     "the folder once": "フォルダを 1 回"
     # ui/shell.cpp
     "up, down, left, right": "上、下、左、右"
+    # ui/shell.cpp
+    "what is playing, and back": "再生画面と元の画面"
     # ui/shell.cpp
     "when something plays": "再生時に決まる"
   plural:

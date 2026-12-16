@@ -28,9 +28,9 @@ fr:
     "Asking radio-browser.info": "Demande à radio-browser.info"
     # ui/shell.cpp
     "Bluetooth": "Bluetooth"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Buffering": "En tampon"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Connecting": "Connexion"
     # ui/shell.cpp
     "Deleted": "Supprimé"
@@ -54,13 +54,13 @@ fr:
     "No answer. Is there a network?": "Pas de réponse. Y a-t-il du réseau ?"
     # ui/shell.cpp
     "No longer kept": "N'est plus gardée"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "No signal": "Pas de signal"
     # ui/radio_page.cpp
     "None yet. K keeps a station from the lists.": "Aucune pour l'instant. K garde une radio des listes."
     # ui/shell.cpp
     "Nothing here to play.": "Rien à lire ici."
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Nothing playing": "Rien en lecture"
     # ui/shell.cpp
     "Output": "Sortie"
@@ -70,7 +70,7 @@ fr:
     "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": "Podcast Index demande une clé, gratuite sur api.podcastindex.org. La clé, puis Enter :"
     # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": "Podcast Index a refusé la clé. L'horloge est-elle à l'heure ?"
-    # ui/shell.cpp
+    # ui/playback_page.cpp
     "Reconnecting": "Reconnexion"
     # ui/shell.cpp
     "Screenshot saved": "Capture enregistrée"
@@ -98,8 +98,8 @@ fr:
     "Version": "Version"
     # ui/shell.cpp
     "Volume": "Volume"
-    # ui/shell.cpp
-    "Would not play: ": "Lecture impossible : "
+    # ui/playback_page.cpp
+    "Would not play": "Lecture impossible"
     # ui/podcast_page.cpp
     "add by address": "ajouter par adresse"
     # ui/radio_page.cpp
@@ -186,6 +186,8 @@ fr:
     "the folder once": "le dossier une fois"
     # ui/shell.cpp
     "up, down, left, right": "haut, bas, gauche, droite"
+    # ui/shell.cpp
+    "what is playing, and back": "ce qui joue, et retour"
     # ui/shell.cpp
     "when something plays": "à la lecture"
   plural:

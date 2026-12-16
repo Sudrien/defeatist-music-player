@@ -40,6 +40,7 @@
 #include "folder.h"
 #include "list_view.h"
 #include "lvgl.h"
+#include "playback_page.h"
 #include "player_engine.h"
 #include "podcast_page.h"
 #include "radio_page.h"
@@ -68,6 +69,7 @@ private:
     void apply_volume();
     void step_volume(int by);
     void refresh_title();
+    void show_playback(bool on);
     void refresh_now(const engine::PlayerStatus& s);
     void refresh_page(const engine::PlayerStatus& s);
     void toast(const std::string& text, int ms);
@@ -78,6 +80,7 @@ private:
     void look_at_drives();
     void page_up();
     void play_file(const std::string& path);
+    void choose_file(const std::string& path);
     bool inside() const;
     bool typing() const;
     void look_at_podcasts(const engine::PlayerStatus& s);
@@ -98,10 +101,11 @@ private:
     lv_obj_t* page_;
     std::unique_ptr<ListView> list_;
     std::array<int, TabCount> place_{};     /* the row each tab was on */
-    lv_obj_t *now_text_, *now_mark_, *now_time_, *now_line_;
+    std::unique_ptr<PlaybackPage> playback_;
+    uint32_t stepped_at_ = 0;
     std::array<lv_obj_t*, TabCount> words_{}, marks_{};
     lv_obj_t *toast_, *help_;
-    std::array<lv_obj_t*, 8> help_words_{};
+    std::array<lv_obj_t*, 9> help_words_{};
     int language_ = -1;         /* i18n_lang_t; -1: as the system */
     uint32_t toast_until_ = 0;
     uint32_t ticks_ = 0;

@@ -11,7 +11,7 @@ dpkg-deb -x "$1" "$t"
 if find "$t" -name '*.so*' -o -name '*.a' | grep .; then echo "FAIL: a library in the package"; exit 1; fi
 deps=$(dpkg-deb -f "$1" Depends)
 for p in "$t"/usr/bin/*; do
-    for l in $(readelf -d "$p" | sed -n 's/.*NEEDED.*\[\(libav[a-z]*\)\.so\.\([0-9]*\)\]/\1\2/p'); do
+    for l in $(readelf -d "$p" | sed -n 's/.*NEEDED.*\[\(libav[a-z]*\|libswscale\)\.so\.\([0-9]*\)\]/\1\2/p'); do
         case $deps in *"$l"*) ;; *) echo "FAIL: ${p##*/} needs $l, which Depends does not name"; exit 1 ;; esac
         found=1
     done
