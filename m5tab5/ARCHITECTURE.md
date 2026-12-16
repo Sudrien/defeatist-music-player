@@ -2183,3 +2183,26 @@ short ones. `check-deb.sh` fails if a program's name is wrong.
 nothing to say of it, and refuses both programs in the same package with the
 old names, as `check-deb.sh` does. Both start, under qemu with the board
 image's libraries. *Not checked:* a board; updating from v0.9.0-pre4 there.
+
+### 9039 -- cardputerzero/: the store's page, for czdev
+
+`cardputerzero/app-builder.json`, as Errant's and Lothesome's: what `czdev
+publish` (CardputerZero/CardputerZero-AppBuilder) puts beside the release's
+`.deb` in the store. README has the commands. The share code is DEFE, the
+pictures are six of `screenshot/`.
+
+- **It has no version.** 9020 keeps that out of every file, and `czdev` reads
+  it from the package. So there is nothing for a workflow to write to main.
+- **`package_name` is the Debian package's**, as `czdev publish --meta-only`
+  looks for the page by it, and refuses a name with `_`.
+- **`additional_hardware` is true** for a USB sound card, as Lothesome's is for
+  a microphone.
+- **AppBuilder's online build is not supported.** It runs `scons` and packs the
+  result itself, with no Depends, which is where FFmpeg has to be named (9012),
+  and with a service that starts the app at boot.
+
+*Checked:* `czdev`'s own steps up to the upload, on the arm64 package and with
+the store's policy script; that script against every app in the store, for the
+name and the share code: no errors and no warnings. *Not checked:* `czdev
+publish` itself, and the store. The page's six translations have not been
+read by native speakers.

@@ -136,6 +136,19 @@ which apt also fetches libavcodec. `defeatist-music-player-play <folder or
 station's URL>` is the player without its screen, for a terminal
 (`defeatist_play` in a PC build).
 
+To put it in the CardputerZero's store, with `czdev` of
+[AppBuilder](https://github.com/CardputerZero/CardputerZero-AppBuilder), from
+this folder, where `app-builder.json` has the store's page:
+
+    czdev login
+    czdev publish --deb <the .deb of a release>
+    czdev publish --meta-only       # later, the page alone
+
+`czdev` pushes with git over SSH, so GitHub needs a key of yours. The first
+time, the store asks for a video of the app on a device, in the pull request.
+AppBuilder's *Build DEB Package* does not build this: it knows only SCons, and
+its package would name none of the libraries and start the player at boot.
+
 To check the decoder there, copy `build/cp0/decode_check` and `../m5tab5/test_audio_files` to the
 board, then:
 
