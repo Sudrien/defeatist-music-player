@@ -30,6 +30,7 @@
 #pragma once
 
 #include <array>
+#include <future>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -74,6 +75,7 @@ private:
 
     void enter_folder(const std::string& dir, const std::string& select);
     void up();
+    void look_at_drives();
     void page_up();
     void play_file(const std::string& path);
     bool inside() const;
@@ -90,8 +92,9 @@ private:
     platform::AudioPlay& output_;
 
     Tab tab_ = Files;
-    lv_obj_t *title_, *arrows_, *time_, *battery_, *ethernet_, *wifi_;
+    lv_obj_t *title_, *time_, *battery_, *ethernet_, *wifi_;
     std::array<lv_obj_t*, 4> bars_{};
+    std::array<lv_obj_t*, 4> arrows_{};     /* up, down, left, right */
     lv_obj_t* page_;
     std::unique_ptr<ListView> list_;
     std::array<int, TabCount> place_{};     /* the row each tab was on */
@@ -106,6 +109,7 @@ private:
     std::string folder_;                    /* "" : the places */
     std::vector<app::Entry> entries_;
     std::string unreadable_;
+    std::future<std::string> mounting_;     /* a drive chosen before it was mounted */
     std::string last_track_;
     RadioPage radio_;
     PodcastPage podcast_;

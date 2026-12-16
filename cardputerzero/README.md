@@ -11,7 +11,7 @@ folders, podcasts and internet radio. Not yet tried on a board.
 | Key | |
 | --- | --- |
 | 4 5 6 7 8 | files, podcast, radio, sleep, settings |
-| F X Z C, or Fn and an arrow | up, down, left, right: those that do something are shown after the title |
+| F X Z C, or Fn and an arrow | up, down, left, right: those that do something are shown after the title, in the red they are printed in |
 | Enter | play, open, change |
 | Q, Space | play, pause |
 | W, E | 10 s back, 10 s on |
@@ -30,6 +30,9 @@ red, and work with Fn or without.
 Sound goes to a USB sound card if there is one (with the Host/Slave switch
 at Host), else a Bluetooth headset, else the speaker or the jack; Settings
 has the next one. Unplugging USB pauses.
+
+A USB drive is listed as soon as it is plugged in, by its maker's name until
+it has been mounted. Enter on it asks the system to do that, if it has not.
 
 In English, 简体中文, 日本語, Español, Português, Français and Italiano: the
 system's, or Settings' choice. The words are in `i18n`; `src/ui/tr.h` says

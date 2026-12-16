@@ -1853,3 +1853,26 @@ now unset `IDF_COMPONENT_LOCAL_STORAGE_URL`, as errant-moving-map does since
 its v0.3.0 stopped in the same way.
 
 *Checked:* actionlint. *Not checked:* a run.
+
+### 9024 -- cardputerzero/: red arrows, and a drive from when it is plugged in
+
+- **The arrows after the title are filled triangles in red**, as the
+  keyboard prints them over F X Z C. They were the font's thin ones in the
+  title's gold. The shape is worked out once, with soft edges, and coloured
+  as it is drawn; the red is errant-moving-map's.
+- **The list of places keeps up.** It was read when the page was opened, so
+  a drive mounted after that was missing until the page was left and come
+  back to. It is looked at once a second now, and the row chosen stays
+  chosen.
+- **A USB disk is a row before it is mounted**, "not ready yet", from
+  `/sys/block`, which has it before anything has looked for a file system.
+  The name is the maker's, since the label is in the file system. Once any
+  part of the disk is mounted the row gives way to what is mounted.
+- **Enter on that row asks for it to be mounted**, with `udisksctl`, the
+  board image's own, off the screen's thread. Whether the system lets the app do
+  that without a password is its policy's affair; if not, the screen says
+  that it could not be opened, and the log why.
+
+*Checked:* by pictures, with a made-up `/sys/block`: a drive there at the
+start, one that came later, and a refusal; under ASan and UBSan. *Not
+checked:* a real drive, udisks, a board.

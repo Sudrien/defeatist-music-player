@@ -17,14 +17,19 @@ struct Entry {
     std::string name;       /* what is shown */
     std::string path;
     bool folder = false;
+    std::string device = {};    /* a drive not mounted yet: "sda", and no path */
 };
 
 /* False if it cannot be read. */
 bool read_folder(const std::string& dir, std::vector<Entry>& out);
 
 /* Where to start from: the music folder, home, and each drive and card
- * mounted under /media, /run/media or /mnt. */
+ * mounted under /media, /run/media or /mnt; then the USB drives that are
+ * plugged in and not mounted. */
 std::vector<Entry> places();
+
+/* Asks udisks to mount one of those, and waits: where it is, or "". */
+std::string mount_drive(const std::string& device);
 
 /* Whether `dir` is one of places(): what is above it is the list of them. */
 bool is_place(const std::string& dir);

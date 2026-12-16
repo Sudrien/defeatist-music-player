@@ -38,6 +38,8 @@ zh-CN:
     "Hold Esc to exit": "按住 Esc 退出"
     # ui/shell.cpp
     "It could not be kept": "无法保存"
+    # ui/shell.cpp
+    "It could not be opened": "无法打开"
     # ui/podcast_page.cpp
     "It has no episodes.": "没有节目。"
     # ui/podcast_page.cpp
@@ -137,11 +139,15 @@ zh-CN:
     # ui/shell.cpp
     "none found": "未找到"
     # ui/shell.cpp
+    "not ready yet": "尚未就绪"
+    # ui/shell.cpp
     "off": "关"
     # ui/radio_page.cpp
     "oldies": "老歌"
     # ui/shell.cpp
     "one track": "单曲"
+    # ui/shell.cpp
+    "opening": "正在打开"
     # ui/shell.cpp
     "out of a folder; held, exit": "上级文件夹；按住退出"
     # ui/shell.cpp

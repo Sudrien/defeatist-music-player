@@ -38,6 +38,8 @@ ja:
     "Hold Esc to exit": "Esc 長押しで終了"
     # ui/shell.cpp
     "It could not be kept": "保存できませんでした"
+    # ui/shell.cpp
+    "It could not be opened": "開けませんでした"
     # ui/podcast_page.cpp
     "It has no episodes.": "エピソードがありません。"
     # ui/podcast_page.cpp
@@ -137,11 +139,15 @@ ja:
     # ui/shell.cpp
     "none found": "見つかりません"
     # ui/shell.cpp
+    "not ready yet": "準備中"
+    # ui/shell.cpp
     "off": "オフ"
     # ui/radio_page.cpp
     "oldies": "オールディーズ"
     # ui/shell.cpp
     "one track": "1 曲だけ"
+    # ui/shell.cpp
+    "opening": "開いています"
     # ui/shell.cpp
     "out of a folder; held, exit": "上のフォルダへ、長押しで終了"
     # ui/shell.cpp

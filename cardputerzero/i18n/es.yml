@@ -38,6 +38,8 @@ es:
     "Hold Esc to exit": "Mantén Esc para salir"
     # ui/shell.cpp
     "It could not be kept": "No se pudo guardar"
+    # ui/shell.cpp
+    "It could not be opened": "No se pudo abrir"
     # ui/podcast_page.cpp
     "It has no episodes.": "No tiene episodios."
     # ui/podcast_page.cpp
@@ -137,11 +139,15 @@ es:
     # ui/shell.cpp
     "none found": "ninguna"
     # ui/shell.cpp
+    "not ready yet": "aún no está lista"
+    # ui/shell.cpp
     "off": "no"
     # ui/radio_page.cpp
     "oldies": "clásicos de antes"
     # ui/shell.cpp
     "one track": "una pista"
+    # ui/shell.cpp
+    "opening": "abriendo"
     # ui/shell.cpp
     "out of a folder; held, exit": "subir; mantenida, salir"
     # ui/shell.cpp

@@ -6,6 +6,8 @@
 #include "shell.h"
 
 #include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -71,6 +73,40 @@ void visible(lv_obj_t* o, bool on) {
     else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
 }
 
+/* The keyboard's arrows, filled as they are printed on it: how much of each
+ * pixel the triangle covers, to be coloured. Up's, and the others by turning
+ * it. */
+constexpr int kArrowLong = 11, kArrowShort = 7;
+struct Arrow {
+    std::array<uint8_t, kArrowLong * kArrowShort> alpha{};
+    lv_image_dsc_t image{};
+    int w = 0, h = 0;
+};
+const Arrow& arrow(int which) {
+    static const std::array<Arrow, 4> all = [] {
+        std::array<Arrow, 4> v;
+        for (size_t k = 0; k < 4; k++) {
+            Arrow& a = v[k];
+            a.w = k < 2 ? kArrowLong : kArrowShort;
+            a.h = k < 2 ? kArrowShort : kArrowLong;
+            for (int y = 0; y < a.h; y++) {
+                for (int x = 0; x < a.w; x++) {
+                    int in = 0;
+                    for (int s = 0; s < 64; s++) {
+                        const double px = x + (s % 8 + 0.5) / 8, py = y + (s / 8 + 0.5) / 8;
+                        const double across = k < 2 ? px : py, along = k < 2 ? py : px;
+                        const double from_tip = k % 2 ? kArrowShort - along : along;
+                        in += std::abs(across - kArrowLong / 2.0) <= from_tip * kArrowLong / 2.0 / kArrowShort;
+                    }
+                    a.alpha[static_cast<size_t>(y * a.w + x)] = static_cast<uint8_t>(in * 255 / 64);
+                }
+            }
+        }
+        return v;
+    }();
+    return all[static_cast<size_t>(which)];
+}
+
 std::string base(const std::string& path) { return path.substr(path.rfind('/') + 1); }
 
 std::string clock_text(uint64_t sec) {
@@ -107,8 +143,24 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
     lv_obj_set_pos(title_, 5, 0);
     lv_label_set_long_mode(title_, LV_LABEL_LONG_DOT);
     lv_obj_set_height(title_, kTitleHeight);
-    arrows_ = label(s, 12, kGold);
-    lv_obj_set_style_text_font(arrows_, &lv_font_montserrat_12, 0);
+    static std::array<lv_image_dsc_t, 4> art;
+    for (int i = 0; i < 4; i++) {
+        const Arrow& a = arrow(i);
+        lv_image_dsc_t& d = art[static_cast<size_t>(i)];
+        d = {};
+        d.header.magic = LV_IMAGE_HEADER_MAGIC;
+        d.header.cf = LV_COLOR_FORMAT_A8;
+        d.header.w = static_cast<uint16_t>(a.w);
+        d.header.h = static_cast<uint16_t>(a.h);
+        d.header.stride = static_cast<uint16_t>(a.w);
+        d.data_size = static_cast<uint32_t>(a.w * a.h);
+        d.data = a.alpha.data();
+        lv_obj_t* o = arrows_[static_cast<size_t>(i)] = lv_image_create(s);
+        lv_image_set_src(o, &d);
+        lv_obj_set_style_image_recolor(o, lv_color_hex(kRed), 0);
+        lv_obj_set_style_image_recolor_opa(o, LV_OPA_COVER, 0);
+        visible(o, false);
+    }
     ethernet_ = lv_image_create(s);
     lv_image_set_src(ethernet_, &cp0_status_ethernet);
     lv_obj_align(ethernet_, LV_ALIGN_TOP_RIGHT, -113, 2);
@@ -246,6 +298,10 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
     switch (t) {
     case Files:
         for (const auto& e : entries_) {
+            if (!e.device.empty()) {
+                v.push_back({e.name, mounting_.valid() ? _("opening") : _("not ready yet"), false});
+                continue;
+            }
             const bool on = e.folder ? s.state != engine::PlayState::Stopped && s.path.rfind(e.path + "/", 0) == 0
                                      : s.state != engine::PlayState::Stopped && s.path == e.path;
             v.push_back({e.name, e.folder ? LV_SYMBOL_RIGHT : on ? LV_SYMBOL_VOLUME_MAX : "", on});
@@ -297,24 +353,34 @@ void Shell::refresh_page(const engine::PlayerStatus& s) {
 /* The title, and after it which of F X Z C work here: the sibling apps'
  * way of saying it. The title gives way to them. */
 void Shell::refresh_title() {
-    std::string t = "Defeatist", a;
+    std::string t = "Defeatist";
     if (tab_ == Files && !folder_.empty()) t = base(folder_).empty() ? folder_ : base(folder_);
     if (tab_ == Radio && !radio_.title().empty()) t = radio_.title();
     if (tab_ == Podcast && !podcast_.title().empty()) t = podcast_.title();
-    if (list_->rows().size() > 1) a = LV_SYMBOL_UP " " LV_SYMBOL_DOWN;
+    const bool rows = list_->rows().size() > 1;
+    bool left = false, right = false;
     const size_t i = static_cast<size_t>(list_->selected());
-    if (tab_ == SettingsTab || (tab_ == Files && !folder_.empty()) || (inside() && !typing())) a += " " LV_SYMBOL_LEFT;
+    if (tab_ == SettingsTab || (tab_ == Files && !folder_.empty()) || (inside() && !typing())) left = true;
     if (tab_ == SettingsTab || (tab_ == Files && i < entries_.size() && entries_[i].folder) || (tab_ == Radio && !radio_.inside()) ||
-        (tab_ == Podcast && podcast_.opens() && !list_->rows().empty())) a += " " LV_SYMBOL_RIGHT;
-    if (!lv_obj_has_flag(help_, LV_OBJ_FLAG_HIDDEN)) a.clear();
-    set_text(arrows_, a);
+        (tab_ == Podcast && podcast_.opens() && !list_->rows().empty())) right = true;
+    std::array<bool, 4> on = {rows, rows, left, right};
+    if (!lv_obj_has_flag(help_, LV_OBJ_FLAG_HIDDEN)) on = {};
+    constexpr int kGap = 5;
+    int wide = 0;
+    for (int i = 0; i < 4; i++) if (on[static_cast<size_t>(i)]) wide += arrow(i).w + kGap;
     lv_point_t size;
     lv_text_get_size(&size, t.c_str(), font(14), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-    lv_obj_update_layout(arrows_);
-    const int w = std::min<int>(size.x + 1, 176 - lv_obj_get_width(arrows_) - 8);
+    const int w = std::min<int>(size.x + 1, 176 - wide - 8);
     if (lv_obj_get_width(title_) != w) lv_obj_set_width(title_, w);
     set_text(title_, t);
-    lv_obj_set_pos(arrows_, 5 + w + 8, 3);
+    int x = 5 + w + 8;
+    for (int i = 0; i < 4; i++) {
+        lv_obj_t* o = arrows_[static_cast<size_t>(i)];
+        visible(o, on[static_cast<size_t>(i)]);
+        if (!on[static_cast<size_t>(i)]) continue;
+        lv_obj_set_pos(o, x, (kTitleHeight - arrow(i).h) / 2);
+        x += arrow(i).w + kGap;
+    }
 }
 
 void Shell::refresh_now(const engine::PlayerStatus& s) {
@@ -378,6 +444,7 @@ void Shell::tick() {
         }
     }
     look_at_podcasts(s);
+    if (ticks_ % 4 == 0) look_at_drives();
     refresh_now(s);
     refresh_page(s);
     if (++ticks_ % 20 == 0) refresh_status();
@@ -422,13 +489,37 @@ void Shell::enter_folder(const std::string& dir, const std::string& select) {
     else if (!app::read_folder(dir, entries_)) unreadable_ = dir;
     folder_ = dir;
     int at = 0;
-    for (size_t i = 0; i < entries_.size(); i++) if (entries_[i].path == select) at = static_cast<int>(i);
+    for (size_t i = 0; i < entries_.size(); i++) if (!select.empty() && entries_[i].path == select) at = static_cast<int>(i);
     place_[Files] = at;
     if (tab_ == Files) {
         list_->set_empty(!unreadable_.empty() ? _("This folder cannot be read.") : _("Nothing here to play."));
         list_->set_rows(rows_for(Files, engine_.status()));
         list_->select(at);
     }
+}
+
+/* The list of places is as it is now: a drive is there from when it is
+ * plugged in, and opens when it has been mounted, by the system or because
+ * it was chosen. */
+void Shell::look_at_drives() {
+    if (mounting_.valid() && mounting_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        const std::string at = mounting_.get();
+        if (at.empty()) toast(_("It could not be opened"), 2500);
+        else if (tab_ == Files && folder_.empty()) enter_folder(at, "");
+    }
+    if (!folder_.empty()) return;
+    auto now = app::places();
+    const auto same_one = [](const app::Entry& a, const app::Entry& b) { return a.path == b.path && a.device == b.device && a.name == b.name; };
+    if (std::equal(now.begin(), now.end(), entries_.begin(), entries_.end(), same_one)) return;
+    /* Still on the row it was on, whichever that is now. */
+    const size_t row = static_cast<size_t>(tab_ == Files ? list_->selected() : place_[Files]);
+    int at = 0;
+    for (size_t i = 0; row < entries_.size() && i < now.size(); i++) if (same_one(now[i], entries_[row])) at = static_cast<int>(i);
+    entries_ = std::move(now);
+    place_[Files] = at;
+    if (tab_ != Files) return;
+    list_->set_rows(rows_for(Files, engine_.status()));
+    list_->select(at);
 }
 
 void Shell::up() {
@@ -488,7 +579,9 @@ void Shell::activate() {
     }
     if (tab_ == Files && i < static_cast<int>(entries_.size())) {
         const app::Entry e = entries_[static_cast<size_t>(i)];
-        if (e.folder) enter_folder(e.path, "");
+        if (!e.device.empty()) {
+            if (!mounting_.valid()) mounting_ = std::async(std::launch::async, app::mount_drive, e.device);
+        } else if (e.folder) enter_folder(e.path, "");
         else engine_.open(e.path);
     } else if (tab_ == Sleep) {
         sleep_step_ = i;
