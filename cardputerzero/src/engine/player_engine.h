@@ -9,8 +9,10 @@
  *     decoded straight after it, and the samples meet in the ring.
  *   - Unless there is a crossfade: then the next file's first seconds are
  *     mixed into the last of the one before, in the ring, as they are
- *     decoded. Not across a change of rate, nor, unless asked, between two
- *     of one folder, which is an album as on the Tab5 (settings.h).
+ *     decoded. Not, unless asked, between two of one folder, which is an
+ *     album as on the Tab5 (settings.h). Across a change of rate there is
+ *     nothing to mix: the one goes down over half of it, and the next
+ *     comes up over the other half (player.c, THE RATE-CHANGE DIP).
  *   - The clock follows the file. A track at another rate waits in the
  *     ring until the output has been opened again at that rate.
  *   - What is shown is what is HEARD, not what is being decoded, which
@@ -192,6 +194,7 @@ private:
     void decode_block();
     void queue_block(int n, int ch, uint32_t rate);
     void overlap(uint32_t rate, double gain);
+    void dip(const Segment& was, uint32_t rate, int sec);
     void start_station();
     void decode_live();
     void on_comments(const uint8_t* p, size_t n);
@@ -262,6 +265,10 @@ private:
      * theirs. */
     uint64_t mix_from_ = 0, mix_to_ = 0;
     double mix_ratio_ = 1;
+    /* Or, across a change of rate, nothing to mix: the incoming track
+     * comes up from silence over those frames, the outgoing having gone
+     * down to it. */
+    bool mix_dip_ = false;
     double gain_ = 1;           /* towards the volume */
     Effects effects_;
     varispeed_t turning_{};     /* once the speed has not been 1; until a jump */

@@ -161,6 +161,36 @@ static void crossfade(const fs::path& scratch) {
     CHECK(got.size() / 2 == 5 * 44100, "%zu frames: Same album was not", got.size() / 2);
 }
 
+/* Across a change of rate, down over half the crossfade and up over the
+ * other, nothing lost and nothing mixed. */
+static void crossfade_rates(const fs::path& scratch) {
+    const fs::path d = folder(scratch, "crossfade_rates");
+    fs::create_directories(d / "a");
+    fs::create_directories(d / "b");
+    const Pcm a(3 * 44100 * 2, 8000), b(3 * 48000 * 2, 4000);
+    write_wav(d / "a" / "1.wav", a.data(), 3 * 44100, 44100);
+    write_wav(d / "b" / "2.wav", b.data(), 3 * 48000, 48000);
+    PlayerEngine e;
+    e.set_crossfade(2);
+    e.open_list({(d / "a" / "1.wav").string(), (d / "b" / "2.wav").string()}, 0);
+    until([&] { return !e.status().ahead.empty(); });
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    const Pcm one = take(e, 1000000, 44100, false);
+    CHECK(one.size() / 2 == 3 * 44100, "%zu frames of the first", one.size() / 2);
+    if (one.size() / 2 == 3 * 44100) {
+        CHECK(one[2 * 44100 * 2 - 2] == 8000, "down too soon");
+        CHECK(std::abs(one[static_cast<size_t>(2.5 * 44100) * 2] - 4000) < 10, "%d halfway down", one[static_cast<size_t>(2.5 * 44100) * 2]);
+        CHECK(std::abs(one.back()) < 10, "%d at its end", one.back());
+    }
+    const Pcm two = take(e, 1000000, 48000, false);
+    CHECK(two.size() / 2 == 3 * 48000, "%zu frames of the second", two.size() / 2);
+    if (two.size() / 2 == 3 * 48000) {
+        CHECK(std::abs(two[0]) < 10, "%d at its start", two[0]);
+        CHECK(std::abs(two[24000 * 2] - 2000) < 10, "%d halfway up", two[24000 * 2]);
+        CHECK(two[48000 * 2] == 4000 && two.back() == 4000, "not itself after");
+    }
+}
+
 /* A track at another rate waits for the output to come round to it. */
 static void rates(const fs::path& scratch) {
     const fs::path d = folder(scratch, "rates");
@@ -534,6 +564,7 @@ int main(int argc, char** argv) {
     gapless(scratch);
     gapless_flac(scratch, files);
     crossfade(scratch);
+    crossfade_rates(scratch);
     rates(scratch);
     pausing(scratch);
     seeking(scratch, files);

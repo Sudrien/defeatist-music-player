@@ -828,16 +828,17 @@ void PlayerEngine::queue_block(int n, int ch, uint32_t rate) {
  * is heard than kCrossfadeLeadSec. Less than the
  * setting if less of it is left -- a seek near its end, or the cursor's
  * pressing on -- and none if that is less than kCrossfadeMinSec. Not for
- * a station, a jump (the ring is empty then), the same file again, or a
- * change of rate, which has no resampler to cross (player.c, THE
- * RATE-CHANGE DIP, which this does not do: those join as before). */
+ * a station, a jump (the ring is empty then), or the same file again. A
+ * change of rate has no resampler to cross, so is dip()'s. */
 void PlayerEngine::overlap(uint32_t rate, double gain) {
     mix_to_ = 0;
+    mix_dip_ = false;
     const int sec = crossfade_;
     if (!sec || live_ || segs_.empty()) return;
     const Segment& was = segs_.back();
-    if (was.rate != rate || was.start >= wpos_ || was.path == dec_path_) return;
+    if (was.start >= wpos_ || was.path == dec_path_) return;
     if (!crossfade_album_ && folder_of(was.path) == folder_of(dec_path_)) return;
+    if (was.rate != rate) return dip(was, rate, sec);
     const uint64_t from = std::max(rpos_ + static_cast<uint64_t>(kCrossfadeLeadSec * rate), was.start + 1);
     uint64_t n = std::min<uint64_t>(uint64_t{rate} * static_cast<uint64_t>(sec), wpos_ > from ? wpos_ - from : 0);
     /* A track shorter than that would end inside the mix, and the rest of
@@ -849,6 +850,37 @@ void PlayerEngine::overlap(uint32_t rate, double gain) {
     mix_to_ = wpos_ + n;
     mix_ratio_ = replaygain_ && gain > 0 ? was.gain / gain : 1;
     ESP_LOGI(TAG, "crossfade: %u ms", static_cast<unsigned>(n * 1000 / rate));
+}
+
+/* THE RATE-CHANGE DIP (player.c): not an overlap, which would play one
+ * rate at the other's for its length, but the outgoing track down to
+ * silence over half the crossfade, at its end, and the incoming up from it
+ * over the other half. The two never sound together, so the output's
+ * reopening at the new rate falls in the silence between. Linear, as a
+ * fade with nothing on its other side is (player.c fade_apply()).
+ *
+ * The down half is done to the ring at once, being there already; less if
+ * less is left, as overlap()'s. The up half is push()'s, as the incoming
+ * track comes, the same length in time at its own rate. Either too short
+ * to be worth it and there is neither. ring_mutex_ held. */
+void PlayerEngine::dip(const Segment& was, uint32_t rate, int sec) {
+    const double half = sec / 2.0;
+    const uint64_t from = std::max(rpos_ + static_cast<uint64_t>(kCrossfadeLeadSec * was.rate), was.start + 1);
+    const uint64_t down = std::min<uint64_t>(static_cast<uint64_t>(half * was.rate), wpos_ > from ? wpos_ - from : 0);
+    uint64_t up = static_cast<uint64_t>(half * rate);
+    if (dec_len_) up = std::min<uint64_t>(up, uint64_t{dec_len_} * rate / 2);
+    if (down < kCrossfadeMinSec / 2 * was.rate || up < kCrossfadeMinSec / 2 * rate) return;
+    const uint64_t at = wpos_ - down;
+    for (uint64_t i = 0; i < down; i++) {
+        const double g = static_cast<double>(down - 1 - i) / static_cast<double>(down);
+        int16_t* f = &ring_[((at + i) & (kRing - 1)) * 2];
+        for (int c = 0; c < 2; c++) f[c] = static_cast<int16_t>(std::lrint(f[c] * g));
+    }
+    mix_dip_ = true;
+    mix_from_ = wpos_;
+    mix_to_ = wpos_ + up;
+    ESP_LOGI(TAG, "crossfade, %u Hz to %u: %u ms down, %u up", static_cast<unsigned>(was.rate), static_cast<unsigned>(rate),
+             static_cast<unsigned>(down * 1000 / was.rate), static_cast<unsigned>(up * 1000 / rate));
 }
 
 /* ------------------------------------------------------------------ */
@@ -966,6 +998,10 @@ bool PlayerEngine::push() {
                         continue;
                     }
                     const double t = static_cast<double>(p - mix_from_) / len;
+                    if (mix_dip_) {
+                        for (size_t c = 0; c < 2; c++) to[i * 2 + c] = static_cast<int16_t>(std::lrint(from[i * 2 + c] * t));
+                        continue;
+                    }
                     const double o = fade_out(t) * mix_ratio_, g = fade_in(t);
                     for (size_t c = 0; c < 2; c++) {
                         const long v = std::lrint(to[i * 2 + c] * o + from[i * 2 + c] * g);

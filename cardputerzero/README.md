@@ -57,7 +57,8 @@ can go between the two and neither measures it again.
 Settings, *Crossfade*, is up to 12 s of one track going into the next, as on
 the Tab5: less if less of the first is left, and none under half a second.
 Two from one folder are an album and join as they are, unless *Same album*
-is on. Nor across a change of rate, nor for a station, Next or a seek.
+is on. Not for a station, Next or a seek. Between two rates it is not a mix:
+the first goes down over half of it and the next comes up over the other half.
 
 Sound goes to a USB sound card if there is one (with the Host/Slave switch
 at Host), else a Bluetooth headset, else the speaker or the jack; Settings
