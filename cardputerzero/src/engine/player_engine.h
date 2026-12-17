@@ -194,6 +194,7 @@ private:
     void decode_block();
     void queue_block(int n, int ch, uint32_t rate);
     void overlap(uint32_t rate, double gain);
+    void match(const Segment& was);
     void dip(const Segment& was, uint32_t rate, int sec);
     void start_station();
     void decode_live();
@@ -265,6 +266,7 @@ private:
      * theirs. */
     uint64_t mix_from_ = 0, mix_to_ = 0;
     double mix_ratio_ = 1;
+    double mix_in_ = 1;         /* the incoming track's level trim */
     /* Or, across a change of rate, nothing to mix: the incoming track
      * comes up from silence over those frames, the outgoing having gone
      * down to it. */

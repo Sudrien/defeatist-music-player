@@ -59,6 +59,8 @@ the Tab5: less if less of the first is left, and none under half a second.
 Two from one folder are an album and join as they are, unless *Same album*
 is on. Not for a station, Next or a seek. Between two rates it is not a mix:
 the first goes down over half of it and the next comes up over the other half.
+With ReplayGain off, the louder of two measured tracks is turned down to the
+other while both are heard, by 6 dB at most, and is itself again after.
 
 Sound goes to a USB sound card if there is one (with the Host/Slave switch
 at Host), else a Bluetooth headset, else the speaker or the jack; Settings

@@ -161,6 +161,48 @@ static void crossfade(const fs::path& scratch) {
     CHECK(got.size() / 2 == 5 * 44100, "%zu frames: Same album was not", got.size() / 2);
 }
 
+/* With ReplayGain off, the louder of two measured tracks is brought down to
+ * the other for the overlap, and only then; on, or one not measured,
+ * neither is touched. */
+static void crossfade_levels(const fs::path& scratch) {
+    const fs::path d = folder(scratch, "crossfade_levels");
+    fs::create_directories(d / "a");
+    fs::create_directories(d / "b");
+    const Pcm a(3 * 44100 * 2, 8000), b(3 * 44100 * 2, 8000);
+    write_wav(d / "a" / "1.wav", a.data(), 3 * 44100, 44100);
+    write_wav(d / "b" / "2.wav", b.data(), 3 * 44100, 44100);
+    const auto run = [&](bool rg, bool measured, float db_a, float db_b) {
+        PlayerEngine e;
+        e.set_crossfade(1);
+        e.set_replaygain(rg);
+        if (measured) {
+            e.set_track_gain((d / "a" / "1.wav").string(), db_a);
+            e.set_track_gain((d / "b" / "2.wav").string(), db_b);
+        }
+        e.open_list({(d / "a" / "1.wav").string(), (d / "b" / "2.wav").string()}, 0);
+        until([&] { return !e.status().ahead.empty(); });
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        return take(e, 1000000, 44100, false);
+    };
+    const size_t mid = static_cast<size_t>(2.5 * 44100) * 2, after = 3 * 44100 * 2;
+    /* b 4 dB louder than a: b down 4 dB in the mix, itself after. */
+    Pcm got = run(false, true, -2, -6);
+    CHECK(got.size() / 2 == 5 * 44100, "%zu frames", got.size() / 2);
+    if (got.size() / 2 == 5 * 44100) {
+        const double want = 8000 * 0.7071 * (1 + std::pow(10, -4 / 20.0));
+        CHECK(std::abs(got[mid] - want) < 20, "%d in the middle, not %.0f", got[mid], want);
+        CHECK(got[after] == 8000 && got[2 * 44100 * 2 - 2] == 8000, "a trim outside the mix");
+    }
+    /* a 10 dB louder: a down by 6 at most. */
+    got = run(false, true, -10, 0);
+    if (got.size() / 2 == 5 * 44100) {
+        const double want = 8000 * 0.7071 * (1 + std::pow(10, -6 / 20.0));
+        CHECK(std::abs(got[mid] - want) < 20, "%d in the middle, not %.0f", got[mid], want);
+    }
+    got = run(false, false, 0, 0);
+    if (got.size() / 2 == 5 * 44100) CHECK(std::abs(got[mid] - 11314) < 20, "%d: unmeasured, and trimmed", got[mid]);
+}
+
 /* Across a change of rate, down over half the crossfade and up over the
  * other, nothing lost and nothing mixed. */
 static void crossfade_rates(const fs::path& scratch) {
@@ -565,6 +607,7 @@ int main(int argc, char** argv) {
     gapless_flac(scratch, files);
     crossfade(scratch);
     crossfade_rates(scratch);
+    crossfade_levels(scratch);
     rates(scratch);
     pausing(scratch);
     seeking(scratch, files);

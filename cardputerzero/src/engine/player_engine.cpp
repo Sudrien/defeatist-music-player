@@ -47,6 +47,10 @@ constexpr double kCrossfadeMinSec = 0.4;
 /* src: chosen. What is left unmixed ahead of what is heard, so that it
  * does not run dry while the mix is decoded into the ring behind it. */
 constexpr double kCrossfadeLeadSec = 0.5;
+/* player.c XFADE_MATCH_MAX_DB, and the half dB under which it leaves
+ * them be. */
+constexpr double kMatchMaxDb = 6;
+constexpr double kMatchMinDb = 0.5;
 constexpr double kQuarterTurn = 1.5707963267948966;
 
 /* Equal power, as player.c k_eqpower: the outgoing track at cos, the
@@ -849,7 +853,35 @@ void PlayerEngine::overlap(uint32_t rate, double gain) {
     mix_from_ = wpos_;
     mix_to_ = wpos_ + n;
     mix_ratio_ = replaygain_ && gain > 0 ? was.gain / gain : 1;
+    match(was);
     ESP_LOGI(TAG, "crossfade: %u ms", static_cast<unsigned>(n * 1000 / rate));
+}
+
+/* player.c xfade_match(): with ReplayGain off, two tracks are as loud as
+ * they were made, which a cut does not show and three seconds of both
+ * together do -- a quiet one under a loud one sounds as if it had not
+ * begun. So for the overlap only, the louder is brought down to the
+ * quieter, by no more than kMatchMaxDb, and never the other up. Each is
+ * itself again as the mix ends: the outgoing is gone by then, and the
+ * incoming steps back, as on the Tab5.
+ *
+ * From what each has measured, which set_track_gain() has as its gain to
+ * the reference: two gains' difference is the two loudnesses'. Either not
+ * measured and neither is touched. With ReplayGain on both are at the
+ * reference already, or one is unmeasured: nothing to do either way.
+ * ring_mutex_ held. */
+void PlayerEngine::match(const Segment& was) {
+    mix_in_ = 1;
+    if (replaygain_) return;
+    const auto a = gains_.find(was.path), b = gains_.find(dec_path_);
+    if (a == gains_.end() || b == gains_.end() || a->second <= 0 || b->second <= 0) return;
+    /* + the incoming louder. */
+    const double diff = std::clamp(20 * std::log10(a->second / b->second), -kMatchMaxDb, kMatchMaxDb);
+    if (std::abs(diff) < kMatchMinDb) return;
+    const double down = std::pow(10, -std::abs(diff) / 20);
+    if (diff > 0) mix_in_ = down;
+    else mix_ratio_ *= down;
+    ESP_LOGI(TAG, "crossfade: %s down %.1f dB", diff > 0 ? "in" : "out", std::abs(diff));
 }
 
 /* THE RATE-CHANGE DIP (player.c): not an overlap, which would play one
@@ -1002,7 +1034,7 @@ bool PlayerEngine::push() {
                         for (size_t c = 0; c < 2; c++) to[i * 2 + c] = static_cast<int16_t>(std::lrint(from[i * 2 + c] * t));
                         continue;
                     }
-                    const double o = fade_out(t) * mix_ratio_, g = fade_in(t);
+                    const double o = fade_out(t) * mix_ratio_, g = fade_in(t) * mix_in_;
                     for (size_t c = 0; c < 2; c++) {
                         const long v = std::lrint(to[i * 2 + c] * o + from[i * 2 + c] * g);
                         to[i * 2 + c] = static_cast<int16_t>(std::clamp(v, -32768L, 32767L));
