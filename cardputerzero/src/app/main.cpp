@@ -4,7 +4,7 @@
  *
  * For pictures and tests, on either: DEFEATIST_KEYS types, one key every
  * 400 ms from 1 s (\n Enter, \e Esc, \d Del, \b \B the brightness, \p a headset's
- * play, \w nothing), and
+ * play, \h Esc held 1 s, \H held 3 s, \w nothing), and
  * DEFEATIST_SHOT_MS=5000 takes a screenshot then, and ends.
  *
  * SPDX-License-Identifier: MIT
@@ -110,7 +110,7 @@ int main(int argc, char** argv) {
     const char* shot = std::getenv("DEFEATIST_SHOT_MS");
     size_t at = 0;
     const uint32_t t0 = lv_tick_get();
-    uint32_t next_key = 1000, next_look = 2000;
+    uint32_t next_key = 1000, next_look = 2000, holding = 0;
 
     /* A change of settings is written 2 s or so after it, not at each
      * step of the volume. */
@@ -130,11 +130,24 @@ int main(int argc, char** argv) {
         const uint32_t wait = lv_timer_handler();
         const uint32_t t = lv_tick_elaps(t0);
         if (at < keys.size() && t >= next_key) {
-            if (const uint32_t k = scripted(keys, at)) {
-                shell.key(k, false);
-                shell.released(k);
+            const uint32_t hold = keys.compare(at, 2, "\\h") == 0 ? 1000 : keys.compare(at, 2, "\\H") == 0 ? 3000 : 0;
+            if (holding) {
+                if (holding == 3000) shell.key(LV_KEY_ESC, true);
+                shell.released(LV_KEY_ESC);
+                holding = 0;
+                at += 2;
+                next_key = t + 400;
+            } else if (hold) {
+                shell.key(LV_KEY_ESC, false);
+                holding = hold;
+                next_key = t + hold;
+            } else {
+                if (const uint32_t k = scripted(keys, at)) {
+                    shell.key(k, false);
+                    shell.released(k);
+                }
+                next_key = t + 400;
             }
-            next_key = t + 400;
         }
         if (t >= next_look) {
             keep();

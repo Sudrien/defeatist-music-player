@@ -87,7 +87,7 @@ it:
     # ui/fx_page.cpp
     "High cut": "Taglia alti"
     # ui/shell.cpp
-    "Hold Esc to exit": "Tieni premuto Esc per uscire"
+    "Hold ESC for 3s to exit.": "Tieni premuto Esc 3 s per uscire"
     # ui/shell.cpp
     "It could not be kept": "Impossibile salvarla"
     # ui/shell.cpp
@@ -301,7 +301,7 @@ it:
     # ui/shell.cpp
     "opening": "apertura"
     # ui/shell.cpp
-    "out of a folder; held, exit": "su di una cartella; tenuto, esce"
+    "out of a folder; held 3s, exit": "su di una cartella; tenuto 3 s, esce"
     # ui/bluetooth_page.cpp
     "pair": "abbina"
     # ui/bluetooth_page.cpp

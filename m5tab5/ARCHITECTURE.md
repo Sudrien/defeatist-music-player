@@ -2486,3 +2486,28 @@ cursor does. `Row::side` says it; `arrow.cpp` has the arrows, out of `shell.cpp`
 *Checked:* pictures of each end and the middle; three made-up outputs, both ways;
 ctest under ASan; `unplug-test.sh`. The arm64 package builds. *Not checked:* a
 board.
+
+### 9050 -- cardputerzero/: Esc held 3 s, on every screen
+
+"Hold ESC for 3s to exit.", on the Store's card: `render_exit_hint()` in
+CardputerZero/Store, to its size, place, colours and words. It comes up once Esc
+has been down for half a second, which is the launcher's time for it, and over
+everything: the lists, what is playing, the keys' page, what is being typed, and
+a question that is waiting for an answer.
+
+- Esc acts when it is let go, as the Store's does. It acted when pressed, so that
+  holding it went back a page first, and from a question or the keys' page it did
+  not exit at all.
+- Let go after the card is up but before 3 s, it does nothing. A question is then
+  still there, and is not answered by leaving either.
+- A short Esc at the top of a list with nothing playing shows the card too, where
+  it went to an empty page of what is playing; any key closes it, and does no
+  more. Tab and V still go to that page.
+- `DEFEATIST_KEYS` has \h and \H, Esc held for 1 s and for 3.
+
+*Checked:* on the PC, the card and the exit from each tab, inside a folder, the
+playing page, the keys, a search being typed, the Bluetooth, browser and MPD
+pages; on an MPD app's question, the card, an exit, a short Esc as no, and the
+question still there after a hold let go early. The six languages fit. ctest under
+ASan; the arm64 package builds. *Not checked:* a board; the browser's question and
+Bluetooth's, which go the same way as MPD's.

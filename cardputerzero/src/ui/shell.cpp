@@ -164,6 +164,21 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform
     lv_obj_set_style_text_align(ask_words_, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_center(ask_words_);
     visible(ask_, false);
+
+    /* The Store's render_exit_hint(), to its colours; last, so that it is
+     * over the rest. */
+    leave_ = box(lv_layer_top(), 0, 0, kWidth, kHeight, kBlack);
+    lv_obj_set_style_bg_opa(leave_, LV_OPA_80, 0);
+    lv_obj_t* card = box(leave_, 34, 58, 252, 54, 0x18181c);
+    lv_obj_set_style_border_color(card, lv_color_hex(0x3c3c40), 0);
+    lv_obj_set_style_border_width(card, 1, 0);
+    lv_obj_set_style_radius(card, 10, 0);
+    leave_words_ = label(card, 14, 0xffffff);
+    lv_obj_set_width(leave_words_, 224);
+    lv_label_set_long_mode(leave_words_, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_align(leave_words_, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_center(leave_words_);
+    visible(leave_, false);
     set_language(language_of(settings.language));
 
     for (size_t i = 0; i < settings.fx.size() && i < engine::Effects::Count; i++) engine_.effects().set(static_cast<int>(i), settings.fx[i] - '0');
@@ -180,6 +195,7 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform
     lv_timer_create([](lv_timer_t* t) {
         auto* me = static_cast<Shell*>(lv_timer_get_user_data(t));
         me->look_at_remote();
+        if (me->esc_down_ && !me->leaving() && lv_tick_elaps(me->esc_at_) >= kHintMs) visible(me->leave_, true);
         me->playback_->hear(me->engine_);
         me->record_page_->hear(me->record_);
     }, 50, this);
@@ -207,9 +223,10 @@ void Shell::set_language(int language) {
     const std::array<const char*, 9> help = {
         _("up, down, left, right"), _("play, open, change"), _("what is playing, and back"), _("play, pause"),
         _("10 s back, 10 s on"), _("mute, quieter, louder"), _("previous, next"),
-        _("star what plays; keep a row"), _("out of a folder; held, exit"),
+        _("star what plays; keep a row"), _("out of a folder; held 3s, exit"),
     };
     for (size_t i = 0; i < help.size(); i++) lv_label_set_text(help_words_[i], help[i]);
+    lv_label_set_text(leave_words_, _("Hold ESC for 3s to exit."));
 }
 
 void Shell::collect(app::Settings& s) const {
@@ -1114,12 +1131,40 @@ void Shell::play_pause() {
     }
 }
 
+bool Shell::leaving() const { return !lv_obj_has_flag(leave_, LV_OBJ_FLAG_HIDDEN); }
+
+/* Esc does what it does when it is let go, so that holding it to exit does
+ * not first go back, or say no to what is asked. Held for long enough to be
+ * told of the exit and then let go, it does nothing. */
 void Shell::released(uint32_t k) {
-    if (k != held_) return;
-    held_ = 0;
-    if (!quit_) {
-        toast_until_ = 0;
-        visible(toast_, false);
+    if (k != LV_KEY_ESC || !esc_down_) return;
+    esc_down_ = false;
+    if (quit_) return;
+    if (leaving()) visible(leave_, false);
+    else if (!esc_closed_) esc();
+}
+
+void Shell::esc() {
+    if (asked()) {
+        if (bluetooth_.question().empty()) {
+            SettingsPage* p = asking();
+            if (p && lv_tick_elaps(asked_at_) >= 1000) p->answer(false);
+        } else {
+            bluetooth_.key(LV_KEY_ESC);
+        }
+        asked();
+    } else if (!lv_obj_has_flag(help_, LV_OBJ_FLAG_HIDDEN)) {
+        help(false);
+    } else if (playback_->shown()) {
+        show_playback(false);
+    } else if (inside()) {
+        page_up();
+    } else if (tab_ == Files && !folder_.empty()) {
+        up();
+    } else if (engine_.status().state != engine::PlayState::Stopped) {
+        show_playback(true);
+    } else {
+        visible(leave_, true);      /* nowhere else to go */
     }
 }
 
@@ -1155,18 +1200,28 @@ void Shell::control(uint32_t k) {
 void Shell::key(uint32_t k, bool held) {
     if (k >= 'A' && k <= 'Z' && !typing()) k += 'a' - 'A';
     if (held) {
-        if (k == LV_KEY_ESC && held_ == k) quit_ = true;
+        if (k == LV_KEY_ESC && esc_down_) quit_ = true;
         return;
     }
     if (k & platform::kMediaKey) {      /* whatever is shown, or typed */
         control(k & ~platform::kMediaKey);
         return;
     }
+    const bool told = leaving();        /* any key closes it, and does no more */
+    if (told) visible(leave_, false);
+    if (k == LV_KEY_ESC) {
+        esc_down_ = true;
+        esc_closed_ = told;
+        esc_at_ = lv_tick_get();
+        return;
+    }
+    esc_down_ = false;                  /* that is not told of, if another key is pressed on it */
+    if (told) return;
     if (asked()) {
         /* Not by an Enter that was meant for what was there before. */
         if (bluetooth_.question().empty()) {
             SettingsPage* p = asking();
-            if (p && lv_tick_elaps(asked_at_) >= 1000 && (k == LV_KEY_ENTER || k == LV_KEY_ESC)) p->answer(k == LV_KEY_ENTER);
+            if (p && lv_tick_elaps(asked_at_) >= 1000 && k == LV_KEY_ENTER) p->answer(true);
         }
         else bluetooth_.key(k);
         asked();
@@ -1176,7 +1231,7 @@ void Shell::key(uint32_t k, bool held) {
         help(false);
         return;
     }
-    if (typing() && k != LV_KEY_ESC && k < 0x80) {
+    if (typing() && k < 0x80) {
         if (tab_ == Radio) radio_.type(k);
         else if (tab_ == Podcast) podcast_.type(k);
         else if (const std::string say = settings_page()->type(k); !say.empty()) toast(say, 2500);
@@ -1204,10 +1259,6 @@ void Shell::key(uint32_t k, bool held) {
     }
     if (playback_->shown()) {
         switch (k) {
-        case LV_KEY_ESC:
-            held_ = k;
-            show_playback(false);
-            return;
         case LV_KEY_BACKSPACE: case LV_KEY_NEXT: case 'v': show_playback(false); return;
         case LV_KEY_ENTER: k = 'q'; break;
         case 'z': case LV_KEY_LEFT: k = 'w'; break;
@@ -1270,17 +1321,6 @@ void Shell::key(uint32_t k, bool held) {
         refresh_page(engine_.status());
         break;
     }
-    case LV_KEY_ESC:
-        /* Out, a level at a time, and from the top of any list to what is
-         * playing. Held, it exits from anywhere; it says so if nothing is. */
-        held_ = k;
-        if (inside()) page_up();
-        else if (tab_ == Files && !folder_.empty()) up();
-        else {
-            show_playback(true);
-            if (status.state == engine::PlayState::Stopped) toast(_("Hold Esc to exit"), 4000);
-        }
-        break;
     case 'l': list_->move(-list_->page()); refresh_title(); break;
     case 'm': list_->move(list_->page()); refresh_title(); break;
     case 'k':

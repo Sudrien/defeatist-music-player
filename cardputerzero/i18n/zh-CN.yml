@@ -87,7 +87,7 @@ zh-CN:
     # ui/fx_page.cpp
     "High cut": "高频切除"
     # ui/shell.cpp
-    "Hold Esc to exit": "按住 Esc 退出"
+    "Hold ESC for 3s to exit.": "按住 Esc 3 秒退出"
     # ui/shell.cpp
     "It could not be kept": "无法保存"
     # ui/shell.cpp
@@ -301,7 +301,7 @@ zh-CN:
     # ui/shell.cpp
     "opening": "正在打开"
     # ui/shell.cpp
-    "out of a folder; held, exit": "上级文件夹；按住退出"
+    "out of a folder; held 3s, exit": "上级文件夹；按住 3 秒退出"
     # ui/bluetooth_page.cpp
     "pair": "配对"
     # ui/bluetooth_page.cpp

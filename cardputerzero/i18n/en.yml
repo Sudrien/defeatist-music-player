@@ -87,7 +87,7 @@ en:
     # ui/fx_page.cpp
     "High cut": ~
     # ui/shell.cpp
-    "Hold Esc to exit": ~
+    "Hold ESC for 3s to exit.": ~
     # ui/shell.cpp
     "It could not be kept": ~
     # ui/shell.cpp
@@ -301,7 +301,7 @@ en:
     # ui/shell.cpp
     "opening": ~
     # ui/shell.cpp
-    "out of a folder; held, exit": ~
+    "out of a folder; held 3s, exit": ~
     # ui/bluetooth_page.cpp
     "pair": ~
     # ui/bluetooth_page.cpp

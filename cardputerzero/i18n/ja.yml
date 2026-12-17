@@ -87,7 +87,7 @@ ja:
     # ui/fx_page.cpp
     "High cut": "高域カット"
     # ui/shell.cpp
-    "Hold Esc to exit": "Esc 長押しで終了"
+    "Hold ESC for 3s to exit.": "Esc を 3 秒長押しで終了"
     # ui/shell.cpp
     "It could not be kept": "保存できませんでした"
     # ui/shell.cpp
@@ -301,7 +301,7 @@ ja:
     # ui/shell.cpp
     "opening": "開いています"
     # ui/shell.cpp
-    "out of a folder; held, exit": "上のフォルダへ、長押しで終了"
+    "out of a folder; held 3s, exit": "上のフォルダへ、3 秒長押しで終了"
     # ui/bluetooth_page.cpp
     "pair": "ペアリング"
     # ui/bluetooth_page.cpp

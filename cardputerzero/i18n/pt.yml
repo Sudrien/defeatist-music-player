@@ -87,7 +87,7 @@ pt:
     # ui/fx_page.cpp
     "High cut": "Corte de agudos"
     # ui/shell.cpp
-    "Hold Esc to exit": "Segure Esc para sair"
+    "Hold ESC for 3s to exit.": "Segure Esc por 3 s para sair"
     # ui/shell.cpp
     "It could not be kept": "Não foi possível guardar"
     # ui/shell.cpp
@@ -301,7 +301,7 @@ pt:
     # ui/shell.cpp
     "opening": "abrindo"
     # ui/shell.cpp
-    "out of a folder; held, exit": "subir; segurada, sair"
+    "out of a folder; held 3s, exit": "subir; segurada 3 s, sair"
     # ui/bluetooth_page.cpp
     "pair": "parear"
     # ui/bluetooth_page.cpp

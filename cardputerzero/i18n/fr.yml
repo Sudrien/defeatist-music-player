@@ -87,7 +87,7 @@ fr:
     # ui/fx_page.cpp
     "High cut": "Coupe-haut"
     # ui/shell.cpp
-    "Hold Esc to exit": "Maintenez Esc pour quitter"
+    "Hold ESC for 3s to exit.": "Maintenez Esc 3 s pour quitter"
     # ui/shell.cpp
     "It could not be kept": "Impossible de la garder"
     # ui/shell.cpp
@@ -301,7 +301,7 @@ fr:
     # ui/shell.cpp
     "opening": "ouverture"
     # ui/shell.cpp
-    "out of a folder; held, exit": "remonter ; maintenue, quitter"
+    "out of a folder; held 3s, exit": "remonter ; maintenue 3 s, quitter"
     # ui/bluetooth_page.cpp
     "pair": "appairer"
     # ui/bluetooth_page.cpp

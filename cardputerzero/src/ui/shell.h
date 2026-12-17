@@ -24,7 +24,8 @@
  *     Fn and Del                     on an episode: stop its download, or
  *                                    delete it, if pressed twice
  *     Esc, Backspace                 out of a folder; Esc from the top of a list
- *                                    to what is playing, and held 3 s, exits
+ *                                    to what is playing; held 3 s on any page, exits,
+ *                                    and says so after half a second
  *     Fn and U, Fn and I             the screen dimmer, brighter
  *     H, Help                        these
  *
@@ -68,7 +69,8 @@ class Shell {
 public:
     Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform::AudioRecord& record, app::Settings& settings);
 
-    /* A key pressed, or (`held`) still down after 3 s. */
+    /* A key pressed, or (`held`) still down after 3 s. Esc acts when it is
+     * released. */
     void key(uint32_t k, bool held);
     void released(uint32_t k);
     bool quitting() const { return quit_; }
@@ -194,7 +196,12 @@ private:
     bool charging_ = false;
     int volume_ = 60;                       /* the listener's, through the fade too */
 
-    uint32_t held_ = 0;
+    lv_obj_t *leave_, *leave_words_;        /* "Hold ESC for 3s to exit." */
+    static constexpr uint32_t kHintMs = 500;        /* src: the launcher's */
+    bool esc_down_ = false, esc_closed_ = false;    /* closed_: by this very press */
+    uint32_t esc_at_ = 0;
+    bool leaving() const;
+    void esc();
     bool quit_ = false;
 };
 
