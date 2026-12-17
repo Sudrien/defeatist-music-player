@@ -37,6 +37,7 @@
 #include <array>
 #include <future>
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <string>
 #include <vector>
@@ -49,6 +50,7 @@
 #include "list_view.h"
 #include "lvgl.h"
 #include "measure.h"
+#include "mpd_page.h"
 #include "playback_page.h"
 #include "player_engine.h"
 #include "podcast_page.h"
@@ -108,6 +110,14 @@ private:
     void look_at_remote();      /* what a browser pressed */
     void remote_press(const web::Remote::Press& p);
     void show_remote();         /* and what it is shown */
+    void look_at_mpd();         /* the same of MPD's */
+    void mpd_ask(const mpdside_ask_t& a);
+    void show_mpd();
+    void eat();                 /* PLAY_ORDER_EAT's */
+    SettingsPage* settings_page() const;    /* the one that is open, or null */
+    SettingsPage* asking() const;           /* the one with a question */
+    struct Words { std::string title, artist, album, file; };
+    Words words(const engine::PlayerStatus& s);     /* for both */
     void look_at_recorder(const engine::PlayerStatus& s);
     bool recording();           /* and says that nothing plays meanwhile */
     std::vector<Row> rows_for(Tab t, const engine::PlayerStatus& s);
@@ -148,7 +158,15 @@ private:
     PodcastPage podcast_;
     BluetoothPage bluetooth_;
     web::Remote remote_{podcast_.downloads()};
-    BrowserPage browser_{remote_};
+    mutable BrowserPage browser_{remote_};
+    mpd::Server mpd_;
+    mutable MpdPage mpd_page_{mpd_};
+    struct MpdWait { mpdside_kind_t kind; uint32_t seq; std::vector<std::shared_ptr<engine::PlayerEngine::Edited>> edits; };
+    std::deque<MpdWait> mpd_waits_;         /* changes of the list, under way */
+    bool mpd_taken_ = false;                /* something is done that is not shown yet, */
+    uint32_t mpd_taken_at_ = 0;             /* since */
+    lv_timer_t* mpd_timer_;
+    uint32_t heard_id_ = 0;
     std::string remote_wave_;               /* whose it was sent last, */
     bool remote_wave_known_ = false;        /* and whether it was one */
     std::string kept_of_;                   /* a station, and whether it is kept */

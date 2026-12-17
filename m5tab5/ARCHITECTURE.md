@@ -2384,3 +2384,45 @@ names, Wi-Fi, port 80, crossfade twice). The page in Chrome: asking, files,
 queue, seeking, a station, podcasts, a download. The arm64 package builds.
 *Not checked:* a board; Safari and Firefox; the translations, by a native
 speaker; the Tab5's firmware with the changed line.
+
+### 9046 -- cardputerzero/: MPD
+
+The Tab5's `mpd.c` and all that it needs, the library (`medialib.c` and its
+files) with it, built as they are. `src/mpd` is what they stand on:
+
+- **`vfs.h`** is included before everything else in them and in `cuedir.c`, and
+  gives each call that takes a path the real one: `/sd` is `~/Music`, with
+  `~/Podcasts` in it, and `/usb` the first drive that is mounted. So the URIs and
+  the index are the Tab5's, and an index on a drive holds for both;
+  `mediadir_linux.c` has the dates as FAT has them, by 9023's `fat_date.c`.
+- **`tasks.h`** has FreeRTOS's static tasks, as threads, and three calls of
+  `mpd.c`'s replaced: `accept()` refuses what is not on the player's network
+  (`lan.h`, out of 9045's `remote.cpp`); the queue's paths are the volumes'; and
+  its cursor is on what is heard, since this engine's is up to 24 s ahead.
+- **`mpd_side.c`** is ui_task's part, for the shell: what is asked, through
+  `uireq.c`, and what there is. `src/app/settings.h` and the Tab5's have one
+  name, so it has the Tab5's by its path.
+- **Of the Tab5's**, only `#ifndef` round the port, the output's name and the
+  number of clients (8 here), and two `qsort()` of nothing, which is undefined.
+
+The shell takes the next thing asked when the last is done and published, which
+the engine says by `settled()`; every 5 ms while an app is connected, and
+otherwise not. Adding a song takes 11 ms on the PC.
+
+EAT (5252) is new here, for *consume*. `playlist.c` removes a track when the
+next one is taken, which here is seconds before it has been heard, so the engine
+goes on as for ALL and the shell removes what was heard.
+
+Play, after the end, now goes on in the list as it is, if the track is in it,
+and does not read the folder again: the list may have been changed.
+
+The index is made only while MPD is on.
+
+*Checked:* `tools/mpd-test.sh`, new: the Tab5's `mpdcheck.py --destructive
+--reindex` against the PC build, 458 checks and none failed. `mpd_check`, new in
+ctest: the volumes, who may, the library as files come and go, a link that goes
+round; under ASan. A station from a client. The arm64 package builds. *Not
+checked:* a board, and how long a large library takes there; any app, MALP and
+Cantata included; a drive that has been in a Tab5; the translations, by a native
+speaker. ThreadSanitizer reports `medialib.c`'s and `mpd.c`'s volatile flags,
+which are as they are on the Tab5.

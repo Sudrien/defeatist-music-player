@@ -10,6 +10,8 @@ zh-CN:
     "%d h %02d": "%d 时 %02d 分"
     # ui/podcast_page.cpp, ui/shell.cpp
     "%d min": "%d 分钟"
+    # ui/mpd_page.cpp
+    "%d tracks": "%d 首"
     # ui/bluetooth_page.cpp
     "%s wants to be paired.": "%s 请求配对。"
     # ui/record_page.cpp
@@ -18,18 +20,22 @@ zh-CN:
     "10 s back, 10 s on": "后退、前进 10 秒"
     # ui/podcast_page.cpp
     "A podcast's name, then Enter:": "播客名称，然后按 Enter："
-    # ui/browser_page.cpp
+    # ui/settings_page.cpp
     "A port is 1 to 65535": "端口为 1 到 65535"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "A port, then Enter:": "输入端口，然后按 Enter："
     # ui/radio_page.cpp
     "A station's name, then Enter:": "电台名称，然后按 Enter："
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "Address": "地址"
+    # ui/mpd_page.cpp
+    "Addresses allowed": "已允许的地址"
     # ui/shell.cpp
     "Again, to delete it": "再按一次即可删除"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "Again, to forget them": "再按一次，全部取消"
+    # ui/mpd_page.cpp
+    "Allow this MPD app?": "允许此 MPD 应用？"
     # ui/browser_page.cpp
     "Allow this browser?": "允许此浏览器？"
     # ui/podcast_page.cpp
@@ -64,7 +70,7 @@ zh-CN:
     "Enter this number on %s:": "请在 %s 上输入此数字："
     # ui/record_page.cpp
     "Enter: record": "Enter：录音"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "Enter: yes    Esc: no": "Enter：是    Esc：否"
     # ui/shell.cpp
     "Hold Esc to exit": "按住 Esc 退出"
@@ -94,6 +100,8 @@ zh-CN:
     "LIVE": "直播"
     # ui/shell.cpp
     "Language": "语言"
+    # ui/mpd_page.cpp
+    "Library": "曲库"
     # ui/record_page.cpp
     "MUTED": "静音"
     # ui/record_page.cpp
@@ -122,7 +130,7 @@ zh-CN:
     "Podcast Index key": "Podcast Index 密钥"
     # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": "Podcast Index 拒绝了密钥。时钟准确吗？"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "Port": "端口"
     # ui/record_page.cpp
     "REC": "录音"
@@ -168,7 +176,7 @@ zh-CN:
     "There is no room for it": "空间不足"
     # ui/shell.cpp
     "There is nothing to record from": "没有可录音的输入"
-    # ui/shell.cpp
+    # ui/mpd_page.cpp, ui/shell.cpp
     "This folder cannot be read.": "无法读取此文件夹。"
     # ui/bluetooth_page.cpp
     "This system has no music over Bluetooth running": "本系统没有运行蓝牙音乐"
@@ -206,6 +214,8 @@ zh-CN:
     "country": "乡村"
     # ui/radio_page.cpp
     "dance": "舞曲"
+    # ui/shell.cpp
+    "each once, then out of the list": "各播放一次后移出列表"
     # ui/radio_page.cpp
     "electronic": "电子"
     # ui/shell.cpp
@@ -240,7 +250,7 @@ zh-CN:
     "no answer: is there a network?": "无响应：有网络吗？"
     # ui/bluetooth_page.cpp
     "no music": "无音乐"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "no network": "无网络"
     # ui/shell.cpp
     "none found": "未找到"
@@ -248,11 +258,11 @@ zh-CN:
     "not ready yet": "尚未就绪"
     # ui/bluetooth_page.cpp
     "not there": "没有"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "off": "关"
     # ui/radio_page.cpp
     "oldies": "老歌"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "on": "开"
     # ui/shell.cpp
     "one track": "单曲"
@@ -314,7 +324,7 @@ zh-CN:
     "the folder once": "文件夹一遍"
     # web/web_pods.cpp
     "the podcasts kept": "已保留的播客"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "the port is in use": "端口已被占用"
     # ui/browser_page.cpp
     "the port is not allowed": "端口不允许使用"

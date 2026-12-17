@@ -10,6 +10,8 @@ pt:
     "%d h %02d": "%d h %02d"
     # ui/podcast_page.cpp, ui/shell.cpp
     "%d min": "%d min"
+    # ui/mpd_page.cpp
+    "%d tracks": "%d faixas"
     # ui/bluetooth_page.cpp
     "%s wants to be paired.": "%s quer parear."
     # ui/record_page.cpp
@@ -18,18 +20,22 @@ pt:
     "10 s back, 10 s on": "10 s para trás, à frente"
     # ui/podcast_page.cpp
     "A podcast's name, then Enter:": "Nome do podcast, depois Enter:"
-    # ui/browser_page.cpp
+    # ui/settings_page.cpp
     "A port is 1 to 65535": "Uma porta vai de 1 a 65535"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "A port, then Enter:": "Uma porta, depois Enter:"
     # ui/radio_page.cpp
     "A station's name, then Enter:": "Nome da rádio, depois Enter:"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "Address": "Endereço"
+    # ui/mpd_page.cpp
+    "Addresses allowed": "Endereços permitidos"
     # ui/shell.cpp
     "Again, to delete it": "De novo para apagar"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "Again, to forget them": "De novo, para esquecê-los"
+    # ui/mpd_page.cpp
+    "Allow this MPD app?": "Permitir este app MPD?"
     # ui/browser_page.cpp
     "Allow this browser?": "Permitir este navegador?"
     # ui/podcast_page.cpp
@@ -64,7 +70,7 @@ pt:
     "Enter this number on %s:": "Digite este número em %s:"
     # ui/record_page.cpp
     "Enter: record": "Enter: gravar"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "Enter: yes    Esc: no": "Enter: sim    Esc: não"
     # ui/shell.cpp
     "Hold Esc to exit": "Segure Esc para sair"
@@ -94,6 +100,8 @@ pt:
     "LIVE": "AO VIVO"
     # ui/shell.cpp
     "Language": "Idioma"
+    # ui/mpd_page.cpp
+    "Library": "Biblioteca"
     # ui/record_page.cpp
     "MUTED": "MUDO"
     # ui/record_page.cpp
@@ -122,7 +130,7 @@ pt:
     "Podcast Index key": "chave do Podcast Index"
     # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": "O Podcast Index recusou a chave. O relógio está certo?"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "Port": "Porta"
     # ui/record_page.cpp
     "REC": "GRAV"
@@ -168,7 +176,7 @@ pt:
     "There is no room for it": "Não há espaço"
     # ui/shell.cpp
     "There is nothing to record from": "Não há de onde gravar"
-    # ui/shell.cpp
+    # ui/mpd_page.cpp, ui/shell.cpp
     "This folder cannot be read.": "Não é possível ler esta pasta."
     # ui/bluetooth_page.cpp
     "This system has no music over Bluetooth running": "Este sistema não tem música por Bluetooth funcionando"
@@ -206,6 +214,8 @@ pt:
     "country": "country"
     # ui/radio_page.cpp
     "dance": "dance"
+    # ui/shell.cpp
+    "each once, then out of the list": "cada uma uma vez, e sai"
     # ui/radio_page.cpp
     "electronic": "eletrônica"
     # ui/shell.cpp
@@ -240,7 +250,7 @@ pt:
     "no answer: is there a network?": "sem resposta: há rede?"
     # ui/bluetooth_page.cpp
     "no music": "sem música"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "no network": "sem rede"
     # ui/shell.cpp
     "none found": "nenhuma"
@@ -248,11 +258,11 @@ pt:
     "not ready yet": "ainda não está pronta"
     # ui/bluetooth_page.cpp
     "not there": "ausente"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "off": "não"
     # ui/radio_page.cpp
     "oldies": "das antigas"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "on": "sim"
     # ui/shell.cpp
     "one track": "uma faixa"
@@ -314,7 +324,7 @@ pt:
     "the folder once": "a pasta uma vez"
     # web/web_pods.cpp
     "the podcasts kept": "os podcasts guardados"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "the port is in use": "a porta está em uso"
     # ui/browser_page.cpp
     "the port is not allowed": "porta não permitida"

@@ -23,6 +23,8 @@ struct Settings {
 
     bool remote = false;    /* the page for a browser, and its port */
     int remote_port = 8443; /* src: chosen; below 1024 is root's */
+    bool mpd = false;       /* the server for MPD's apps */
+    int mpd_port = 6600;    /* MPD's */
 
     void load();
     /* Written beside and moved over, so that a battery giving out leaves

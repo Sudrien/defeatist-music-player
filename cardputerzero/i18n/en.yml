@@ -10,6 +10,8 @@ en:
     "%d h %02d": ~
     # ui/podcast_page.cpp, ui/shell.cpp
     "%d min": ~
+    # ui/mpd_page.cpp
+    "%d tracks": ~
     # ui/bluetooth_page.cpp
     "%s wants to be paired.": ~
     # ui/record_page.cpp
@@ -18,18 +20,22 @@ en:
     "10 s back, 10 s on": ~
     # ui/podcast_page.cpp
     "A podcast's name, then Enter:": ~
-    # ui/browser_page.cpp
+    # ui/settings_page.cpp
     "A port is 1 to 65535": ~
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "A port, then Enter:": ~
     # ui/radio_page.cpp
     "A station's name, then Enter:": ~
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "Address": ~
+    # ui/mpd_page.cpp
+    "Addresses allowed": ~
     # ui/shell.cpp
     "Again, to delete it": ~
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "Again, to forget them": ~
+    # ui/mpd_page.cpp
+    "Allow this MPD app?": ~
     # ui/browser_page.cpp
     "Allow this browser?": ~
     # ui/podcast_page.cpp
@@ -64,7 +70,7 @@ en:
     "Enter this number on %s:": ~
     # ui/record_page.cpp
     "Enter: record": ~
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "Enter: yes    Esc: no": ~
     # ui/shell.cpp
     "Hold Esc to exit": ~
@@ -94,6 +100,8 @@ en:
     "LIVE": ~
     # ui/shell.cpp
     "Language": ~
+    # ui/mpd_page.cpp
+    "Library": ~
     # ui/record_page.cpp
     "MUTED": ~
     # ui/record_page.cpp
@@ -122,7 +130,7 @@ en:
     "Podcast Index key": ~
     # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": ~
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "Port": ~
     # ui/record_page.cpp
     "REC": ~
@@ -168,7 +176,7 @@ en:
     "There is no room for it": ~
     # ui/shell.cpp
     "There is nothing to record from": ~
-    # ui/shell.cpp
+    # ui/mpd_page.cpp, ui/shell.cpp
     "This folder cannot be read.": ~
     # ui/bluetooth_page.cpp
     "This system has no music over Bluetooth running": ~
@@ -206,6 +214,8 @@ en:
     "country": ~
     # ui/radio_page.cpp
     "dance": ~
+    # ui/shell.cpp
+    "each once, then out of the list": ~
     # ui/radio_page.cpp
     "electronic": ~
     # ui/shell.cpp
@@ -240,7 +250,7 @@ en:
     "no answer: is there a network?": ~
     # ui/bluetooth_page.cpp
     "no music": ~
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "no network": ~
     # ui/shell.cpp
     "none found": ~
@@ -248,11 +258,11 @@ en:
     "not ready yet": ~
     # ui/bluetooth_page.cpp
     "not there": ~
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "off": ~
     # ui/radio_page.cpp
     "oldies": ~
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "on": ~
     # ui/shell.cpp
     "one track": ~
@@ -314,7 +324,7 @@ en:
     "the folder once": ~
     # web/web_pods.cpp
     "the podcasts kept": ~
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "the port is in use": ~
     # ui/browser_page.cpp
     "the port is not allowed": ~

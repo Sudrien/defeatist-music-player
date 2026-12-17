@@ -70,7 +70,9 @@ extern "C" {
 /* MPD's registered port. Collides with nothing here: the portal and the
  * remote are on 53, 80 and 443 (MPD.md, "Ports, sockets, and the
  * switch"). */
+#ifndef MPD_PORT                /* 9046: the CardputerZero's is a setting */
 #define MPD_PORT        (6600)
+#endif
 
 /*
  * How many clients at once: netbudget.h's number, not a second copy of it.

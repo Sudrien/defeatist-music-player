@@ -10,6 +10,8 @@ it:
     "%d h %02d": "%d h %02d"
     # ui/podcast_page.cpp, ui/shell.cpp
     "%d min": "%d min"
+    # ui/mpd_page.cpp
+    "%d tracks": "%d brani"
     # ui/bluetooth_page.cpp
     "%s wants to be paired.": "%s vuole abbinarsi."
     # ui/record_page.cpp
@@ -18,18 +20,22 @@ it:
     "10 s back, 10 s on": "10 s indietro, avanti"
     # ui/podcast_page.cpp
     "A podcast's name, then Enter:": "Nome del podcast, poi Enter:"
-    # ui/browser_page.cpp
+    # ui/settings_page.cpp
     "A port is 1 to 65535": "Una porta va da 1 a 65535"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "A port, then Enter:": "Una porta, poi Invio:"
     # ui/radio_page.cpp
     "A station's name, then Enter:": "Nome della radio, poi Enter:"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "Address": "Indirizzo"
+    # ui/mpd_page.cpp
+    "Addresses allowed": "Indirizzi consentiti"
     # ui/shell.cpp
     "Again, to delete it": "Di nuovo per eliminarlo"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "Again, to forget them": "Ancora, per dimenticarli"
+    # ui/mpd_page.cpp
+    "Allow this MPD app?": "Consentire questa app MPD?"
     # ui/browser_page.cpp
     "Allow this browser?": "Consentire questo browser?"
     # ui/podcast_page.cpp
@@ -64,7 +70,7 @@ it:
     "Enter this number on %s:": "Inserisci questo numero su %s:"
     # ui/record_page.cpp
     "Enter: record": "Invio: registra"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "Enter: yes    Esc: no": "Invio: sì    Esc: no"
     # ui/shell.cpp
     "Hold Esc to exit": "Tieni premuto Esc per uscire"
@@ -94,6 +100,8 @@ it:
     "LIVE": "LIVE"
     # ui/shell.cpp
     "Language": "Lingua"
+    # ui/mpd_page.cpp
+    "Library": "Libreria"
     # ui/record_page.cpp
     "MUTED": "MUTO"
     # ui/record_page.cpp
@@ -122,7 +130,7 @@ it:
     "Podcast Index key": "chiave Podcast Index"
     # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": "Podcast Index ha rifiutato la chiave. L'ora è giusta?"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "Port": "Porta"
     # ui/record_page.cpp
     "REC": "REG"
@@ -168,7 +176,7 @@ it:
     "There is no room for it": "Non c'è spazio"
     # ui/shell.cpp
     "There is nothing to record from": "Non c'è nulla da cui registrare"
-    # ui/shell.cpp
+    # ui/mpd_page.cpp, ui/shell.cpp
     "This folder cannot be read.": "Impossibile leggere questa cartella."
     # ui/bluetooth_page.cpp
     "This system has no music over Bluetooth running": "Questo sistema non ha la musica via Bluetooth attiva"
@@ -206,6 +214,8 @@ it:
     "country": "country"
     # ui/radio_page.cpp
     "dance": "dance"
+    # ui/shell.cpp
+    "each once, then out of the list": "ognuno una volta, poi via"
     # ui/radio_page.cpp
     "electronic": "elettronica"
     # ui/shell.cpp
@@ -240,7 +250,7 @@ it:
     "no answer: is there a network?": "nessuna risposta: c'è rete?"
     # ui/bluetooth_page.cpp
     "no music": "senza musica"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "no network": "nessuna rete"
     # ui/shell.cpp
     "none found": "nessuna"
@@ -248,11 +258,11 @@ it:
     "not ready yet": "non ancora pronta"
     # ui/bluetooth_page.cpp
     "not there": "assente"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "off": "no"
     # ui/radio_page.cpp
     "oldies": "vecchi successi"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "on": "sì"
     # ui/shell.cpp
     "one track": "un brano"
@@ -314,7 +324,7 @@ it:
     "the folder once": "la cartella una volta"
     # web/web_pods.cpp
     "the podcasts kept": "i podcast salvati"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "the port is in use": "la porta è in uso"
     # ui/browser_page.cpp
     "the port is not allowed": "porta non consentita"

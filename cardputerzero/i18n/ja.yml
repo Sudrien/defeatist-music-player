@@ -10,6 +10,8 @@ ja:
     "%d h %02d": "%d 時間 %02d 分"
     # ui/podcast_page.cpp, ui/shell.cpp
     "%d min": "%d 分"
+    # ui/mpd_page.cpp
+    "%d tracks": "%d 曲"
     # ui/bluetooth_page.cpp
     "%s wants to be paired.": "%s がペアリングを求めています。"
     # ui/record_page.cpp
@@ -18,18 +20,22 @@ ja:
     "10 s back, 10 s on": "10 秒戻る、進む"
     # ui/podcast_page.cpp
     "A podcast's name, then Enter:": "ポッドキャストの名前を入力して Enter："
-    # ui/browser_page.cpp
+    # ui/settings_page.cpp
     "A port is 1 to 65535": "ポートは 1～65535 です"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "A port, then Enter:": "ポートを入力して Enter："
     # ui/radio_page.cpp
     "A station's name, then Enter:": "局の名前を入力して Enter："
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "Address": "アドレス"
+    # ui/mpd_page.cpp
+    "Addresses allowed": "許可したアドレス"
     # ui/shell.cpp
     "Again, to delete it": "もう一度押すと削除します"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "Again, to forget them": "もう一度押すと取り消します"
+    # ui/mpd_page.cpp
+    "Allow this MPD app?": "この MPD アプリを許可しますか？"
     # ui/browser_page.cpp
     "Allow this browser?": "このブラウザを許可しますか？"
     # ui/podcast_page.cpp
@@ -64,7 +70,7 @@ ja:
     "Enter this number on %s:": "%s でこの番号を入力してください："
     # ui/record_page.cpp
     "Enter: record": "Enter: 録音"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "Enter: yes    Esc: no": "Enter: はい    Esc: いいえ"
     # ui/shell.cpp
     "Hold Esc to exit": "Esc 長押しで終了"
@@ -94,6 +100,8 @@ ja:
     "LIVE": "ライブ"
     # ui/shell.cpp
     "Language": "言語"
+    # ui/mpd_page.cpp
+    "Library": "ライブラリ"
     # ui/record_page.cpp
     "MUTED": "無音"
     # ui/record_page.cpp
@@ -122,7 +130,7 @@ ja:
     "Podcast Index key": "Podcast Index のキー"
     # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": "Podcast Index がキーを拒否しました。時計は合っていますか？"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "Port": "ポート"
     # ui/record_page.cpp
     "REC": "録音"
@@ -168,7 +176,7 @@ ja:
     "There is no room for it": "空き容量が足りません"
     # ui/shell.cpp
     "There is nothing to record from": "録音できる入力がありません"
-    # ui/shell.cpp
+    # ui/mpd_page.cpp, ui/shell.cpp
     "This folder cannot be read.": "このフォルダは読めません。"
     # ui/bluetooth_page.cpp
     "This system has no music over Bluetooth running": "このシステムでは Bluetooth の音楽出力が動いていません"
@@ -206,6 +214,8 @@ ja:
     "country": "カントリー"
     # ui/radio_page.cpp
     "dance": "ダンス"
+    # ui/shell.cpp
+    "each once, then out of the list": "1 回ずつ再生してリストから外す"
     # ui/radio_page.cpp
     "electronic": "エレクトロニック"
     # ui/shell.cpp
@@ -240,7 +250,7 @@ ja:
     "no answer: is there a network?": "応答なし。ネットワークは？"
     # ui/bluetooth_page.cpp
     "no music": "音楽なし"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "no network": "ネットワークなし"
     # ui/shell.cpp
     "none found": "見つかりません"
@@ -248,11 +258,11 @@ ja:
     "not ready yet": "準備中"
     # ui/bluetooth_page.cpp
     "not there": "なし"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "off": "オフ"
     # ui/radio_page.cpp
     "oldies": "オールディーズ"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "on": "オン"
     # ui/shell.cpp
     "one track": "1 曲だけ"
@@ -314,7 +324,7 @@ ja:
     "the folder once": "フォルダを 1 回"
     # web/web_pods.cpp
     "the podcasts kept": "保存したポッドキャスト"
-    # ui/browser_page.cpp
+    # ui/browser_page.cpp, ui/mpd_page.cpp
     "the port is in use": "ポートは使用中です"
     # ui/browser_page.cpp
     "the port is not allowed": "ポートは許可されていません"

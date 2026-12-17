@@ -15,8 +15,9 @@
 #include "poddl.h"
 #include "storage.h"
 #include "storage_io.h"
+#include "vfs.h"
 
-FILE *storage_io_open(const char *path, const char *mode) { return fopen(path, mode); }
+FILE *storage_io_open(const char *path, const char *mode) { return vfs_fopen(path, mode); }
 int   storage_io_close(FILE *f) { return fclose(f); }
 void  storage_io_acquire(storage_io_class_t cls) { (void)cls; }
 void  storage_io_release(void) { }

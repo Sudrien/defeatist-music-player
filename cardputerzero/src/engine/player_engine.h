@@ -34,6 +34,7 @@
 #include <deque>
 #include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -86,8 +87,13 @@ public:
     /* The list changed while it plays. An entry is named by its id
      * (mpdqueue.h), since places move. What is heard carries on, whatever
      * becomes of its entry; Play is the exception. */
-    enum class Edit { Add, AddNext, Remove, Move, Play, Clear };
-    void edit(Edit what, uint32_t id = 0, int to = 0, const std::string& path = "");
+    enum class Edit { Add, AddNext, Remove, Move, Play, Clear, Shuffle };
+    struct Edited { std::atomic<bool> over{false}; bool ok = false; uint32_t id = 0; };    /* id: an added one's */
+    /* `to`: a place, -1 the end; for Play, seconds. What came of it, for
+     * who wants to know, is there once it is `over`. */
+    std::shared_ptr<Edited> edit(Edit what, uint32_t id = 0, int to = -1, const std::string& path = "");
+    /* Whether all that has been asked for above has been done. */
+    bool settled() const { return asked_ == answered_; }
     void next();
     void prev();
     void seek(uint32_t sec);
@@ -147,6 +153,7 @@ private:
         std::string name = {};
         Edit edit = Edit::Add;
         uint32_t id = 0;
+        std::shared_ptr<Edited> edited = {};
     };
 
     void send(Command c);
@@ -157,6 +164,7 @@ private:
     void advance();
     void change_list(const Command& c);
     void jump(const std::string& path, int index);
+    void jump_to(uint32_t sec, const std::string& path);
     void seek_heard(uint32_t sec);
     bool heard(Segment* out, bool* more) const;
     bool locate(const Segment& s);
@@ -193,6 +201,7 @@ private:
     mutable std::mutex cmd_mutex_;
     std::condition_variable cmd_cv_;
     std::deque<Command> cmds_;
+    std::atomic<uint32_t> asked_{0}, answered_{0};
     bool quit_ = false;
 
     /* The ring and what describes it. Held for copies only. */

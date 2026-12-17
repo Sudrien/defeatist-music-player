@@ -11,13 +11,16 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
+#include <sys/stat.h>
 
 #include "backlight.h"
 #include "device_status.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "fonts.h"
+#include "cuedir.h"
 #include "linux_input.h"
+#include "mpdqueue.h"
 #include "screenshot_service.h"
 #include "sleeptimer.h"
 #include "stations.h"
@@ -31,12 +34,12 @@ namespace {
 
 
 /* The rows of Settings. */
-enum : int { kVolumeRow, kSleepRow, kOrderRow, kGainRow, kOutputRow, kBluetoothRow, kBrowserRow, kLanguageRow };
+enum : int { kVolumeRow, kSleepRow, kOrderRow, kGainRow, kOutputRow, kBluetoothRow, kBrowserRow, kMpdRow, kLanguageRow };
 
 /* The keys' centres under the screen, in its pixels (the sibling apps'). */
 constexpr std::array<int, 5> kKeyX = {54, 109, 162, 213, 266};
 
-constexpr std::array<play_order_t, 5> kOrders = {PLAY_ORDER_ALL, PLAY_ORDER_REPEAT_ALL, PLAY_ORDER_SHUFFLE,
+constexpr std::array<play_order_t, 6> kOrders = {PLAY_ORDER_ALL, PLAY_ORDER_REPEAT_ALL, PLAY_ORDER_EAT, PLAY_ORDER_SHUFFLE,
                                                  PLAY_ORDER_ONE, PLAY_ORDER_REPEAT_ONE};
 
 const char* order_name(play_order_t o) {
@@ -45,6 +48,7 @@ const char* order_name(play_order_t o) {
     case PLAY_ORDER_SHUFFLE:    return _("shuffle");
     case PLAY_ORDER_REPEAT_ONE: return _("repeat the track");
     case PLAY_ORDER_REPEAT_ALL: return _("repeat the folder");
+    case PLAY_ORDER_EAT:        return _("each once, then out of the list");
     default:                    return _("the folder once");
     }
 }
@@ -204,6 +208,8 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform
     set_language(language_of(settings.language));
 
     remote_.set(settings.remote, settings.remote_port);
+    mpd_.set(settings.mpd, settings.mpd_port);
+    mpd_.look(true);
 
     const std::string dir = settings.folder;
     if (dir.empty() || !app::read_folder(dir, entries_)) enter_folder("", "");
@@ -217,6 +223,7 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform
         me->playback_->hear(me->engine_);
         me->record_page_->hear(me->record_);
     }, 50, this);
+    mpd_timer_ = lv_timer_create([](lv_timer_t* t) { static_cast<Shell*>(lv_timer_get_user_data(t))->look_at_mpd(); }, 250, this);
 }
 
 void Shell::apply_volume() { engine_.set_volume(muted_ ? 0 : volume_); }
@@ -256,6 +263,8 @@ void Shell::collect(app::Settings& s) const {
     s.station_name = last_station_name_;
     s.remote = remote_.wanted();
     s.remote_port = remote_.wanted_port();
+    s.mpd = mpd_.wanted();
+    s.mpd_port = mpd_.wanted_port();
 }
 
 /* ------------------------------------------------------------------ */
@@ -306,7 +315,7 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
         break;
     case SettingsTab: {
         if (bluetooth_.inside()) return bluetooth_.rows();
-        if (browser_.inside()) return browser_.rows();
+        if (const SettingsPage* p = settings_page()) return p->rows();
         const platform::OutputInfo o = output_.info();
         const char* kind = o.kind == platform::OutputKind::Codec       ? _("built in")
                          : o.kind == platform::OutputKind::Usb       ? _("USB")
@@ -323,6 +332,7 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
         v.push_back({_("Output"), kind, false});
         v.push_back({_("Bluetooth"), bluetooth_.summary(), false});
         v.push_back({_("Web browser"), browser_.summary(), false});
+        v.push_back({same("MPD"), mpd_page_.summary(), false});
         v.push_back({_("Language"), language_ < 0 ? _("as the system") : i18n_lang_name(static_cast<i18n_lang_t>(language_)), false});
         v.push_back({_("Version"), DEFEATIST_VERSION, false});
         break;
@@ -354,7 +364,7 @@ void Shell::refresh_title() {
     if (tab_ == Radio && !radio_.title().empty()) t = radio_.title();
     if (tab_ == Podcast && !podcast_.title().empty()) t = podcast_.title();
     if (tab_ == SettingsTab && bluetooth_.inside()) t = bluetooth_.title();
-    if (tab_ == SettingsTab && browser_.inside()) t = browser_.title();
+    if (const SettingsPage* p = settings_page()) t = p->title();
     if (tab_ == Record) t = _("record");
     const bool rows = list_->rows().size() > 1;
     bool left = false, right = false;
@@ -459,17 +469,17 @@ void Shell::refresh_status() {
     lv_obj_set_style_text_color(battery_, lv_color_hex(d.battery_present && d.battery_charging ? 0xfff2a8 : 0xffffff), 0);
 }
 
-/* Bluetooth's question or a browser's, over everything; and what came of what it did. */
+/* Bluetooth's question or one from the network, over everything; and what came of what it did. */
 bool Shell::asked() {
     const bool was = !lv_obj_has_flag(ask_, LV_OBJ_FLAG_HIDDEN);
     std::string q = bluetooth_.question();
-    const bool browser = q.empty();
-    if (browser) q = browser_.question();
+    const bool network = q.empty();
+    if (const SettingsPage* p = network ? asking() : nullptr) q = p->question();
     if (!q.empty()) set_text(ask_words_, q);
     if (was != !q.empty()) {
         visible(ask_, !q.empty());
         asked_at_ = lv_tick_get();
-        platform::set_text_entry(q.empty() ? typing() : !browser && bluetooth_.typing());
+        platform::set_text_entry(q.empty() ? typing() : !network && bluetooth_.typing());
     }
     if (const std::string n = bluetooth_.news(); !n.empty()) toast(n, 3500);
     return !q.empty();
@@ -522,8 +532,11 @@ void Shell::tick() {
     look_at_podcasts(s);
     asked();
     look_at_levels(s);
+    eat();
     remote_.look();
     show_remote();
+    mpd_.look(ticks_ % 4 == 0);
+    if (!mpd_taken_) show_mpd();
     if (ticks_ % 4 == 0) look_at_drives();
     refresh_now(s);
     refresh_page(s);
@@ -617,8 +630,8 @@ void Shell::remote_press(const web::Remote::Press& p) {
         break;
     case REMOTE_CMD_OPEN:    play_file(p.path); break;
     case REMOTE_CMD_PLAYDIR: if (!recording()) engine_.open(p.path); break;
-    case REMOTE_CMD_ADD:     if (decoder_supports(p.path.c_str())) engine_.edit(Edit::Add, 0, 0, p.path); break;
-    case REMOTE_CMD_ADDNEXT: if (decoder_supports(p.path.c_str())) engine_.edit(Edit::AddNext, 0, 0, p.path); break;
+    case REMOTE_CMD_ADD:     if (decoder_supports(p.path.c_str())) engine_.edit(Edit::Add, 0, -1, p.path); break;
+    case REMOTE_CMD_ADDNEXT: if (decoder_supports(p.path.c_str())) engine_.edit(Edit::AddNext, 0, -1, p.path); break;
     case REMOTE_CMD_QDEL:    engine_.edit(Edit::Remove, static_cast<uint32_t>(p.value)); break;
     case REMOTE_CMD_QMOVE:   engine_.edit(Edit::Move, static_cast<uint32_t>(p.value), p.value2); break;
     case REMOTE_CMD_QPLAY:   if (!recording()) engine_.edit(Edit::Play, static_cast<uint32_t>(p.value)); break;
@@ -637,7 +650,8 @@ void Shell::show_remote() {
     if (remote_.state() != web::Remote::State::On) return;
     const auto s = engine_.status();
     const bool on = s.state != engine::PlayState::Stopped;
-    const std::string file = on && !s.live ? s.path : "";
+    const Words w = words(s);
+    const std::string& file = w.file;
 
     app::Measured m;
     const bool known = !file.empty() && measurer_.find(file, m) && !m.wave.empty();
@@ -649,21 +663,16 @@ void Shell::show_remote() {
 
     remote_state_t r{};
     const auto put = [](char* to, size_t n, const std::string& from) { std::snprintf(to, n, "%s", from.c_str()); };
-    const app::TrackInfo& info = playback_->info();
-    const bool info_here = !file.empty() && info.path == file;
+    put(r.title, sizeof r.title, w.title);
+    put(r.artist, sizeof r.artist, w.artist);
+    put(r.album, sizeof r.album, w.album);
     if (on && s.live) {
-        put(r.title, sizeof r.title, s.title.empty() ? last_station_name_ : s.title);
-        if (!s.title.empty()) put(r.artist, sizeof r.artist, last_station_name_);
         if (ticks_ % 4 == 0 || kept_of_ != s.path) {       /* the list is a file that is meant to be edited */
             kept_of_ = s.path;
             kept_ = app::is_kept(app::read_stations(), s.path);
         }
         r.fav = kept_ ? 2 : 1;
     } else if (on) {
-        const app::TrackInfo& t = info_here ? info : app::info_from_name(file);
-        put(r.title, sizeof r.title, t.title);
-        put(r.artist, sizeof r.artist, t.artist);
-        put(r.album, sizeof r.album, t.album);
         put(r.path, sizeof r.path, web::Remote::shown_path(file));
         r.stats_valid = true;
         r.pos_sec = static_cast<uint32_t>(s.pos_ms / 1000);
@@ -682,8 +691,166 @@ void Shell::show_remote() {
     r.rg = engine_.replaygain();
     r.sleep_step = sleep_step_;
     r.sleep_left = static_cast<uint32_t>(sleeptimer_seconds_left(esp_timer_get_time(), sleep_at_us_));
-    remote_.publish(r, info_here && info.w ? file : "");
+    const app::TrackInfo& info = playback_->info();
+    remote_.publish(r, !file.empty() && info.path == file && info.w ? file : "");
     remote_.publish_queue(on && !s.live ? s.index : -1);
+}
+
+/* What plays, as the network is told it. */
+Shell::Words Shell::words(const engine::PlayerStatus& s) {
+    if (s.state == engine::PlayState::Stopped) return {};
+    if (s.live) return s.title.empty() ? Words{last_station_name_, "", "", ""} : Words{s.title, last_station_name_, "", ""};
+    const app::TrackInfo& info = playback_->info();
+    if (info.path == s.path) return {info.title, info.artist, info.album, s.path};
+    return {app::info_from_name(s.path).title, "", "", s.path};
+}
+
+/* ------------------------------------------------------------------ */
+
+/* Often while an app is connected: it is told of each thing that it asks for
+ * when that is done and shown, and asks for the next only then. */
+void Shell::look_at_mpd() {
+    lv_timer_set_period(mpd_timer_, mpdside_clients() ? 5 : 250);
+    if (!mpdside_running()) return;
+    static mpdside_ask_t a;
+    for (;;) {
+        if (!mpd_waits_.empty()) {
+            MpdWait& w = mpd_waits_.front();
+            if (!std::all_of(w.edits.begin(), w.edits.end(), [](const auto& e) { return e->over.load(); })) return;
+            const size_t ok = static_cast<size_t>(std::count_if(w.edits.begin(), w.edits.end(), [](const auto& e) { return e->ok; }));
+            if (w.kind == MPDSIDE_LOAD) mpdside_done(w.seq, MPDSIDE_OK, static_cast<uint32_t>(ok));
+            else mpdside_done(w.seq, ok ? MPDSIDE_OK : w.kind == MPDSIDE_ADD ? MPDSIDE_FULL : MPDSIDE_GONE, ok ? w.edits[0]->id : 0);
+            mpd_waits_.pop_front();
+        }
+        if (!mpdside_take(&a)) break;
+        if (!mpd_taken_) mpd_taken_at_ = lv_tick_get();
+        mpd_taken_ = true;
+        mpd_ask(a);
+    }
+    if (mpd_taken_ && (engine_.settled() || lv_tick_elaps(mpd_taken_at_) > 800)) {
+        mpd_taken_ = false;
+        show_mpd();
+    }
+}
+
+/* As remote_press(). */
+void Shell::mpd_ask(const mpdside_ask_t& a) {
+    using Edit = engine::PlayerEngine::Edit;
+    const auto wait = [&](std::shared_ptr<engine::PlayerEngine::Edited> e) { mpd_waits_.push_back({a.kind, a.seq, {std::move(e)}}); };
+    switch (a.kind) {
+    case MPDSIDE_TOGGLE:     play_pause(); break;
+    case MPDSIDE_PLAY: {
+        const auto s = engine_.status();
+        if (s.state == engine::PlayState::Playing || recording()) break;
+        playlist_lock();        /* what it has put there, and not the last folder */
+        const uint32_t first = mpdq_count() && playlist_index_of(last_track_.c_str()) < 0 ? mpdq_id(0) : 0;
+        playlist_unlock();
+        if (s.state == engine::PlayState::Stopped && first) engine_.edit(Edit::Play, first);
+        else play_pause();
+        break;
+    }
+    case MPDSIDE_PAUSE:      engine_.set_paused(true); break;
+    case MPDSIDE_NEXT:       control('n'); break;
+    case MPDSIDE_PREV:       control('p'); break;
+    case MPDSIDE_SEEK:       engine_.seek(static_cast<uint32_t>(std::max(0, a.value))); break;
+    case MPDSIDE_VOLUME:     remote_press({REMOTE_CMD_VOLUME, a.value, 0, ""}); break;
+    case MPDSIDE_REPLAYGAIN: engine_.set_replaygain(a.value); break;
+    case MPDSIDE_ORDER:      engine_.set_order(static_cast<play_order_t>(a.value)); break;
+    case MPDSIDE_PLAY_ID:    if (!recording()) engine_.edit(Edit::Play, a.id, a.value); break;
+    case MPDSIDE_OPEN: {
+        station_t s{};
+        std::snprintf(s.url, sizeof s.url, "%.511s", a.path);
+        std::snprintf(s.name, sizeof s.name, "%.63s", a.name);
+        for (const auto& k : app::read_stations()) if (!s.name[0] && !std::strcmp(k.url, s.url)) s = k;
+        if (!recording()) engine_.open_station(s.url, s.name);
+        break;
+    }
+    case MPDSIDE_ADD: {
+        char audio[1024];
+        struct stat st {};
+        const bool there = stat(cuedir_file_of(a.path, audio, sizeof audio), &st) == 0;
+        if (!there) mpdside_done(a.seq, MPDSIDE_NO_FILE, 0);
+        else if (!S_ISREG(st.st_mode) || !decoder_supports(a.path)) mpdside_done(a.seq, MPDSIDE_NOT_TRACK, 0);
+        else if (a.value > playlist_count()) mpdside_done(a.seq, MPDSIDE_BAD_POS, 0);
+        else wait(engine_.edit(Edit::Add, 0, a.value, a.path));
+        break;
+    }
+    case MPDSIDE_MOVE:
+        if (a.value < 0 || a.value >= playlist_count()) mpdside_done(a.seq, MPDSIDE_BAD_POS, 0);
+        else wait(engine_.edit(Edit::Move, a.id, a.value));
+        break;
+    case MPDSIDE_DELETE:     wait(engine_.edit(Edit::Remove, a.id)); break;
+    case MPDSIDE_CLEAR:      wait(engine_.edit(Edit::Clear)); break;
+    case MPDSIDE_SHUFFLE:    wait(engine_.edit(Edit::Shuffle)); break;
+    case MPDSIDE_LOAD: {
+        MpdWait w{a.kind, a.seq, {}};
+        struct To { Shell* me; MpdWait* w; } to{this, &w};
+        const bool is = mpdside_playlist(a.path, [](void* ctx, const char* track) {
+            auto* t = static_cast<To*>(ctx);
+            t->w->edits.push_back(t->me->engine_.edit(Edit::Add, 0, -1, track));
+            return t->w->edits.size() < PLAYLIST_MAX;
+        }, &to);
+        if (!is) mpdside_done(a.seq, MPDSIDE_GONE, 0);
+        else mpd_waits_.push_back(std::move(w));
+        break;
+    }
+    default: break;
+    }
+}
+
+void Shell::show_mpd() {
+    if (const std::string gone = mpd_.take_gone(); !gone.empty()) {     /* and its tracks with it, as MPD does */
+        std::vector<uint32_t> ids;
+        playlist_lock();
+        for (int i = 0; i < mpdq_count(); i++) if (std::string(mpdq_path(i)).rfind(gone + "/", 0) == 0) ids.push_back(mpdq_id(i));
+        playlist_unlock();
+        for (const uint32_t id : ids) engine_.edit(engine::PlayerEngine::Edit::Remove, id);
+    }
+    const auto s = engine_.status();
+    const bool on = s.state != engine::PlayState::Stopped;
+    const Words w = words(s);
+    static mpdside_state_t r;
+    const auto put = [](char* to, size_t n, const std::string& from) { std::snprintf(to, n, "%s", from.c_str()); };
+    put(r.title, sizeof r.title, w.title);
+    put(r.artist, sizeof r.artist, w.artist);
+    put(r.album, sizeof r.album, w.album);
+    put(r.path, sizeof r.path, on ? s.path : "");
+    r.station = on && s.live;
+    r.playing = s.state == engine::PlayState::Playing;
+    r.known = on && !s.live;
+    r.can_seek = r.known && s.len_sec > 0;
+    r.pos_sec = static_cast<uint32_t>(s.pos_ms / 1000);
+    r.len_sec = s.len_sec;
+    r.volume = muted_ ? 0 : volume_;
+    r.order = engine_.order();
+    r.replaygain = engine_.replaygain();
+    r.queue_at = on && !s.live ? s.index : -1;
+    mpdside_publish(&r);
+}
+
+/* In this order a track leaves the list once it has been heard. Here, and
+ * not by the Tab5's playlist.c, which would as soon as the next one is
+ * decoded. */
+void Shell::eat() {
+    if (!engine_.settled()) return;
+    const auto s = engine_.status();
+    const bool on = s.state != engine::PlayState::Stopped;
+    if (on && (s.live || s.index < 0)) return;
+    playlist_lock();
+    const uint32_t id = on ? mpdq_id(s.index) : 0;
+    playlist_unlock();
+    const uint32_t was = std::exchange(heard_id_, id);
+    if (was && was != id && engine_.order() == PLAY_ORDER_EAT) engine_.edit(engine::PlayerEngine::Edit::Remove, was);
+}
+
+SettingsPage* Shell::settings_page() const {
+    if (tab_ != SettingsTab) return nullptr;
+    return browser_.inside() ? static_cast<SettingsPage*>(&browser_) : mpd_page_.inside() ? &mpd_page_ : nullptr;
+}
+
+SettingsPage* Shell::asking() const {
+    if (!browser_.question().empty()) return &browser_;
+    return mpd_page_.question().empty() ? nullptr : &mpd_page_;
 }
 
 /* The input is open while its page is seen, but not while something plays:
@@ -787,9 +954,9 @@ void Shell::choose_file(const std::string& path) {
 
 /* The Radio and Podcast tabs' further levels. */
 bool Shell::inside() const {
-    return tab_ == Radio ? radio_.inside() : tab_ == Podcast ? podcast_.inside() : tab_ == SettingsTab && (bluetooth_.inside() || browser_.inside());
+    return tab_ == Radio ? radio_.inside() : tab_ == Podcast ? podcast_.inside() : tab_ == SettingsTab && (bluetooth_.inside() || settings_page());
 }
-bool Shell::typing() const { return tab_ == Radio ? radio_.typing() : tab_ == Podcast ? podcast_.typing() : tab_ == SettingsTab && browser_.typing(); }
+bool Shell::typing() const { return tab_ == Radio ? radio_.typing() : tab_ == Podcast ? podcast_.typing() : settings_page() && settings_page()->typing(); }
 
 void Shell::look_at_podcasts(const engine::PlayerStatus& s) {
     if (s.state != engine::PlayState::Stopped && !s.live) positions_.note(s.path, s.pos_ms, s.len_sec);
@@ -817,9 +984,9 @@ void Shell::look_at_podcasts(const engine::PlayerStatus& s) {
 void Shell::page_up() {
     int row = 0;
     if (tab_ == SettingsTab) {
-        const bool browser = browser_.inside();
-        row = browser ? browser_.up() : bluetooth_.up();
-        if (!inside()) row = browser ? kBrowserRow : kBluetoothRow;
+        SettingsPage* p = settings_page();
+        row = p ? p->up() : bluetooth_.up();
+        if (!inside()) row = p == &browser_ ? kBrowserRow : p ? kMpdRow : kBluetoothRow;
     } else {
         row = tab_ == Radio ? radio_.up() : podcast_.up();
     }
@@ -869,8 +1036,8 @@ void Shell::change(int by) {
         refresh_title();
         return;
     }
-    if (browser_.inside()) {
-        if (const std::string say = browser_.activate(i); !say.empty()) toast(say, 3000);
+    if (SettingsPage* p = settings_page()) {
+        if (const std::string say = p->activate(i); !say.empty()) toast(say, 3000);
         platform::set_text_entry(typing());
         refresh_page(engine_.status());
         if (typing()) list_->select(0);
@@ -896,8 +1063,9 @@ void Shell::change(int by) {
         refresh_page(engine_.status());
         list_->select(0);
         refresh_title();
-    } else if (i == kBrowserRow) {
-        browser_.open();
+    } else if (i == kBrowserRow || i == kMpdRow) {
+        if (i == kMpdRow) mpd_page_.open();
+        else browser_.open();
         refresh_page(engine_.status());
         list_->select(0);
         refresh_title();
@@ -912,7 +1080,15 @@ void Shell::play_pause() {
     const auto s = engine_.status();
     if (s.state != engine::PlayState::Stopped) engine_.set_paused(!engine_.paused());
     else if (!last_station_.empty()) engine_.open_station(last_station_, last_station_name_);
-    else if (!last_track_.empty()) play_file(last_track_);
+    else if (!last_track_.empty()) {
+        /* In the list as it is, if it is in it: it may have been changed. */
+        playlist_lock();
+        const int at = playlist_index_of(last_track_.c_str());
+        const uint32_t id = at < 0 ? 0 : mpdq_id(at);
+        playlist_unlock();
+        if (id) engine_.edit(engine::PlayerEngine::Edit::Play, id, static_cast<int>(positions_.of(last_track_)));
+        else play_file(last_track_);
+    }
 }
 
 void Shell::released(uint32_t k) {
@@ -966,7 +1142,8 @@ void Shell::key(uint32_t k, bool held) {
     if (asked()) {
         /* Not by an Enter that was meant for what was there before. */
         if (bluetooth_.question().empty()) {
-            if (lv_tick_elaps(asked_at_) >= 1000) browser_.key(k);
+            SettingsPage* p = asking();
+            if (p && lv_tick_elaps(asked_at_) >= 1000 && (k == LV_KEY_ENTER || k == LV_KEY_ESC)) p->answer(k == LV_KEY_ENTER);
         }
         else bluetooth_.key(k);
         asked();
@@ -979,10 +1156,10 @@ void Shell::key(uint32_t k, bool held) {
     if (typing() && k != LV_KEY_ESC && k < 0x80) {
         if (tab_ == Radio) radio_.type(k);
         else if (tab_ == Podcast) podcast_.type(k);
-        else if (const std::string say = browser_.type(k); !say.empty()) toast(say, 2500);
+        else if (const std::string say = settings_page()->type(k); !say.empty()) toast(say, 2500);
         platform::set_text_entry(typing());
         refresh_page(engine_.status());
-        if (!typing()) list_->select(tab_ == Podcast ? podcast_.row() : tab_ == SettingsTab ? browser_.row() : 0);
+        if (!typing()) list_->select(tab_ == Podcast ? podcast_.row() : settings_page() ? settings_page()->row() : 0);
         return;
     }
     if (playback_->shown()) {
@@ -1021,7 +1198,7 @@ void Shell::key(uint32_t k, bool held) {
         if (tab_ == Files) up();
         else if (inside()) page_up();
         else if (tab_ == Record) record_.next_input(-1);
-        else if (tab_ == SettingsTab && list_->selected() != kBluetoothRow && list_->selected() != kBrowserRow) change(-1);
+        else if (tab_ == SettingsTab && list_->selected() != kBluetoothRow && list_->selected() != kBrowserRow && list_->selected() != kMpdRow) change(-1);
         break;
     case 'c': case LV_KEY_RIGHT: {
         const size_t i = static_cast<size_t>(list_->selected());

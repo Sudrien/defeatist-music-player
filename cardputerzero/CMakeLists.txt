@@ -133,10 +133,12 @@ add_library(defeatist_decoder STATIC
     src/codec/simple_dec_av.c
     src/platform/idf_compat.c
     src/platform/storage_linux.c
+    src/mpd/vfs.c
 )
 target_include_directories(defeatist_decoder PUBLIC
     src/idf
     src/codec
+    src/mpd
     "${TAB5}/main"
     "${TAB5}/components/minimp3"
     "${feckless_SOURCE_DIR}/components/feckless_storage_handler/include"
@@ -145,6 +147,8 @@ target_compile_definitions(defeatist_decoder PUBLIC _GNU_SOURCE _FILE_OFFSET_BIT
 target_compile_options(defeatist_decoder PRIVATE -Wall -Wextra)
 # The Tab5's own build does not ask for -Wextra of these.
 set_source_files_properties(${TAB5_DECODER_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wno-extra;-Wno-unused-function")
+set_source_files_properties("${TAB5}/main/cuedir.c" PROPERTIES
+    COMPILE_OPTIONS "-Wno-extra;-Wno-unused-function;-DVFS_PATHS;-include;${CMAKE_CURRENT_SOURCE_DIR}/src/mpd/vfs.h")
 target_link_libraries(defeatist_decoder PUBLIC avcodec_system Threads::Threads m)
 
 # Playback: the Tab5's playlist, the engine over it, and the sound card.
@@ -171,6 +175,7 @@ add_library(defeatist_player STATIC
     src/app/settings.cpp
     src/app/track_info.cpp
     src/net/downloads.cpp
+    src/net/lan.cpp
     src/net/pod_source.cpp
     src/net/podparse.c
     "${TAB5}/main/flacenc.c"
@@ -213,6 +218,26 @@ target_compile_options(defeatist_web PRIVATE -Wall -Wextra)
 target_link_libraries(defeatist_web PUBLIC defeatist_player openssl_system
     $<IF:$<BOOL:${CMAKE_CROSSCOMPILING}>,${_lib}/libz.so,z>)     # i18n.c's
 
+# The Tab5's MPD server and the library it reads, as they are: src/mpd has
+# what they stand on here. src/mpd/idf is for them alone.
+set(TAB5_MPD_SOURCES "${TAB5}/main/mpd.c" "${TAB5}/main/mpdproto.c" "${TAB5}/main/mpdidle.c" "${TAB5}/main/mpdmode.c"
+    "${TAB5}/main/mpdfilter.c" "${TAB5}/main/mpduri.c" "${TAB5}/main/uireq.c" "${TAB5}/main/urlclean.c" "${TAB5}/main/m3uline.c"
+    "${TAB5}/main/casefold_tab.c" "${TAB5}/main/medialib.c" "${TAB5}/main/mediacat.c" "${TAB5}/main/mediasync.c" "${TAB5}/main/mediawalk.c")
+set_source_files_properties(${TAB5_MPD_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wno-extra")
+add_library(defeatist_mpd STATIC
+    ${TAB5_MPD_SOURCES}
+    src/mpd/mediadir_linux.c
+    src/mpd/mpd_side.c
+    src/mpd/player.cpp
+    src/mpd/tasks.c
+)
+target_include_directories(defeatist_mpd PRIVATE src/mpd/idf)
+target_compile_definitions(defeatist_mpd PRIVATE "MPD_PORT=mpdside_port()" "MPD_OUTPUT_NAME=\"CardputerZero\"" NETBUDGET_MPD_CLIENTS=8)
+target_compile_options(defeatist_mpd PRIVATE -Wall -Wextra
+    "$<$<COMPILE_LANGUAGE:C>:SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/src/mpd/tasks.h>")
+target_include_directories(defeatist_mpd SYSTEM PRIVATE "${cjson_SOURCE_DIR}")
+target_link_libraries(defeatist_mpd PUBLIC defeatist_web)
+
 add_executable(defeatist_play tools/defeatist_play.cpp)
 target_compile_options(defeatist_play PRIVATE -Wall -Wextra)
 target_link_libraries(defeatist_play PRIVATE defeatist_player)
@@ -251,11 +276,13 @@ if(DEFEATIST_APP)
         src/ui/fonts.cpp
         src/ui/level_bar.cpp
         src/ui/list_view.cpp
+        src/ui/mpd_page.cpp
         src/ui/playback_page.cpp
         src/ui/podcast_page.cpp
         src/ui/radio_page.cpp
         src/ui/record_page.cpp
         src/ui/rtl.cpp
+        src/ui/settings_page.cpp
         src/ui/shell.cpp
         src/ui/store_assets/store_status_assets.c
         src/ui/store_assets/cp0_status_ethernet.c
@@ -268,7 +295,7 @@ if(DEFEATIST_APP)
     set_source_files_properties(src/platform/device_status.cpp PROPERTIES COMPILE_OPTIONS -Wno-unused-function)
     target_include_directories(defeatist PRIVATE src/app src/ui src/ui/store_assets)
     target_compile_options(defeatist PRIVATE -Wall -Wextra)
-    target_link_libraries(defeatist PRIVATE defeatist_web lvgl)
+    target_link_libraries(defeatist PRIVATE defeatist_mpd lvgl)
     if(CMAKE_CROSSCOMPILING)
         include(cmake/package.cmake)
     endif()
@@ -325,6 +352,11 @@ add_executable(web_check tools/web_check.cpp)
 target_compile_options(web_check PRIVATE -Wall -Wextra)
 target_link_libraries(web_check PRIVATE defeatist_web)
 add_test(NAME web COMMAND web_check "${CMAKE_CURRENT_BINARY_DIR}/web_check.tmp")
+
+add_executable(mpd_check tools/mpd_check.cpp)
+target_compile_options(mpd_check PRIVATE -Wall -Wextra)
+target_link_libraries(mpd_check PRIVATE defeatist_mpd)
+add_test(NAME mpd COMMAND mpd_check "${TAB5}/test_audio_files" "${CMAKE_CURRENT_BINARY_DIR}/mpd_check.tmp")
 
 add_executable(info_check tools/info_check.cpp)
 target_compile_options(info_check PRIVATE -Wall -Wextra)

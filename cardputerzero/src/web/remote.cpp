@@ -10,15 +10,13 @@
 #include <fcntl.h>
 #include <filesystem>
 #include <fstream>
-#include <ifaddrs.h>
-#include <net/if.h>
 #include <netinet/in.h>
-#include <sys/socket.h>
 #include <unistd.h>
 
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "folder.h"
+#include "lan.h"
 #include "podcasts.h"
 #include "settings.h"
 #include "stations.h"
@@ -62,60 +60,6 @@ bool unhex(const std::string& s, uint8_t* out, size_t n) {
 
 std::string config(const char* name) { return app::Settings::path().substr(0, app::Settings::path().rfind('/') + 1) + name; }
 
-/* ---- where a connection is from (lanpeer.h) ---------------------------- */
-
-bool bytes_of(const sockaddr_storage& a, uint8_t out[16], bool& v4) {
-    if (a.ss_family == AF_INET) {
-        std::memcpy(out, &reinterpret_cast<const sockaddr_in&>(a).sin_addr, 4);
-        v4 = true;
-        return true;
-    }
-    if (a.ss_family != AF_INET6) return false;
-    const auto* b = reinterpret_cast<const uint8_t*>(&reinterpret_cast<const sockaddr_in6&>(a).sin6_addr);
-    const uint8_t* m = lanpeer_v4_mapped(b);
-    v4 = m != nullptr;
-    std::memcpy(out, m ? m : b, m ? 4 : 16);
-    return true;
-}
-
-/* On the network of the interface that it came in by. A tunnel is not one:
- * its far side is anywhere. */
-bool peer_on_link(int fd) {
-    sockaddr_storage l{}, p{};
-    socklen_t ln = sizeof l, pn = sizeof p;
-    uint8_t mine[16], peer[16];
-    bool l4 = false, p4 = false;
-    if (getsockname(fd, reinterpret_cast<sockaddr*>(&l), &ln) != 0 || getpeername(fd, reinterpret_cast<sockaddr*>(&p), &pn) != 0) return false;
-    if (!bytes_of(l, mine, l4) || !bytes_of(p, peer, p4) || l4 != p4) return false;
-
-    ifaddrs* all = nullptr;
-    if (getifaddrs(&all) != 0) return false;
-    std::string name;
-    bool ok = false;
-    uint8_t own[16][16];
-    int n = 0;
-    const auto v6 = [](const ifaddrs* i) { return reinterpret_cast<const uint8_t*>(&reinterpret_cast<const sockaddr_in6*>(i->ifa_addr)->sin6_addr); };
-    for (const ifaddrs* i = all; i; i = i->ifa_next) {
-        if (!i->ifa_addr || (i->ifa_flags & IFF_POINTOPOINT)) continue;
-        if (l4 && i->ifa_addr->sa_family == AF_INET && i->ifa_netmask) {
-            const auto* a = reinterpret_cast<const uint8_t*>(&reinterpret_cast<const sockaddr_in*>(i->ifa_addr)->sin_addr);
-            const auto* m = reinterpret_cast<const uint8_t*>(&reinterpret_cast<const sockaddr_in*>(i->ifa_netmask)->sin_addr);
-            /* The loopback interface has all of 127, and one address. */
-            if (std::memcmp(a, mine, 4) == 0 || ((i->ifa_flags & IFF_LOOPBACK) && mine[0] == 127)) ok = ok || lanpeer_v4_on_link(peer, a, m);
-        } else if (!l4 && i->ifa_addr->sa_family == AF_INET6 && std::memcmp(v6(i), mine, 16) == 0) {
-            name = i->ifa_name;
-        }
-    }
-    if (!l4 && !name.empty()) {
-        for (const ifaddrs* i = all; i && n < 16; i = i->ifa_next) {
-            if (i->ifa_addr && i->ifa_addr->sa_family == AF_INET6 && name == i->ifa_name) std::memcpy(own[n++], v6(i), 16);
-        }
-        ok = std::memcmp(peer, mine, 16) == 0 || lanpeer_v6_on_link(peer, own, n);
-    }
-    freeifaddrs(all);
-    return ok;
-}
-
 std::string written(const uint8_t a[16]) {
     char b[INET6_ADDRSTRLEN] = "";
     const uint8_t* m = lanpeer_v4_mapped(a);
@@ -145,20 +89,11 @@ std::vector<std::pair<std::string, std::string>> roots() {
     return {{"/music", home() + "/Music"}, {"/podcasts", app::podcasts_root()}, {"/home", home()}};
 }
 
-/* The drives that are mounted, as the screen has them. */
-std::vector<app::Entry> drives() {
-    std::vector<app::Entry> v;
-    for (auto& e : app::places()) {
-        if (e.device.empty() && e.path != home() && e.path != home() + "/Music") v.push_back(std::move(e));
-    }
-    return v;
-}
-
 } // namespace
 
 std::string Remote::shown_path(const std::string& real) {
     std::string out;
-    for (const auto& d : drives()) if (under(real, d.path)) out = "/drive/" + d.name + real.substr(d.path.size());
+    for (const auto& d : app::drives()) if (under(real, d.path)) out = "/drive/" + d.name + real.substr(d.path.size());
     if (out.empty() && !home().empty()) {
         for (const auto& [name, dir] : roots()) {
             if (under(real, dir)) {
@@ -174,14 +109,14 @@ std::string Remote::real_path(const std::string& shown) {
     /* Nothing hidden: not in a listing, and so not by name. */
     if (!remoteproto_path_ok(shown.c_str(), shown.size()) || shown.find("/.") != std::string::npos || home().empty()) return "";
     for (const auto& [name, dir] : roots()) if (under(shown, name)) return dir + shown.substr(name.size());
-    for (const auto& d : drives()) if (const std::string name = "/drive/" + d.name; under(shown, name)) return d.path + shown.substr(name.size());
+    for (const auto& d : app::drives()) if (const std::string name = "/drive/" + d.name; under(shown, name)) return d.path + shown.substr(name.size());
     return "";
 }
 
 /* ------------------------------------------------------------------ */
 
 Remote::Remote(net::Downloads& downloads)
-    : pods_(downloads), server_({peer_on_link, [this](const Request& q) { return request(q); },
+    : pods_(downloads), server_({net::peer_on_link, [this](const Request& q) { return request(q); },
                                  [this](const Request& q) { return !refuse(q) && browser_ok(q); },
                                  [this](int id, const std::string& s) { said(id, s); }}) {
     load_allowed();
@@ -220,22 +155,7 @@ void Remote::look() {
 }
 
 std::string Remote::address() const {
-    ifaddrs* all = nullptr;
-    if (getifaddrs(&all) != 0) return "";
-    std::string at;
-    int best = 0;
-    for (const ifaddrs* i = all; i; i = i->ifa_next) {
-        if (!i->ifa_addr || i->ifa_addr->sa_family != AF_INET || !(i->ifa_flags & IFF_RUNNING) || (i->ifa_flags & (IFF_LOOPBACK | IFF_POINTOPOINT))) continue;
-        const std::string name = i->ifa_name;
-        /* A network's, before one that a container made here. */
-        const int good = name.rfind("wl", 0) == 0 ? 3 : name.rfind("e", 0) == 0 || name.rfind("usb", 0) == 0 ? 2 : 1;
-        if (good <= best) continue;
-        char b[INET_ADDRSTRLEN] = "";
-        inet_ntop(AF_INET, &reinterpret_cast<const sockaddr_in*>(i->ifa_addr)->sin_addr, b, sizeof b);
-        at = b;
-        best = good;
-    }
-    freeifaddrs(all);
+    const std::string at = net::own_address();
     return at.empty() ? "" : "https://" + at + (port_ == 443 ? "" : ":" + std::to_string(port_));
 }
 
@@ -461,7 +381,7 @@ void Remote::listing(int id, const std::string& shown) {
     if (shown == "/" || shown == "/drive") {
         std::error_code ec;
         if (shown == "/") for (const auto& [name, dir] : roots()) if (!home().empty() && std::filesystem::is_directory(dir, ec)) rows.push_back({name.substr(1), "", true});
-        const auto all = drives();
+        const auto all = app::drives();
         if (shown == "/" && !all.empty()) rows.push_back({"drive", "", true});
         if (shown == "/drive") for (const auto& d : all) rows.push_back({d.name, "", true});
     } else {

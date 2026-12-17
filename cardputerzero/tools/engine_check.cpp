@@ -405,10 +405,10 @@ static void edits(const fs::path& scratch) {
     run("and one before that", all, [&](PlayerEngine& e) {
         e.edit(Edit::Remove, id("a"));
         until([&] { return e.reserve(ahead, 1, 250) == static_cast<int>((n * 5 - 10000) * 1000 / 44100) && e.status().index == -1; });
-        e.edit(Edit::AddNext, 0, 0, (d / "e.wav").string());
+        e.edit(Edit::AddNext, 0, -1, (d / "e.wav").string());
     }, 2, join({t[0], t[4], t[1], t[2], t[3], t[4]}), -1);
-    run("add next", all, [&](PlayerEngine& e) { e.edit(Edit::AddNext, 0, 0, (d / "e.wav").string()); }, 1, join({t[0], t[4], t[1], t[2], t[3], t[4]}), 0);
-    run("add", all, [&](PlayerEngine& e) { e.edit(Edit::Add, 0, 0, (d / "b.wav").string()); }, 1, join({t[0], t[1], t[2], t[3], t[4], t[1]}), 0);
+    run("add next", all, [&](PlayerEngine& e) { e.edit(Edit::AddNext, 0, -1, (d / "e.wav").string()); }, 1, join({t[0], t[4], t[1], t[2], t[3], t[4]}), 0);
+    run("add", all, [&](PlayerEngine& e) { e.edit(Edit::Add, 0, -1, (d / "b.wav").string()); }, 1, join({t[0], t[1], t[2], t[3], t[4], t[1]}), 0);
     run("move", all, [&](PlayerEngine& e) { e.edit(Edit::Move, id("a"), 3); }, 1, join({t[0], t[4]}), 3);
     run("move past the end", all, [&](PlayerEngine& e) { e.edit(Edit::Move, id("b"), 99); }, 1, join({t[0], t[2], t[3], t[4], t[1]}), 0);
     run("clear", all, [&](PlayerEngine& e) { e.edit(Edit::Clear); }, 1, t[0], -1);

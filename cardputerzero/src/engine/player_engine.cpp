@@ -98,6 +98,7 @@ void PlayerEngine::send(Command c) {
     {
         std::lock_guard<std::mutex> l(cmd_mutex_);
         cmds_.push_back(std::move(c));
+        asked_++;
     }
     cmd_cv_.notify_all();
 }
@@ -116,9 +117,11 @@ void PlayerEngine::play_index(int index) {
     playing_ = true;
     send({Command::Index, {}, index});
 }
-void PlayerEngine::edit(Edit what, uint32_t id, int to, const std::string& path) {
+std::shared_ptr<PlayerEngine::Edited> PlayerEngine::edit(Edit what, uint32_t id, int to, const std::string& path) {
     if (what == Edit::Play) playing_ = true;
-    send({Command::List, path, to, {}, what, id});
+    auto e = std::make_shared<Edited>();
+    send({Command::List, path, to, {}, what, id, e});
+    return e;
 }
 void PlayerEngine::next() { send({Command::Next, {}, 0}); }
 void PlayerEngine::prev() { send({Command::Prev, {}, 0}); }
@@ -309,6 +312,8 @@ void PlayerEngine::run() {
             cmds_.pop_front();
             l.unlock();
             handle(c);
+            if (c.edited) c.edited->over = true;
+            answered_++;
             l.lock();
             continue;
         }
@@ -403,7 +408,7 @@ void PlayerEngine::start_from(const std::string& path, int index) {
 /* The decoded track is over: the next by the play order, or the end. */
 void PlayerEngine::advance() {
     char path[1024];
-    while (fruitless_ <= playlist_count() && playlist_next_copy(order_, path, sizeof path)) {
+    while (fruitless_ <= playlist_count() && playlist_next_copy(order_ == PLAY_ORDER_EAT ? PLAY_ORDER_ALL : order_.load(), path, sizeof path)) {
         if (start(path, playlist_current())) return;
         fruitless_++;
     }
@@ -417,6 +422,14 @@ void PlayerEngine::jump(const std::string& path, int index) {
     drop_queued();
     fruitless_ = 0;
     start_from(path, index);
+}
+
+/* And on to `sec` in it, before any of it has been decoded. */
+void PlayerEngine::jump_to(uint32_t sec, const std::string& path) {
+    uint32_t cs = 0;
+    if (!dec_ || dec_path_ != path || decoder_seek_sec_at_cs(dec_, sec, &cs) != ESP_OK) return;
+    dec_base_ms_ = uint64_t{cs} * 10;
+    dec_begins_ = false;
 }
 
 void PlayerEngine::drop_queued() {
@@ -474,7 +487,10 @@ void PlayerEngine::change_list(const Command& c) {
         playlist_lock();
         const int at = place(c.id);
         playlist_unlock();
-        if (playlist_path_copy(at, path, sizeof path)) jump(path, at);
+        if (!playlist_path_copy(at, path, sizeof path)) return;
+        jump(path, at);
+        if (c.value > 0) jump_to(static_cast<uint32_t>(c.value), path);
+        c.edited->ok = true;
         return;
     }
 
@@ -498,7 +514,9 @@ void PlayerEngine::change_list(const Command& c) {
         if (!ids.empty()) heard_id = ids[0];
         if (ahead) next_id = k < ids.size() ? ids[k] : dec_id;
         /* Where shuffle goes next does not hang on what is beside it. */
-        if (!over && order_ == PLAY_ORDER_SHUFFLE && c.edit != Edit::Clear && !(c.edit == Edit::Remove && c.id == next_id)) ahead = false;
+        if (!over && order_ == PLAY_ORDER_SHUFFLE && c.edit != Edit::Clear && c.edit != Edit::Shuffle && !(c.edit == Edit::Remove && c.id == next_id)) ahead = false;
+        /* Nor is what follows another for one gone from before it. */
+        if (c.edit == Edit::Remove && c.id != dec_id && std::find(ids.begin() + (ids.empty() ? 0 : 1), ids.end(), c.id) == ids.end()) ahead = over = false;
         if ((ahead || over) && k < segs_.size()) {
             wpos_ = std::max(rpos_, segs_[k].start);
             segs_.erase(segs_.begin() + static_cast<long>(k), segs_.end());
@@ -514,19 +532,26 @@ void PlayerEngine::change_list(const Command& c) {
         if (heard_id || next_id) playlist_set_current(place(heard_id ? heard_id : next_id));
     }
 
+    Edited& done = *c.edited;
+    const auto added = [&](int at) {
+        done.ok = at >= 0;
+        if (done.ok) done.id = mpdq_id(at);
+    };
     switch (c.edit) {
-    case Edit::Add:     playlist_add(c.path.c_str(), -1); break;
+    case Edit::Add:     added(playlist_add(c.path.c_str(), c.value)); break;
     case Edit::AddNext:
         if (ahead && !heard_id && next_id) {
             const int at = playlist_add(c.path.c_str(), place(next_id));
             if (at >= 0) next_id = mpdq_id(at);
+            added(at);
         } else {
-            playlist_add_next(c.path.c_str());
+            added(playlist_add_next(c.path.c_str()));
         }
         break;
-    case Edit::Remove:  playlist_remove(place(c.id)); break;
-    case Edit::Move:    playlist_move(place(c.id), std::min(c.value, std::max(0, playlist_count() - 1))); break;
-    case Edit::Clear:   playlist_clear(); break;
+    case Edit::Remove:  done.ok = playlist_remove(place(c.id)); break;
+    case Edit::Move:    done.ok = playlist_move(place(c.id), std::min(c.value, std::max(0, playlist_count() - 1))); break;
+    case Edit::Clear:   playlist_clear(); done.ok = true; break;
+    case Edit::Shuffle: playlist_shuffle(); done.ok = true; break;
     default: break;
     }
 
@@ -612,12 +637,7 @@ void PlayerEngine::handle(const Command& c) {
             active_ = false;
             error_ = c.path;
         }
-        uint32_t cs = 0;
-        if (c.value > 0 && dec_ && dec_path_ == (at >= 0 ? path : file) &&
-            decoder_seek_sec_at_cs(dec_, static_cast<uint32_t>(c.value), &cs) == ESP_OK) {
-            dec_base_ms_ = uint64_t{cs} * 10;
-            dec_begins_ = false;
-        }
+        if (c.value > 0) jump_to(static_cast<uint32_t>(c.value), at >= 0 ? path : file);
         break;
     }
     case Command::Station:

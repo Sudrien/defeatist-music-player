@@ -181,7 +181,9 @@ static const char *TAG = "tab5_mpd";
 /* 5180: the one partition, by MPD's name for the first, and the one
  * output, by the name `outputs` has always given it. */
 #define MPD_PARTITION       "default"
+#ifndef MPD_OUTPUT_NAME         /* 9046 */
 #define MPD_OUTPUT_NAME     "Tab5"
+#endif
 
 /* How long a press waits for ui_task; see the file comment. A second is
  * several passes at the slowest rate ui_task runs (10 Hz). */
@@ -2895,7 +2897,7 @@ static result_t lib_list(const ctx_t *x, const mpd_cmd_t *cmd, bool counting)
 
     if (!err && !full) {
         s_lset_arena = set.arena;
-        qsort(set.at, set.n, sizeof(uint32_t), cmp_entry);
+        if (set.n) qsort(set.at, set.n, sizeof(uint32_t), cmp_entry);
         const char *last_g = NULL, *last_v = NULL;
         for (size_t i = 0; i < set.n && !c->broken; i++) {
             const char *g = set.arena + set.at[i];
@@ -2995,7 +2997,7 @@ static uint64_t s_stats_playtime;       /* 5264: db_playtime, seconds */
 static uint32_t lset_distinct(lset_t *set)
 {
     s_lset_arena = set->arena;
-    qsort(set->at, set->n, sizeof(uint32_t), cmp_entry);
+    if (set->n) qsort(set->at, set->n, sizeof(uint32_t), cmp_entry);
     uint32_t n = 0;
     for (size_t i = 0; i < set->n; i++)
         if (i == 0 || cmp_entry(&set->at[i], &set->at[i - 1]) != 0) n++;

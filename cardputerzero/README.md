@@ -84,6 +84,25 @@ and the music in `~/Music`, `~/Podcasts`, the home folder and the drives. A
 recording can be ended there and not begun. There is no Wi-Fi page, which is the
 system's, and no crossfade.
 
+## MPD
+
+Settings, *MPD*, turns on the Tab5's MPD server, for an app such as MALP,
+Cantata or `mpc` on the same network: *Address* is what to give it. *Port* is
+6600, MPD's own, and may be another. The first time an app connects, the player
+asks whether its address may; until Enter, it is kept waiting. There is no
+password. Enter on *Addresses allowed*, twice, forgets them all.
+
+Its library has two folders, as on the Tab5: `sd` is `~/Music`, with
+`~/Podcasts` in it, and `usb` the first USB drive. They are gone through ten
+seconds after the server is turned on or a drive comes, and after that only what
+has changed is read again; *Library* says how many tracks, and Enter there looks
+again. The index is in files of its own, `.defeatist.*`, in those folders, and a
+drive's is good on either player. Playlists saved from an app are in
+`~/Music/Playlists`.
+
+An app's *consume* is the order *each once, then out of the list*, which is
+also in Settings, *Play*. *Stop* is a pause.
+
 ## Bluetooth
 
 Settings, *Bluetooth*. For a car: put it in its "add a device" mode, then either
@@ -158,7 +177,8 @@ libsdl2-dev libfreetype-dev libpng-dev zlib1g-dev libssl-dev libsystemd-dev`. `b
 
 Add `-DDEFEATIST_SANITIZE=ON` for ASan and UBSan, `-DDEFEATIST_TSAN=ON`
 for ThreadSanitizer. With `libasound2-dev`, `tools/unplug-test.sh` plays
-to a made-up USB card and pulls it out, and `tools/screenshots.sh` takes
+to a made-up USB card and pulls it out, `tools/mpd-test.sh` has the Tab5's
+`mpdcheck.py` try every verb of MPD's, and `tools/screenshots.sh` takes
 the pictures.
 
 ## Build for the board
@@ -211,6 +231,7 @@ board, then:
 - `src/app`, `src/ui`: the screen.
 - `src/web`: the page for a browser and its server, on OpenSSL. The page is
   the Tab5's: after a change to its `remote.html`, run `tools/web_page.py`.
+- `src/mpd`: what the Tab5's MPD server and library stand on here.
 - `src/idf`: what the Tab5's files use of ESP-IDF, on Linux.
 - M5Stack's, MIT (`LICENSE.template`): `cmake/toolchains`, with one addition
   marked in it; and by way of lothesome-audio-analyzer, `src/config`,

@@ -28,6 +28,9 @@ bool read_folder(const std::string& dir, std::vector<Entry>& out);
  * plugged in and not mounted. */
 std::vector<Entry> places();
 
+/* Those of them that are drives and cards, and mounted. */
+std::vector<Entry> drives();
+
 /* Asks udisks to mount one of those, and waits: where it is, or "". */
 std::string mount_drive(const std::string& device);
 

@@ -97,7 +97,9 @@
  * a desktop client, and one left open somewhere -- and the cost of one
  * more is a socket table entry rather than a buffer.
  */
+#ifndef NETBUDGET_MPD_CLIENTS       /* 9046 */
 #define NETBUDGET_MPD_CLIENTS       (3)
+#endif
 #define NETBUDGET_MPD               (1 + NETBUDGET_MPD_CLIENTS)
 
 /* What the firmware needs in the worst case. */

@@ -106,6 +106,17 @@ std::vector<Entry> places() {
     return v;
 }
 
+std::vector<Entry> drives() {
+    std::vector<Entry> v;
+    for (auto& e : places()) {
+        for (const char* under : {"/media/", "/run/media/", "/mnt/"}) if (e.device.empty() && e.path.rfind(under, 0) == 0) {
+            v.push_back(std::move(e));
+            break;
+        }
+    }
+    return v;
+}
+
 std::string mount_drive(const std::string& disk) {
     /* Into a command line: a disk's name is sd and letters. */
     if (disk.size() < 3 || disk.find_first_not_of("abcdefghijklmnopqrstuvwxyz") != std::string::npos) return "";

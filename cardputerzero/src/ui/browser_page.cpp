@@ -1,10 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "browser_page.h"
 
-#include <cstdio>
-#include <cstdlib>
-
-#include "lvgl.h"
 #include "tr.h"
 
 namespace ui {
@@ -27,7 +23,7 @@ std::string BrowserPage::summary() const {
 }
 
 std::vector<Row> BrowserPage::rows() const {
-    if (level_ == Typing) return {{typed_ + "_", "", false}};
+    if (level_ == Typing) return typed_row();
     if (level_ != List) return {};
     std::vector<Row> v;
     v.push_back({_("Web browser"), state_name(remote_), false});
@@ -50,35 +46,10 @@ std::string BrowserPage::activate(int row) {
     if (row == OnRow) {
         remote_.set(!remote_.wanted(), remote_.wanted_port());
     } else if (row == PortRow) {
-        typed_.clear();
-        level_ = Typing;
+        type_port();
     } else if (row == BrowsersRow && remote_.allowed()) {
-        if (!forget_at_ || lv_tick_elaps(forget_at_) > 3000) {
-            forget_at_ = lv_tick_get() | 1;
-            return _("Again, to forget them");
-        }
-        forget_at_ = 0;
+        if (!again()) return _("Again, to forget them");
         remote_.forget();
-    }
-    return "";
-}
-
-int BrowserPage::up() {
-    const bool typing = level_ == Typing;
-    level_ = typing ? List : Closed;
-    return typing ? PortRow : 0;
-}
-
-std::string BrowserPage::type(uint32_t k) {
-    if (k == LV_KEY_BACKSPACE) {
-        if (!typed_.empty()) typed_.pop_back();
-    } else if (k >= '0' && k <= '9' && typed_.size() < 5) {
-        typed_ += static_cast<char>(k);
-    } else if (k == LV_KEY_ENTER) {
-        const int port = std::atoi(typed_.c_str());
-        if (!typed_.empty() && (port < 1 || port > 65535)) return _("A port is 1 to 65535");
-        level_ = List;
-        if (!typed_.empty()) remote_.set(remote_.wanted(), port);
     }
     return "";
 }
@@ -87,10 +58,6 @@ std::string BrowserPage::question() const {
     std::string who, code;
     if (!remote_.asking(who, code)) return "";
     return std::string(_("Allow this browser?")) + "\n" + who + "\n\n" + code + "\n\n" + _("Enter: yes    Esc: no");
-}
-
-void BrowserPage::key(uint32_t k) {
-    if (k == LV_KEY_ENTER || k == LV_KEY_ESC) remote_.answer(k == LV_KEY_ENTER);
 }
 
 } // namespace ui
