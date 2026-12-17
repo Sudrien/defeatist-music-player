@@ -45,7 +45,7 @@ void Downloads::add(const std::string& url, const std::string& folder, const std
         if (i->state == State::Waiting || i->state == State::Running) return;
         items_.erase(i);
     }
-    items_.push_back({url, folder, file, State::Waiting, -1, ""});
+    items_.push_back({url, folder, file, State::Waiting, -1, "", 0, -1});
     cv_.notify_all();
 }
 
@@ -77,9 +77,22 @@ bool Downloads::take_ended(Item& out) {
     return true;
 }
 
-void Downloads::set_percent(const std::string& url, int percent) {
+Downloads::Item Downloads::current() {
     std::lock_guard<std::mutex> l(m_);
-    for (auto& i : items_) if (i.url == url) i.percent = percent;
+    for (const State s : {State::Running, State::Waiting}) for (const auto& i : items_) if (i.state == s) return i;
+    Item none;
+    none.state = State::None;
+    return none;
+}
+
+void Downloads::set_progress(const std::string& url, int64_t got, int64_t whole) {
+    std::lock_guard<std::mutex> l(m_);
+    for (auto& i : items_) {
+        if (i.url != url) continue;
+        i.percent = whole > 0 ? static_cast<int>(got * 100 / whole) : -1;
+        i.got = got;
+        i.whole = whole;
+    }
 }
 
 void Downloads::run() {
@@ -153,7 +166,7 @@ Downloads::State Downloads::fetch(const Item& item, std::string& path) {
             }
             if (write_error) return false;
             have += static_cast<int64_t>(n);
-            set_percent(item.url, whole > 0 ? static_cast<int>(have * 100 / whole) : -1);
+            set_progress(item.url, have, whole);
             return true;
         });
         if (stop_) break;

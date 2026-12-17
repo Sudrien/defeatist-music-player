@@ -46,6 +46,10 @@ private:
     std::thread thread_;
 };
 
+/* The same cover as the file has it, for a browser to draw, and what kind
+ * it is ("image/jpeg"). False: there is none. */
+bool cover_bytes(const std::string& path, std::string& out, std::string& type);
+
 /* What can be said of a file at once, from its name. */
 TrackInfo info_from_name(const std::string& path);
 

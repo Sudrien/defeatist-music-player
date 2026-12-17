@@ -5,7 +5,7 @@
 # screen of its own. README.md has the commands.
 
 cmake_minimum_required(VERSION 3.25)
-project(defeatist_cp0 LANGUAGES C CXX)
+project(defeatist_cp0 LANGUAGES C CXX ASM)
 
 # The tag it is built from; the workflow says (.github/workflows/
 # cardputerzero.yml), and no file here is changed for a release.
@@ -107,6 +107,15 @@ else()
     add_library(systemd_system ALIAS PkgConfig::SYSTEMD)
 endif()
 
+# OpenSSL, for the browser's page: the system's, with its headers, too.
+if(CMAKE_CROSSCOMPILING)
+    add_library(openssl_system INTERFACE)
+    target_link_libraries(openssl_system INTERFACE "${_lib}/libssl.so.3" "${_lib}/libcrypto.so.3")
+else()
+    pkg_check_modules(OPENSSL REQUIRED IMPORTED_TARGET "openssl>=3.0")
+    add_library(openssl_system ALIAS PkgConfig::OPENSSL)
+endif()
+
 # The decoder: the Tab5's files, and what they stand on here.
 set(TAB5_DECODER_SOURCES
     "${TAB5}/main/decoder.c"
@@ -180,6 +189,30 @@ target_include_directories(defeatist_player SYSTEM PRIVATE "${miniaudio_SOURCE_D
 target_compile_options(defeatist_player PRIVATE -Wall -Wextra)
 target_link_libraries(defeatist_player PUBLIC defeatist_decoder curl_system systemd_system ${CMAKE_DL_LIBS})
 
+# The page for a browser: the Tab5's, its protocol and its rules for who may,
+# over a server of our own.
+set(TAB5_REMOTE_SOURCES "${TAB5}/main/remoteproto.c" "${TAB5}/main/portalweb.c" "${TAB5}/main/i18n.c")
+set_source_files_properties("${TAB5}/main/remoteproto.c" PROPERTIES
+    COMPILE_DEFINITIONS "REMOTEPROTO_VOLUMES=\"/music\",\"/podcasts\",\"/home\",\"/drive\"")
+set_source_files_properties(src/web/web_page.S PROPERTIES
+    COMPILE_OPTIONS "-DWEB_PAGE=\"${CMAKE_CURRENT_SOURCE_DIR}/src/web/page.html.gz\";-DWEB_ICON=\"${TAB5}/main/favicon.ico\""
+    OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/web/page.html.gz;${TAB5}/main/favicon.ico")
+add_library(defeatist_web STATIC
+    ${TAB5_REMOTE_SOURCES}
+    src/app/folder.cpp
+    src/app/stations.cpp
+    src/i18n/i18n_tab.c
+    src/web/certificate.cpp
+    src/web/http_server.cpp
+    src/web/remote.cpp
+    src/web/web_page.S
+    src/web/web_pods.cpp
+)
+target_include_directories(defeatist_web PUBLIC src/web)
+target_compile_options(defeatist_web PRIVATE -Wall -Wextra)
+target_link_libraries(defeatist_web PUBLIC defeatist_player openssl_system
+    $<IF:$<BOOL:${CMAKE_CROSSCOMPILING}>,${_lib}/libz.so,z>)     # i18n.c's
+
 add_executable(defeatist_play tools/defeatist_play.cpp)
 target_compile_options(defeatist_play PRIVATE -Wall -Wextra)
 target_link_libraries(defeatist_play PRIVATE defeatist_player)
@@ -212,12 +245,9 @@ if(DEFEATIST_APP)
 
     add_executable(defeatist
         src/app/main.cpp
-        src/app/folder.cpp
-        src/app/stations.cpp
         src/net/directory.cpp
-        "${TAB5}/main/i18n.c"
-        src/i18n/i18n_tab.c
         src/ui/bluetooth_page.cpp
+        src/ui/browser_page.cpp
         src/ui/fonts.cpp
         src/ui/level_bar.cpp
         src/ui/list_view.cpp
@@ -238,7 +268,7 @@ if(DEFEATIST_APP)
     set_source_files_properties(src/platform/device_status.cpp PROPERTIES COMPILE_OPTIONS -Wno-unused-function)
     target_include_directories(defeatist PRIVATE src/app src/ui src/ui/store_assets)
     target_compile_options(defeatist PRIVATE -Wall -Wextra)
-    target_link_libraries(defeatist PRIVATE defeatist_player lvgl)
+    target_link_libraries(defeatist PRIVATE defeatist_web lvgl)
     if(CMAKE_CROSSCOMPILING)
         include(cmake/package.cmake)
     endif()
@@ -261,6 +291,7 @@ if(Python3_FOUND)
     add_test(NAME i18n COMMAND Python3::Interpreter "${TAB5}/tools/i18n.py"
              --src src --yml i18n --out src/i18n/i18n_tab.c check
              WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME page COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tools/web_page.py" check)
 endif()
 add_executable(rtl_check tools/rtl_check.cpp src/ui/rtl.cpp)
 target_include_directories(rtl_check PRIVATE src/ui)
@@ -289,6 +320,11 @@ add_executable(record_check tools/record_check.cpp)
 target_compile_options(record_check PRIVATE -Wall -Wextra)
 target_link_libraries(record_check PRIVATE defeatist_player)
 add_test(NAME record COMMAND record_check "${CMAKE_CURRENT_BINARY_DIR}/record_check.tmp")
+
+add_executable(web_check tools/web_check.cpp)
+target_compile_options(web_check PRIVATE -Wall -Wextra)
+target_link_libraries(web_check PRIVATE defeatist_web)
+add_test(NAME web COMMAND web_check "${CMAKE_CURRENT_BINARY_DIR}/web_check.tmp")
 
 add_executable(info_check tools/info_check.cpp)
 target_compile_options(info_check PRIVATE -Wall -Wextra)

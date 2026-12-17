@@ -119,6 +119,7 @@ int main(int argc, char** argv) {
         shell.collect(now);
         if (now.volume == settings.volume && now.order == settings.order && now.replaygain == settings.replaygain && now.folder == settings.folder &&
             now.track == settings.track && now.language == settings.language &&
+            now.remote == settings.remote && now.remote_port == settings.remote_port &&
             now.station == settings.station && now.station_name == settings.station_name) return;
         settings = now;
         if (!settings.save()) ESP_LOGW(TAG, "%s cannot be written", app::Settings::path().c_str());

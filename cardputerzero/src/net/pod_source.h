@@ -27,6 +27,7 @@ struct Episode {
     std::string title, url;
     std::string file;           /* its name on the card, with no extension */
     int duration = 0;           /* seconds; 0: not said */
+    int64_t published = 0, size = 0;    /* unix seconds, bytes; the same */
 };
 
 class PodSource {

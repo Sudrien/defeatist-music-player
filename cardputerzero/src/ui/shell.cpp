@@ -20,6 +20,7 @@
 #include "linux_input.h"
 #include "screenshot_service.h"
 #include "sleeptimer.h"
+#include "stations.h"
 #include "store_status_assets.h"
 #include "style.h"
 #include "widgets.h"
@@ -30,7 +31,7 @@ namespace {
 
 
 /* The rows of Settings. */
-enum : int { kVolumeRow, kSleepRow, kOrderRow, kGainRow, kOutputRow, kBluetoothRow, kLanguageRow };
+enum : int { kVolumeRow, kSleepRow, kOrderRow, kGainRow, kOutputRow, kBluetoothRow, kBrowserRow, kLanguageRow };
 
 /* The keys' centres under the screen, in its pixels (the sibling apps'). */
 constexpr std::array<int, 5> kKeyX = {54, 109, 162, 213, 266};
@@ -202,6 +203,8 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform
     visible(ask_, false);
     set_language(language_of(settings.language));
 
+    remote_.set(settings.remote, settings.remote_port);
+
     const std::string dir = settings.folder;
     if (dir.empty() || !app::read_folder(dir, entries_)) enter_folder("", "");
     else enter_folder(dir, last_track_);
@@ -210,6 +213,7 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform
     lv_timer_create([](lv_timer_t* t) { static_cast<Shell*>(lv_timer_get_user_data(t))->tick(); }, 250, this);
     lv_timer_create([](lv_timer_t* t) {
         auto* me = static_cast<Shell*>(lv_timer_get_user_data(t));
+        me->look_at_remote();
         me->playback_->hear(me->engine_);
         me->record_page_->hear(me->record_);
     }, 50, this);
@@ -250,6 +254,8 @@ void Shell::collect(app::Settings& s) const {
     s.track = last_track_;
     s.station = last_station_;
     s.station_name = last_station_name_;
+    s.remote = remote_.wanted();
+    s.remote_port = remote_.wanted_port();
 }
 
 /* ------------------------------------------------------------------ */
@@ -300,6 +306,7 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
         break;
     case SettingsTab: {
         if (bluetooth_.inside()) return bluetooth_.rows();
+        if (browser_.inside()) return browser_.rows();
         const platform::OutputInfo o = output_.info();
         const char* kind = o.kind == platform::OutputKind::Codec       ? _("built in")
                          : o.kind == platform::OutputKind::Usb       ? _("USB")
@@ -315,6 +322,7 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
         v.push_back({same("ReplayGain"), engine_.replaygain() ? _("on") : _("off"), false});
         v.push_back({_("Output"), kind, false});
         v.push_back({_("Bluetooth"), bluetooth_.summary(), false});
+        v.push_back({_("Web browser"), browser_.summary(), false});
         v.push_back({_("Language"), language_ < 0 ? _("as the system") : i18n_lang_name(static_cast<i18n_lang_t>(language_)), false});
         v.push_back({_("Version"), DEFEATIST_VERSION, false});
         break;
@@ -346,6 +354,7 @@ void Shell::refresh_title() {
     if (tab_ == Radio && !radio_.title().empty()) t = radio_.title();
     if (tab_ == Podcast && !podcast_.title().empty()) t = podcast_.title();
     if (tab_ == SettingsTab && bluetooth_.inside()) t = bluetooth_.title();
+    if (tab_ == SettingsTab && browser_.inside()) t = browser_.title();
     if (tab_ == Record) t = _("record");
     const bool rows = list_->rows().size() > 1;
     bool left = false, right = false;
@@ -443,19 +452,24 @@ void Shell::refresh_status() {
     for (size_t i = 0; i < 4; i++) {
         lv_obj_set_style_bg_color(bars_[i], lv_color_hex(d.wifi_strength_percent >= from[i] ? 0x33cc33 : kBorder), 0);
     }
+    battery_percent_ = d.battery_present ? std::clamp<int>(d.battery_percent, 0, 100) : -1;
+    charging_ = d.battery_present && d.battery_charging;
     if (d.battery_present) std::snprintf(b, sizeof b, "%d%%", std::clamp<int>(d.battery_percent, 0, 100));
     set_text(battery_, d.battery_present ? b : "--");
     lv_obj_set_style_text_color(battery_, lv_color_hex(d.battery_present && d.battery_charging ? 0xfff2a8 : 0xffffff), 0);
 }
 
-/* Bluetooth's question, over everything; and what came of what it did. */
+/* Bluetooth's question or a browser's, over everything; and what came of what it did. */
 bool Shell::asked() {
     const bool was = !lv_obj_has_flag(ask_, LV_OBJ_FLAG_HIDDEN);
-    const std::string q = bluetooth_.question();
+    std::string q = bluetooth_.question();
+    const bool browser = q.empty();
+    if (browser) q = browser_.question();
     if (!q.empty()) set_text(ask_words_, q);
     if (was != !q.empty()) {
         visible(ask_, !q.empty());
-        platform::set_text_entry(q.empty() ? typing() : bluetooth_.typing());
+        asked_at_ = lv_tick_get();
+        platform::set_text_entry(q.empty() ? typing() : !browser && bluetooth_.typing());
     }
     if (const std::string n = bluetooth_.news(); !n.empty()) toast(n, 3500);
     return !q.empty();
@@ -508,6 +522,8 @@ void Shell::tick() {
     look_at_podcasts(s);
     asked();
     look_at_levels(s);
+    remote_.look();
+    show_remote();
     if (ticks_ % 4 == 0) look_at_drives();
     refresh_now(s);
     refresh_page(s);
@@ -545,6 +561,129 @@ void Shell::run_sleep() {
         return;
     }
     if (!muted_) engine_.set_volume(sleeptimer_volume(now, sleep_at_us_, volume_));
+}
+
+/* From now; 0 is off. */
+void Shell::set_sleep(int step) {
+    sleep_step_ = step;
+    sleep_at_us_ = step ? esp_timer_get_time() + int64_t{sleeptimer_minutes(step)} * 60 * 1000000 : 0;
+    apply_volume();
+}
+
+/* ------------------------------------------------------------------ */
+
+void Shell::look_at_remote() {
+    web::Remote::Press p;
+    bool any = false;
+    while (remote_.take(p)) {
+        remote_press(p);
+        any = true;
+    }
+    if (any) show_remote();
+}
+
+/* The page's presses do what the keys do, and no more: nothing plays during
+ * a recording, which can be ended from there and not begun. */
+void Shell::remote_press(const web::Remote::Press& p) {
+    using Edit = engine::PlayerEngine::Edit;
+    const auto s = engine_.status();
+    switch (p.kind) {
+    case REMOTE_CMD_PLAY:
+        if (s.state != engine::PlayState::Playing) play_pause();
+        break;
+    case REMOTE_CMD_PAUSE:
+        if (record_.busy()) record_.stop();
+        else engine_.set_paused(true);
+        break;
+    case REMOTE_CMD_NEXT: control('n'); break;
+    case REMOTE_CMD_PREV: control('p'); break;
+    case REMOTE_CMD_STAR: {             /* a station is kept, or no longer */
+        if (!s.live) break;
+        station_t st{};
+        std::snprintf(st.url, sizeof st.url, "%s", s.path.c_str());
+        std::snprintf(st.name, sizeof st.name, "%s", last_station_name_.c_str());
+        if (app::is_kept(app::read_stations(), s.path)) app::drop_station(s.path);
+        else app::keep_station(st);
+        kept_of_.clear();
+        break;
+    }
+    case REMOTE_CMD_VOLUME:
+        muted_ = false;
+        volume_ = std::clamp(p.value, 0, 100);
+        apply_volume();
+        break;
+    case REMOTE_CMD_SEEK:
+        if (!s.live && s.len_sec) engine_.seek(static_cast<uint32_t>(uint64_t{s.len_sec} * static_cast<uint64_t>(p.value) / 100));
+        break;
+    case REMOTE_CMD_OPEN:    play_file(p.path); break;
+    case REMOTE_CMD_PLAYDIR: if (!recording()) engine_.open(p.path); break;
+    case REMOTE_CMD_ADD:     if (decoder_supports(p.path.c_str())) engine_.edit(Edit::Add, 0, 0, p.path); break;
+    case REMOTE_CMD_ADDNEXT: if (decoder_supports(p.path.c_str())) engine_.edit(Edit::AddNext, 0, 0, p.path); break;
+    case REMOTE_CMD_QDEL:    engine_.edit(Edit::Remove, static_cast<uint32_t>(p.value)); break;
+    case REMOTE_CMD_QMOVE:   engine_.edit(Edit::Move, static_cast<uint32_t>(p.value), p.value2); break;
+    case REMOTE_CMD_QPLAY:   if (!recording()) engine_.edit(Edit::Play, static_cast<uint32_t>(p.value)); break;
+    case REMOTE_CMD_QCLEAR:  engine_.edit(Edit::Clear); break;
+    case REMOTE_CMD_RG:      engine_.set_replaygain(p.value); break;
+    case REMOTE_CMD_SLEEP:   set_sleep(p.value); break;
+    default: break;             /* hello; crossfade, which is not here */
+    }
+}
+
+void Shell::show_remote() {
+    if (remote_.take_key()) {
+        podcast_.read_key();
+        toast(_("The key works, and is kept"), 2500);
+    }
+    if (remote_.state() != web::Remote::State::On) return;
+    const auto s = engine_.status();
+    const bool on = s.state != engine::PlayState::Stopped;
+    const std::string file = on && !s.live ? s.path : "";
+
+    app::Measured m;
+    const bool known = !file.empty() && measurer_.find(file, m) && !m.wave.empty();
+    if (file != remote_wave_ || known != remote_wave_known_) {
+        remote_wave_ = file;
+        remote_wave_known_ = known;
+        remote_.publish_wave(known ? m.wave : std::vector<uint8_t>{});
+    }
+
+    remote_state_t r{};
+    const auto put = [](char* to, size_t n, const std::string& from) { std::snprintf(to, n, "%s", from.c_str()); };
+    const app::TrackInfo& info = playback_->info();
+    const bool info_here = !file.empty() && info.path == file;
+    if (on && s.live) {
+        put(r.title, sizeof r.title, s.title.empty() ? last_station_name_ : s.title);
+        if (!s.title.empty()) put(r.artist, sizeof r.artist, last_station_name_);
+        if (ticks_ % 4 == 0 || kept_of_ != s.path) {       /* the list is a file that is meant to be edited */
+            kept_of_ = s.path;
+            kept_ = app::is_kept(app::read_stations(), s.path);
+        }
+        r.fav = kept_ ? 2 : 1;
+    } else if (on) {
+        const app::TrackInfo& t = info_here ? info : app::info_from_name(file);
+        put(r.title, sizeof r.title, t.title);
+        put(r.artist, sizeof r.artist, t.artist);
+        put(r.album, sizeof r.album, t.album);
+        put(r.path, sizeof r.path, web::Remote::shown_path(file));
+        r.stats_valid = true;
+        r.pos_sec = static_cast<uint32_t>(s.pos_ms / 1000);
+        r.len_sec = s.len_sec;
+        r.can_seek = s.len_sec > 0;
+    }
+    r.playing = s.state == engine::PlayState::Playing;
+    r.has_next = on && (s.live || !s.ahead.empty() || playlist_has_next(engine_.order() == PLAY_ORDER_ONE || engine_.order() == PLAY_ORDER_REPEAT_ONE
+                                                                          ? PLAY_ORDER_ALL : engine_.order()));
+    r.volume = volume_;
+    r.muted = muted_;
+    r.recording = record_.busy();
+    r.rec_off = true;                   /* no mark for it: it is not begun there */
+    r.batt_pct = battery_percent_;
+    r.charging = charging_;
+    r.rg = engine_.replaygain();
+    r.sleep_step = sleep_step_;
+    r.sleep_left = static_cast<uint32_t>(sleeptimer_seconds_left(esp_timer_get_time(), sleep_at_us_));
+    remote_.publish(r, info_here && info.w ? file : "");
+    remote_.publish_queue(on && !s.live ? s.index : -1);
 }
 
 /* The input is open while its page is seen, but not while something plays:
@@ -648,9 +787,9 @@ void Shell::choose_file(const std::string& path) {
 
 /* The Radio and Podcast tabs' further levels. */
 bool Shell::inside() const {
-    return tab_ == Radio ? radio_.inside() : tab_ == Podcast ? podcast_.inside() : tab_ == SettingsTab && bluetooth_.inside();
+    return tab_ == Radio ? radio_.inside() : tab_ == Podcast ? podcast_.inside() : tab_ == SettingsTab && (bluetooth_.inside() || browser_.inside());
 }
-bool Shell::typing() const { return tab_ == Radio ? radio_.typing() : tab_ == Podcast && podcast_.typing(); }
+bool Shell::typing() const { return tab_ == Radio ? radio_.typing() : tab_ == Podcast ? podcast_.typing() : tab_ == SettingsTab && browser_.typing(); }
 
 void Shell::look_at_podcasts(const engine::PlayerStatus& s) {
     if (s.state != engine::PlayState::Stopped && !s.live) positions_.note(s.path, s.pos_ms, s.len_sec);
@@ -678,8 +817,9 @@ void Shell::look_at_podcasts(const engine::PlayerStatus& s) {
 void Shell::page_up() {
     int row = 0;
     if (tab_ == SettingsTab) {
-        row = bluetooth_.up();
-        if (!bluetooth_.inside()) row = kBluetoothRow;
+        const bool browser = browser_.inside();
+        row = browser ? browser_.up() : bluetooth_.up();
+        if (!inside()) row = browser ? kBrowserRow : kBluetoothRow;
     } else {
         row = tab_ == Radio ? radio_.up() : podcast_.up();
     }
@@ -729,13 +869,18 @@ void Shell::change(int by) {
         refresh_title();
         return;
     }
+    if (browser_.inside()) {
+        if (const std::string say = browser_.activate(i); !say.empty()) toast(say, 3000);
+        platform::set_text_entry(typing());
+        refresh_page(engine_.status());
+        if (typing()) list_->select(0);
+        return;
+    }
     if (i == kVolumeRow) {
         step_volume(by * 5);
     } else if (i == kSleepRow) {        /* from now, and round by off */
         constexpr int n = SLEEPTIMER_STEPS + 1;
-        sleep_step_ = (sleep_step_ + by + n) % n;
-        sleep_at_us_ = sleep_step_ ? esp_timer_get_time() + int64_t{sleeptimer_minutes(sleep_step_)} * 60 * 1000000 : 0;
-        apply_volume();
+        set_sleep((sleep_step_ + by + n) % n);
     } else if (i == kOrderRow) {
         size_t at = 0;
         while (at < kOrders.size() && kOrders[at] != engine_.order()) at++;
@@ -748,6 +893,11 @@ void Shell::change(int by) {
         else toast(_("There is no other output."), 1800);
     } else if (i == kBluetoothRow) {
         bluetooth_.open();
+        refresh_page(engine_.status());
+        list_->select(0);
+        refresh_title();
+    } else if (i == kBrowserRow) {
+        browser_.open();
         refresh_page(engine_.status());
         list_->select(0);
         refresh_title();
@@ -814,7 +964,11 @@ void Shell::key(uint32_t k, bool held) {
         return;
     }
     if (asked()) {
-        bluetooth_.key(k);
+        /* Not by an Enter that was meant for what was there before. */
+        if (bluetooth_.question().empty()) {
+            if (lv_tick_elaps(asked_at_) >= 1000) browser_.key(k);
+        }
+        else bluetooth_.key(k);
         asked();
         return;
     }
@@ -824,10 +978,11 @@ void Shell::key(uint32_t k, bool held) {
     }
     if (typing() && k != LV_KEY_ESC && k < 0x80) {
         if (tab_ == Radio) radio_.type(k);
-        else podcast_.type(k);
+        else if (tab_ == Podcast) podcast_.type(k);
+        else if (const std::string say = browser_.type(k); !say.empty()) toast(say, 2500);
         platform::set_text_entry(typing());
         refresh_page(engine_.status());
-        if (!typing()) list_->select(tab_ == Podcast ? podcast_.row() : 0);
+        if (!typing()) list_->select(tab_ == Podcast ? podcast_.row() : tab_ == SettingsTab ? browser_.row() : 0);
         return;
     }
     if (playback_->shown()) {
@@ -866,7 +1021,7 @@ void Shell::key(uint32_t k, bool held) {
         if (tab_ == Files) up();
         else if (inside()) page_up();
         else if (tab_ == Record) record_.next_input(-1);
-        else if (tab_ == SettingsTab && list_->selected() != kBluetoothRow) change(-1);
+        else if (tab_ == SettingsTab && list_->selected() != kBluetoothRow && list_->selected() != kBrowserRow) change(-1);
         break;
     case 'c': case LV_KEY_RIGHT: {
         const size_t i = static_cast<size_t>(list_->selected());

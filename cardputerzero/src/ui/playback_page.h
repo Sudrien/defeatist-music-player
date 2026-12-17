@@ -32,6 +32,7 @@ public:
     void hear(engine::PlayerEngine& engine);
 
     const std::string& path() const { return path_; }
+    const app::TrackInfo& info() const { return info_; }
     bool has_wave() const { return !wave_.empty(); }
     void set_wave(const std::vector<uint8_t>& levels);
 

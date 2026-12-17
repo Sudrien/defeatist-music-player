@@ -11,11 +11,13 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include "esp_log.h"
+#include "mpdqueue.h"
 #include "player_engine.h"
 
 namespace fs = std::filesystem;
@@ -356,6 +358,79 @@ static void volume(const fs::path& scratch) {
     CHECK(x[1999] == 10000 * 65536, "100 is not the file's own");
 }
 
+/* The list edited while it plays, with the next track decoded already: what
+ * is heard goes on sample for sample, and the list as it is now after it. */
+static void edits(const fs::path& scratch) {
+    const fs::path d = folder(scratch, "edits");
+    constexpr size_t n = 30000;
+    Pcm t[5];
+    for (int i = 0; i < 5; i++) {
+        t[i] = noise(n, static_cast<uint32_t>(50 + i));
+        write_wav(d / (std::string(1, static_cast<char>('a' + i)) + ".wav"), t[i].data(), n, 44100);
+    }
+    const auto id = [](const char* name) {
+        playlist_lock();
+        uint32_t r = 0;
+        for (int i = 0; i < mpdq_count(); i++) if (fs::path(mpdq_path(i)).stem() == name) r = mpdq_id(i);
+        playlist_unlock();
+        return r;
+    };
+    const auto version = [] { playlist_lock(); const uint32_t v = mpdq_version(); playlist_unlock(); return v; };
+    using Edit = PlayerEngine::Edit;
+    const auto join = [](std::initializer_list<Pcm> v) { Pcm r; for (const auto& p : v) r.insert(r.end(), p.begin(), p.end()); return r; };
+    uint8_t ahead[1];
+    /* a, part heard and everything decoded; then each change, and the rest. */
+    const auto run = [&](const char* what, play_order_t order, const std::function<void(PlayerEngine&)>& change, int changes, const Pcm& want, int index) {
+        PlayerEngine e;
+        e.set_order(order);
+        begin(e, d / "a.wav");
+        const int whole = static_cast<int>((order == PLAY_ORDER_ONE ? n : n * 5) * 1000 / 44100);
+        CHECK(until([&] { return e.reserve(ahead, 1, 250) == whole; }), "%s: not all decoded", what);
+        Pcm got = take(e, 10000, 44100);
+        const uint32_t v = version();
+        change(e);
+        CHECK(until([&] { return version() >= v + static_cast<uint32_t>(changes); }), "%s: no change", what);
+        CHECK(until([&] { return e.status().index == index; }), "%s: at %d, not %d", what, e.status().index, index);
+        CHECK(until([&] { return e.reserve(ahead, 1, 250) == static_cast<int>((want.size() / 2 - 10000) * 1000 / 44100); }), "%s: %d ms ahead", what, e.reserve(ahead, 1, 250));
+        const Pcm rest = take(e, 1000000, 44100);
+        got.insert(got.end(), rest.begin(), rest.end());
+        CHECK(got == want, "%s: %zu frames of %zu, or not the same", what, got.size() / 2, want.size() / 2);
+        CHECK(e.status().underruns == 0, "%s: ran dry", what);
+    };
+    const play_order_t all = PLAY_ORDER_ALL;
+    run("remove the next", all, [&](PlayerEngine& e) { e.edit(Edit::Remove, id("b")); }, 1, join({t[0], t[2], t[3], t[4]}), 0);
+    run("remove what plays", all, [&](PlayerEngine& e) { e.edit(Edit::Remove, id("a")); }, 1, join({t[0], t[1], t[2], t[3], t[4]}), -1);
+    run("and then the next", all, [&](PlayerEngine& e) { const uint32_t a = id("a"), b = id("b"); e.edit(Edit::Remove, a); e.edit(Edit::Remove, b); }, 2,
+        join({t[0], t[2], t[3], t[4]}), -1);
+    run("and one before that", all, [&](PlayerEngine& e) {
+        e.edit(Edit::Remove, id("a"));
+        until([&] { return e.reserve(ahead, 1, 250) == static_cast<int>((n * 5 - 10000) * 1000 / 44100) && e.status().index == -1; });
+        e.edit(Edit::AddNext, 0, 0, (d / "e.wav").string());
+    }, 2, join({t[0], t[4], t[1], t[2], t[3], t[4]}), -1);
+    run("add next", all, [&](PlayerEngine& e) { e.edit(Edit::AddNext, 0, 0, (d / "e.wav").string()); }, 1, join({t[0], t[4], t[1], t[2], t[3], t[4]}), 0);
+    run("add", all, [&](PlayerEngine& e) { e.edit(Edit::Add, 0, 0, (d / "b.wav").string()); }, 1, join({t[0], t[1], t[2], t[3], t[4], t[1]}), 0);
+    run("move", all, [&](PlayerEngine& e) { e.edit(Edit::Move, id("a"), 3); }, 1, join({t[0], t[4]}), 3);
+    run("move past the end", all, [&](PlayerEngine& e) { e.edit(Edit::Move, id("b"), 99); }, 1, join({t[0], t[2], t[3], t[4], t[1]}), 0);
+    run("clear", all, [&](PlayerEngine& e) { e.edit(Edit::Clear); }, 1, t[0], -1);
+    run("no such entry", all, [&](PlayerEngine& e) { e.edit(Edit::Remove, 0xfffffff); }, 0, join({t[0], t[1], t[2], t[3], t[4]}), 0);
+    run("one track", PLAY_ORDER_ONE, [&](PlayerEngine& e) { e.edit(Edit::Remove, id("b")); }, 1, t[0], 0);
+
+    PlayerEngine e;
+    e.set_order(PLAY_ORDER_SHUFFLE);
+    begin(e, d / "a.wav");
+    take(e, 1000, 44100);
+    const uint32_t v = version();
+    e.edit(Edit::Remove, id("c"));
+    CHECK(until([&] { return version() != v; }), "shuffle: no change");
+    e.set_order(all);
+    e.edit(Edit::Play, id("d"));
+    CHECK(until([&] { return heard(e) == "d.wav" && e.status().index == 2 && e.wants_output(); }), "play by id: %s", heard(e).c_str());
+    e.set_order(PLAY_ORDER_ONE);
+    e.edit(Edit::Remove, id("d"));
+    e.next();
+    CHECK(until([&] { return heard(e) == "e.wav"; }), "next, after what played was taken out: %s", heard(e).c_str());
+}
+
 int main(int argc, char** argv) {
     if (argc != 3) return 2;
     compat_log_level = ESP_LOG_NONE;
@@ -371,6 +446,7 @@ int main(int argc, char** argv) {
     orders(scratch);
     broken(scratch);
     volume(scratch);
+    edits(scratch);
     if (s_fail) std::printf("%d FAILED\n", s_fail);
     else std::printf("all passed\n");
     return s_fail != 0;

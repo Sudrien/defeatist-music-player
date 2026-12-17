@@ -57,6 +57,10 @@ public:
     struct News { net::Downloads::State state = net::Downloads::State::None; std::string name, play; bool key = false; /* one works, and is kept */ };
     News news();
 
+    net::Downloads& downloads() { return downloads_; }
+    /* A key has been kept by another than this page. */
+    void read_key();
+
 private:
     enum Level { Top, Found, Episodes, Typing, Form };
     enum Field { Term, Address, Key, Secret };

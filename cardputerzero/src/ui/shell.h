@@ -44,6 +44,7 @@
 #include "audio_play.h"
 #include "audio_record.h"
 #include "bluetooth_page.h"
+#include "browser_page.h"
 #include "folder.h"
 #include "list_view.h"
 #include "lvgl.h"
@@ -53,6 +54,7 @@
 #include "podcast_page.h"
 #include "radio_page.h"
 #include "record_page.h"
+#include "remote.h"
 #include "settings.h"
 
 namespace ui {
@@ -102,6 +104,10 @@ private:
     bool asked();
     void play_pause();
     void run_sleep();
+    void set_sleep(int step);
+    void look_at_remote();      /* what a browser pressed */
+    void remote_press(const web::Remote::Press& p);
+    void show_remote();         /* and what it is shown */
     void look_at_recorder(const engine::PlayerStatus& s);
     bool recording();           /* and says that nothing plays meanwhile */
     std::vector<Row> rows_for(Tab t, const engine::PlayerStatus& s);
@@ -130,6 +136,7 @@ private:
     std::array<lv_obj_t*, 9> help_words_{};
     int language_ = -1;         /* i18n_lang_t; -1: as the system */
     uint32_t toast_until_ = 0;
+    uint32_t asked_at_ = 0;
     uint32_t ticks_ = 0;
 
     std::string folder_;                    /* "" : the places */
@@ -140,12 +147,20 @@ private:
     RadioPage radio_;
     PodcastPage podcast_;
     BluetoothPage bluetooth_;
+    web::Remote remote_{podcast_.downloads()};
+    BrowserPage browser_{remote_};
+    std::string remote_wave_;               /* whose it was sent last, */
+    bool remote_wave_known_ = false;        /* and whether it was one */
+    std::string kept_of_;                   /* a station, and whether it is kept */
+    bool kept_ = false;
     app::Positions positions_;
     std::string last_station_, last_station_name_;  /* played after last_track_, or "" */
 
     int64_t sleep_at_us_ = 0;               /* 0: off */
     int sleep_step_ = 0;
     bool muted_ = false;
+    int battery_percent_ = -1;
+    bool charging_ = false;
     int volume_ = 60;                       /* the listener's, through the fade too */
 
     uint32_t held_ = 0;

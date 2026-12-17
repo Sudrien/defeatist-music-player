@@ -29,6 +29,7 @@ public:
         State state = State::Waiting;
         int percent = -1;           /* -1: the server did not say how long */
         std::string path;           /* when done */
+        int64_t got = 0, whole = -1;    /* bytes */
     };
 
     Downloads();
@@ -39,13 +40,15 @@ public:
     void cancel(const std::string& url);
     Item look(const std::string& url);
     bool busy();
+    /* The one running, or the first that waits: None if there is none. */
+    Item current();
     /* Each that ended, once. */
     bool take_ended(Item& out);
 
 private:
     void run();
     State fetch(const Item& i, std::string& path);
-    void set_percent(const std::string& url, int percent);
+    void set_progress(const std::string& url, int64_t got, int64_t whole);
 
     std::mutex m_;
     std::condition_variable cv_;

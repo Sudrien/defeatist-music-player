@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstring>
 #include <dirent.h>
+#include <functional>
 #include <memory>
 #include <strings.h>
 
@@ -74,22 +75,25 @@ bool draw(const uint8_t* data, size_t n, TrackInfo& out) {
     return true;
 }
 
-bool draw_file(const std::string& path, TrackInfo& out) {
+/* Given each picture there may be, until it says that one will do. */
+using Take = std::function<bool(const uint8_t*, size_t)>;
+
+bool take_file(const std::string& path, const Take& take) {
     FILE* f = std::fopen(path.c_str(), "rb");
     if (!f) return false;
     std::vector<uint8_t> b;
     uint8_t part[65536];
     for (size_t n; b.size() <= kMaxFile && (n = std::fread(part, 1, sizeof part, f)) > 0;) b.insert(b.end(), part, part + n);
     std::fclose(f);
-    return draw(b.data(), b.size(), out);
+    return b.size() <= kMaxFile && take(b.data(), b.size());
 }
 
 /* An episode's own picture, then folderart.h's names in its order, by
  * any case, as the Tab5's card has it. */
-bool draw_beside(const std::string& path, TrackInfo& out) {
+bool take_beside(const std::string& path, const Take& take) {
     for (const char* ext : {"jpg", "png"}) {
         char own[1024];
-        if (folderart_own_path(path.c_str(), ext, own, sizeof own) && draw_file(own, out)) return true;
+        if (folderart_own_path(path.c_str(), ext, own, sizeof own) && take_file(own, take)) return true;
     }
     const std::string dir = path.substr(0, path.rfind('/') + 1);
     std::vector<std::string> names;
@@ -98,7 +102,7 @@ bool draw_beside(const std::string& path, TrackInfo& out) {
         closedir(d);
     }
     for (const char* want : FOLDERART_NAMES) {
-        for (const auto& n : names) if (!strcasecmp(n.c_str(), want) && draw_file(dir + n, out)) return true;
+        for (const auto& n : names) if (!strcasecmp(n.c_str(), want) && take_file(dir + n, take)) return true;
     }
     return false;
 }
@@ -106,6 +110,17 @@ bool draw_beside(const std::string& path, TrackInfo& out) {
 std::string tag(const AVDictionary* d, const char* key) {
     const AVDictionaryEntry* e = av_dict_get(d, key, nullptr, 0);
     return e && e->value ? e->value : "";
+}
+
+/* The file's own: the front, if there are several. */
+const AVStream* own_picture(const AVFormatContext* f) {
+    const AVStream* art = nullptr;
+    for (unsigned i = 0; i < f->nb_streams; i++) {
+        const AVStream* s = f->streams[i];
+        if (!(s->disposition & AV_DISPOSITION_ATTACHED_PIC)) continue;
+        if (!art || (tag(s->metadata, "comment") == "Cover (front)" && tag(art->metadata, "comment") != "Cover (front)")) art = s;
+    }
+    return art && art->attached_pic.size > 0 ? art : nullptr;
 }
 
 void read(TrackInfo& t) {
@@ -121,16 +136,11 @@ void read(TrackInfo& t) {
             if (const std::string v = tag(d, "album"); !v.empty()) t.album = v;
         };
         take(f->metadata);
-        const AVStream* art = nullptr;
         for (unsigned i = 0; i < f->nb_streams; i++) {
             const AVStream* s = f->streams[i];
-            if (!(s->disposition & AV_DISPOSITION_ATTACHED_PIC)) {
-                if (s->codecpar->codec_type == AVMEDIA_TYPE_AUDIO) take(s->metadata);     /* Ogg's are here */
-            } else if (!art || (tag(s->metadata, "comment") == "Cover (front)" && tag(art->metadata, "comment") != "Cover (front)")) {
-                art = s;
-            }
+            if (!(s->disposition & AV_DISPOSITION_ATTACHED_PIC) && s->codecpar->codec_type == AVMEDIA_TYPE_AUDIO) take(s->metadata);     /* Ogg's are here */
         }
-        if (art && art->attached_pic.size > 0) drawn = draw(art->attached_pic.data, static_cast<size_t>(art->attached_pic.size), t);
+        if (const AVStream* art = own_picture(f)) drawn = draw(art->attached_pic.data, static_cast<size_t>(art->attached_pic.size), t);
         avformat_close_input(&f);
     }
     if (audio != t.path) {          /* the sheet's word for a track of it */
@@ -141,10 +151,36 @@ void read(TrackInfo& t) {
             if (album[0]) t.album = album;
         }
     }
-    if (!drawn) draw_beside(audio, t);
+    if (!drawn) take_beside(audio, [&](const uint8_t* p, size_t n) { return draw(p, n, t); });
 }
 
 } // namespace
+
+bool cover_bytes(const std::string& path, std::string& out, std::string& type) {
+    char real[1024];
+    const char* file = cuedir_file_of(path.c_str(), real, sizeof real);
+    const std::string audio = file ? file : path;
+    const Take take = [&](const uint8_t* p, size_t n) {
+        switch (picture_kind(p, n)) {
+        case AV_CODEC_ID_MJPEG:  type = "image/jpeg"; break;
+        case AV_CODEC_ID_PNG:    type = "image/png"; break;
+        case AV_CODEC_ID_GIF:    type = "image/gif"; break;
+        case AV_CODEC_ID_WEBP:   type = "image/webp"; break;
+        case AV_CODEC_ID_BMP:    type = "image/bmp"; break;
+        case AV_CODEC_ID_JPEGXL: type = "image/jxl"; break;
+        default: return false;
+        }
+        out.assign(reinterpret_cast<const char*>(p), n);
+        return true;
+    };
+    AVFormatContext* f = nullptr;
+    bool took = false;
+    if (avformat_open_input(&f, ("file:" + audio).c_str(), nullptr, nullptr) == 0) {
+        if (const AVStream* art = own_picture(f)) took = take(art->attached_pic.data, static_cast<size_t>(art->attached_pic.size));
+        avformat_close_input(&f);
+    }
+    return took || take_beside(audio, take);
+}
 
 TrackInfo info_from_name(const std::string& path) {
     TrackInfo t;

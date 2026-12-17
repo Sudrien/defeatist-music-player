@@ -21,6 +21,9 @@ struct Settings {
     std::string station;    /* or the station's URL, and its name */
     std::string station_name;
 
+    bool remote = false;    /* the page for a browser, and its port */
+    int remote_port = 8443; /* src: chosen; below 1024 is root's */
+
     void load();
     /* Written beside and moved over, so that a battery giving out leaves
      * the old one or the new one. False if it could not be. */

@@ -18,10 +18,20 @@ ja:
     "10 s back, 10 s on": "10 秒戻る、進む"
     # ui/podcast_page.cpp
     "A podcast's name, then Enter:": "ポッドキャストの名前を入力して Enter："
+    # ui/browser_page.cpp
+    "A port is 1 to 65535": "ポートは 1～65535 です"
+    # ui/browser_page.cpp
+    "A port, then Enter:": "ポートを入力して Enter："
     # ui/radio_page.cpp
     "A station's name, then Enter:": "局の名前を入力して Enter："
+    # ui/browser_page.cpp
+    "Address": "アドレス"
     # ui/shell.cpp
     "Again, to delete it": "もう一度押すと削除します"
+    # ui/browser_page.cpp
+    "Again, to forget them": "もう一度押すと取り消します"
+    # ui/browser_page.cpp
+    "Allow this browser?": "このブラウザを許可しますか？"
     # ui/podcast_page.cpp
     "And its secret, then Enter:": "続いてシークレットを入力して Enter："
     # ui/podcast_page.cpp
@@ -32,10 +42,14 @@ ja:
     "Asking radio-browser.info": "radio-browser.info に問い合わせ中"
     # ui/bluetooth_page.cpp, ui/shell.cpp
     "Bluetooth": "Bluetooth"
+    # ui/browser_page.cpp
+    "Browsers allowed": "許可したブラウザ"
     # ui/playback_page.cpp
     "Buffering": "バッファ中"
     # ui/record_page.cpp
     "Built-in microphone": "内蔵マイク"
+    # ui/browser_page.cpp
+    "Certificate": "証明書"
     # ui/bluetooth_page.cpp
     "Connected for music": "音楽用に接続しました"
     # ui/bluetooth_page.cpp
@@ -50,7 +64,7 @@ ja:
     "Enter this number on %s:": "%s でこの番号を入力してください："
     # ui/record_page.cpp
     "Enter: record": "Enter: 録音"
-    # ui/bluetooth_page.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp
     "Enter: yes    Esc: no": "Enter: はい    Esc: いいえ"
     # ui/shell.cpp
     "Hold Esc to exit": "Esc 長押しで終了"
@@ -108,6 +122,8 @@ ja:
     "Podcast Index key": "Podcast Index のキー"
     # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": "Podcast Index がキーを拒否しました。時計は合っていますか？"
+    # ui/browser_page.cpp
+    "Port": "ポート"
     # ui/record_page.cpp
     "REC": "録音"
     # ui/playback_page.cpp
@@ -162,6 +178,8 @@ ja:
     "Version": "バージョン"
     # ui/shell.cpp
     "Volume": "音量"
+    # ui/browser_page.cpp, ui/shell.cpp
+    "Web browser": "ブラウザ操作"
     # ui/playback_page.cpp
     "Would not play": "再生できません"
     # ui/podcast_page.cpp
@@ -174,7 +192,7 @@ ja:
     "as the system": "システムと同じ"
     # ui/shell.cpp
     "built in": "内蔵"
-    # ui/shell.cpp
+    # ui/browser_page.cpp, ui/shell.cpp
     "cannot be opened": "開けません"
     # ui/podcast_page.cpp
     "check and keep": "確認して保存"
@@ -208,7 +226,7 @@ ja:
     "metal": "メタル"
     # ui/record_page.cpp
     "mono": "モノラル"
-    # ui/podcast_page.cpp, ui/radio_page.cpp
+    # ui/podcast_page.cpp, ui/radio_page.cpp, web/web_pods.cpp
     "most listened": "よく聴かれる局"
     # ui/radio_page.cpp
     "most voted": "投票の多い局"
@@ -222,17 +240,19 @@ ja:
     "no answer: is there a network?": "応答なし。ネットワークは？"
     # ui/bluetooth_page.cpp
     "no music": "音楽なし"
+    # ui/browser_page.cpp
+    "no network": "ネットワークなし"
     # ui/shell.cpp
     "none found": "見つかりません"
     # ui/shell.cpp
     "not ready yet": "準備中"
     # ui/bluetooth_page.cpp
     "not there": "なし"
-    # ui/bluetooth_page.cpp, ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/shell.cpp
     "off": "オフ"
     # ui/radio_page.cpp
     "oldies": "オールディーズ"
-    # ui/bluetooth_page.cpp, ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/shell.cpp
     "on": "オン"
     # ui/shell.cpp
     "one track": "1 曲だけ"
@@ -292,6 +312,12 @@ ja:
     "talk": "トーク"
     # ui/shell.cpp
     "the folder once": "フォルダを 1 回"
+    # web/web_pods.cpp
+    "the podcasts kept": "保存したポッドキャスト"
+    # ui/browser_page.cpp
+    "the port is in use": "ポートは使用中です"
+    # ui/browser_page.cpp
+    "the port is not allowed": "ポートは許可されていません"
     # ui/shell.cpp
     "up, down, left, right": "上、下、左、右"
     # ui/shell.cpp

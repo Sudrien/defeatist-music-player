@@ -6,11 +6,14 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <mutex>
 #include <sstream>
 #include <unistd.h>
 
 namespace app {
 namespace {
+
+std::mutex s_writing;       /* the screen and the web page both do */
 
 std::string read_all() {
     std::ifstream f(stations_path(), std::ios::binary);
@@ -57,6 +60,7 @@ bool is_kept(const std::vector<station_t>& kept, const std::string& url) {
 }
 
 bool keep_station(const station_t& s) {
+    std::lock_guard<std::mutex> l(s_writing);
     std::string text = read_all();
     const auto kept = parse(text);
     if (is_kept(kept, s.url)) return true;
@@ -71,6 +75,7 @@ bool keep_station(const station_t& s) {
 
 /* Its URL's line, and the two kinds above it that are an entry's. */
 bool drop_station(const std::string& url) {
+    std::lock_guard<std::mutex> l(s_writing);
     std::istringstream in(read_all());
     std::vector<std::string> lines;
     for (std::string line; std::getline(in, line);) {

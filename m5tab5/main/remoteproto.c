@@ -50,6 +50,11 @@ static bool dec(const char *d, size_t dl, int *out)
     return true;
 }
 
+/* 9045: the CardputerZero's build has folders of its own here. */
+#ifndef REMOTEPROTO_VOLUMES
+#define REMOTEPROTO_VOLUMES "/sd", "/usb"
+#endif
+
 bool remoteproto_path_ok(const char *p, size_t len)
 {
     if (!p || len == 0 || len >= REMOTEPROTO_PATH_MAX || p[0] != '/') return false;
@@ -60,9 +65,9 @@ bool remoteproto_path_ok(const char *p, size_t len)
     }
     if (p[len - 1] == '/') return false;
     /* The volume. */
-    static const char *const vols[] = { "/sd", "/usb" };
+    static const char *const vols[] = { REMOTEPROTO_VOLUMES };
     bool vol = false;
-    for (size_t i = 0; i < 2; i++) {
+    for (size_t i = 0; i < sizeof(vols) / sizeof(vols[0]); i++) {
         const size_t n = strlen(vols[i]);
         if (len >= n && memcmp(p, vols[i], n) == 0 && (len == n || p[n] == '/')) vol = true;
     }

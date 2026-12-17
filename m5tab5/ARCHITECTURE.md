@@ -2342,3 +2342,45 @@ input is a low line. 0 dB is the strip's whole height.
 *Checked:* pictures of the PC build: listening, recording, USB, muted, and a
 station as it was; ctest under ASan, `tools/record-test.sh`, and the arm64
 package builds. *Not checked:* a board.
+
+### 9045 -- cardputerzero/: the player in a browser
+
+The Tab5's remote, off until Settings turns it on, at a port that Settings has.
+
+- **The page is the Tab5's**: `tools/web_page.py` makes `src/web/page.html.gz`
+  from `remote_i18n.html`, without Wi-Fi, crossfade and pausing a download, and
+  with Enter for Allow. `page`, in ctest, says when it is stale. The commands
+  and their JSON are `remoteproto.c`, who may is `approvelist.h` and `lanpeer.h`
+  (8001, 8002), and forms are `portalweb.c`.
+- **One line of the Tab5's changes**: `remoteproto_path_ok()`'s volumes may be
+  given by the build. Here they are `/music`, `/podcasts`, `/home` and
+  `/drive/<name>`, so a browser never names a real path, nor anything hidden.
+- **The server is our own** (`http_server.cpp`) on the system's OpenSSL, new in
+  Depends: GET, POST, one WebSocket, a thread for each of 20 connections, and a
+  limit on every size and wait. A library would have been bigger than the
+  little of HTTP that is used.
+- **8443**, since an app cannot have 443. Plain HTTP at the same port is sent
+  to https; there is no port 80. A port that is taken is tried again every 5 s.
+- **The certificate** is made by the app, P-256, for 820 days, and again two
+  weeks before its end; `remote.pem`, 0600. Allowed browsers are `browsers`,
+  the SHA-256 of each token.
+- **A tunnel is refused** too: `IFF_POINTOPOINT` is not the player's network.
+- **The question** takes no key for its first second, so that an Enter meant for
+  the page under it does not let anyone in.
+- **The queue**: the list can now be changed while it plays (`edit()`, by
+  mpdqueue's ids). The engine is seconds ahead, so a next track already decoded
+  is taken back and the new one decoded; what is heard is not touched. The
+  screen has no queue page yet.
+- **Podcasts** have the kept ones and the most listened where the Tab5 has
+  categories. The browser's lists are its own, so 8033's rule for who took whose
+  is not needed; the downloads are shared.
+- The star is for a station: kept, or not.
+
+*Checked:* `web_check`, new in ctest: strangers, other sites, wrong tokens, bad
+requests and frames, noise, a crowd; `engine_check`'s edits, sample for sample;
+both under ASan and ThreadSanitizer. The Tab5's `remotecheck.py --destructive`
+against the PC build: all but what this player does not have (its volumes'
+names, Wi-Fi, port 80, crossfade twice). The page in Chrome: asking, files,
+queue, seeking, a station, podcasts, a download. The arm64 package builds.
+*Not checked:* a board; Safari and Firefox; the translations, by a native
+speaker; the Tab5's firmware with the changed line.

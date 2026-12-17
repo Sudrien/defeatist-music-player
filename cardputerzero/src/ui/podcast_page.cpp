@@ -54,6 +54,11 @@ void PodcastPage::merge() {
     for (auto f = files.rbegin(); f != files.rend(); ++f) items_.push_back({f->first, "", f->first, f->second, 0});
 }
 
+void PodcastPage::read_key() {
+    key_ = app::read_index_key();
+    key_works_ = !key_.key.empty();
+}
+
 /* What has been answered since. */
 void PodcastPage::look() {
     const uint32_t before = version_;

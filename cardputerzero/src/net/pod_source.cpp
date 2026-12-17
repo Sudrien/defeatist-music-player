@@ -89,7 +89,7 @@ PodSource::Answer PodSource::fetch(const Want& w) {
     const auto episode = [](const podparse_ep_t* e, void* to) {
         char file[PODPARSE_NAME];
         podparse_file(e->published, e->title, file);
-        static_cast<Answer*>(to)->episodes.push_back({e->title, e->url, file, e->duration});
+        static_cast<Answer*>(to)->episodes.push_back({e->title, e->url, file, e->duration, e->published, e->size});
     };
     int n;
     if (w.what != What::Episodes) {

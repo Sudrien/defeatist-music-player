@@ -18,10 +18,20 @@ it:
     "10 s back, 10 s on": "10 s indietro, avanti"
     # ui/podcast_page.cpp
     "A podcast's name, then Enter:": "Nome del podcast, poi Enter:"
+    # ui/browser_page.cpp
+    "A port is 1 to 65535": "Una porta va da 1 a 65535"
+    # ui/browser_page.cpp
+    "A port, then Enter:": "Una porta, poi Invio:"
     # ui/radio_page.cpp
     "A station's name, then Enter:": "Nome della radio, poi Enter:"
+    # ui/browser_page.cpp
+    "Address": "Indirizzo"
     # ui/shell.cpp
     "Again, to delete it": "Di nuovo per eliminarlo"
+    # ui/browser_page.cpp
+    "Again, to forget them": "Ancora, per dimenticarli"
+    # ui/browser_page.cpp
+    "Allow this browser?": "Consentire questo browser?"
     # ui/podcast_page.cpp
     "And its secret, then Enter:": "E il suo segreto, poi Enter:"
     # ui/podcast_page.cpp
@@ -32,10 +42,14 @@ it:
     "Asking radio-browser.info": "Richiesta a radio-browser.info"
     # ui/bluetooth_page.cpp, ui/shell.cpp
     "Bluetooth": "Bluetooth"
+    # ui/browser_page.cpp
+    "Browsers allowed": "Browser consentiti"
     # ui/playback_page.cpp
     "Buffering": "Buffering"
     # ui/record_page.cpp
     "Built-in microphone": "Microfono integrato"
+    # ui/browser_page.cpp
+    "Certificate": "Certificato"
     # ui/bluetooth_page.cpp
     "Connected for music": "Connesso per la musica"
     # ui/bluetooth_page.cpp
@@ -50,7 +64,7 @@ it:
     "Enter this number on %s:": "Inserisci questo numero su %s:"
     # ui/record_page.cpp
     "Enter: record": "Invio: registra"
-    # ui/bluetooth_page.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp
     "Enter: yes    Esc: no": "Invio: sì    Esc: no"
     # ui/shell.cpp
     "Hold Esc to exit": "Tieni premuto Esc per uscire"
@@ -108,6 +122,8 @@ it:
     "Podcast Index key": "chiave Podcast Index"
     # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": "Podcast Index ha rifiutato la chiave. L'ora è giusta?"
+    # ui/browser_page.cpp
+    "Port": "Porta"
     # ui/record_page.cpp
     "REC": "REG"
     # ui/playback_page.cpp
@@ -162,6 +178,8 @@ it:
     "Version": "Versione"
     # ui/shell.cpp
     "Volume": "Volume"
+    # ui/browser_page.cpp, ui/shell.cpp
+    "Web browser": "Browser web"
     # ui/playback_page.cpp
     "Would not play": "Impossibile riprodurre"
     # ui/podcast_page.cpp
@@ -174,7 +192,7 @@ it:
     "as the system": "quella del sistema"
     # ui/shell.cpp
     "built in": "integrata"
-    # ui/shell.cpp
+    # ui/browser_page.cpp, ui/shell.cpp
     "cannot be opened": "non si apre"
     # ui/podcast_page.cpp
     "check and keep": "verifica e salva"
@@ -208,7 +226,7 @@ it:
     "metal": "metal"
     # ui/record_page.cpp
     "mono": "mono"
-    # ui/podcast_page.cpp, ui/radio_page.cpp
+    # ui/podcast_page.cpp, ui/radio_page.cpp, web/web_pods.cpp
     "most listened": "più ascoltate"
     # ui/radio_page.cpp
     "most voted": "più votate"
@@ -222,17 +240,19 @@ it:
     "no answer: is there a network?": "nessuna risposta: c'è rete?"
     # ui/bluetooth_page.cpp
     "no music": "senza musica"
+    # ui/browser_page.cpp
+    "no network": "nessuna rete"
     # ui/shell.cpp
     "none found": "nessuna"
     # ui/shell.cpp
     "not ready yet": "non ancora pronta"
     # ui/bluetooth_page.cpp
     "not there": "assente"
-    # ui/bluetooth_page.cpp, ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/shell.cpp
     "off": "no"
     # ui/radio_page.cpp
     "oldies": "vecchi successi"
-    # ui/bluetooth_page.cpp, ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/shell.cpp
     "on": "sì"
     # ui/shell.cpp
     "one track": "un brano"
@@ -292,6 +312,12 @@ it:
     "talk": "parlato"
     # ui/shell.cpp
     "the folder once": "la cartella una volta"
+    # web/web_pods.cpp
+    "the podcasts kept": "i podcast salvati"
+    # ui/browser_page.cpp
+    "the port is in use": "la porta è in uso"
+    # ui/browser_page.cpp
+    "the port is not allowed": "porta non consentita"
     # ui/shell.cpp
     "up, down, left, right": "su, giù, sinistra, destra"
     # ui/shell.cpp

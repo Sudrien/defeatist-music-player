@@ -65,6 +65,25 @@ In English, 简体中文, 日本語, Español, Português, Français and Italian
 system's, or Settings' choice. The words are in `i18n`; `src/ui/tr.h` says
 how to change them.
 
+## In a browser
+
+Settings, *Web browser*, turns on the Tab5's page: what plays, the queue, the
+files, the stations, podcasts and their downloads, the volume and the sleep
+timer, from a phone or a computer on the same network. *Address* is what to
+open, as `https://192.168.1.50:8443`. *Port* is 8443 until Enter and another number;
+below 1024 the system keeps them for itself.
+
+The browser warns once that it does not know the certificate, which the player
+has made for itself. The start of its SHA-256 is under *Certificate*, to compare.
+Then *Ask the player*: the player shows where the browser is and the number that
+it shows, Enter lets it in, and from then on it need not ask. Enter on *Browsers
+allowed*, twice, forgets them all; there is room for eight.
+
+Only browsers on the player's own network are answered. They see the folders
+and the music in `~/Music`, `~/Podcasts`, the home folder and the drives. A
+recording can be ended there and not begun. There is no Wi-Fi page, which is the
+system's, and no crossfade.
+
 ## Bluetooth
 
 Settings, *Bluetooth*. For a car: put it in its "add a device" mode, then either
@@ -131,7 +150,7 @@ may be edited or copied between the two.
 
 Needs CMake 3.25, Ninja, a C++ compiler, and on Debian and Ubuntu
 `libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libcurl4-openssl-dev
-libsdl2-dev libfreetype-dev libpng-dev zlib1g-dev libsystemd-dev`. `build/pc/defeatist` is then the app in a window.
+libsdl2-dev libfreetype-dev libpng-dev zlib1g-dev libssl-dev libsystemd-dev`. `build/pc/defeatist` is then the app in a window.
 
     cmake -S . -B build/pc -G Ninja
     cmake --build build/pc
@@ -190,6 +209,8 @@ board, then:
 - `src/engine`: playback. `src/net`: stations,
   podcasts and their directories, on libcurl. `src/platform`: the sound card, keys, status.
 - `src/app`, `src/ui`: the screen.
+- `src/web`: the page for a browser and its server, on OpenSSL. The page is
+  the Tab5's: after a change to its `remote.html`, run `tools/web_page.py`.
 - `src/idf`: what the Tab5's files use of ESP-IDF, on Linux.
 - M5Stack's, MIT (`LICENSE.template`): `cmake/toolchains`, with one addition
   marked in it; and by way of lothesome-audio-analyzer, `src/config`,

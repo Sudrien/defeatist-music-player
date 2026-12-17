@@ -83,6 +83,11 @@ public:
     /* A station, by the name to show until it gives its own. */
     void open_station(const std::string& url, const std::string& name);
     void play_index(int index);
+    /* The list changed while it plays. An entry is named by its id
+     * (mpdqueue.h), since places move. What is heard carries on, whatever
+     * becomes of its entry; Play is the exception. */
+    enum class Edit { Add, AddNext, Remove, Move, Play, Clear };
+    void edit(Edit what, uint32_t id = 0, int to = 0, const std::string& path = "");
     void next();
     void prev();
     void seek(uint32_t sec);
@@ -136,10 +141,12 @@ private:
         double gain;            /* ReplayGain's */
     };
     struct Command {
-        enum Kind { Open, Station, Index, Next, Prev, Seek, Stop } kind;
+        enum Kind { Open, Station, Index, Next, Prev, Seek, Stop, List } kind;
         std::string path;
         int value;
         std::string name = {};
+        Edit edit = Edit::Add;
+        uint32_t id = 0;
     };
 
     void send(Command c);
@@ -148,6 +155,7 @@ private:
     bool start(const std::string& path, int index);
     void start_from(const std::string& path, int index);
     void advance();
+    void change_list(const Command& c);
     void jump(const std::string& path, int index);
     void seek_heard(uint32_t sec);
     bool heard(Segment* out, bool* more) const;

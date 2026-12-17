@@ -14,6 +14,7 @@
 
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "mpdqueue.h"
 #include "netstream_curl.h"
 #include "replaygain.h"
 #include "simple_dec_av.h"
@@ -114,6 +115,10 @@ void PlayerEngine::open_station(const std::string& url, const std::string& name)
 void PlayerEngine::play_index(int index) {
     playing_ = true;
     send({Command::Index, {}, index});
+}
+void PlayerEngine::edit(Edit what, uint32_t id, int to, const std::string& path) {
+    if (what == Edit::Play) playing_ = true;
+    send({Command::List, path, to, {}, what, id});
 }
 void PlayerEngine::next() { send({Command::Next, {}, 0}); }
 void PlayerEngine::prev() { send({Command::Prev, {}, 0}); }
@@ -454,9 +459,89 @@ bool PlayerEngine::locate(const Segment& s) {
     char path[1024];
     int at = s.index;
     if (!playlist_path_copy(at, path, sizeof path) || s.path != path) at = playlist_index_of(s.path.c_str());
-    if (at < 0) return false;
+    /* Taken out of the list, it has left the gap that the cursor is on. */
+    if (at < 0) return playlist_current() < 0;
     playlist_set_current(at);
     return true;
+}
+
+/* The decoder is seconds ahead, and may have begun what followed before the
+ * change: that is taken back, and what follows now is decoded instead. */
+void PlayerEngine::change_list(const Command& c) {
+    char path[1024];
+    const auto place = [](uint32_t id) { return id ? mpdq_find_id(id) : -1; };
+    if (c.edit == Edit::Play) {
+        playlist_lock();
+        const int at = place(c.id);
+        playlist_unlock();
+        if (playlist_path_copy(at, path, sizeof path)) jump(path, at);
+        return;
+    }
+
+    const auto id_of = [](int index, const std::string& p) {
+        char at[1024];
+        return playlist_path_copy(index, at, sizeof at) && p == at ? mpdq_id(index) : 0;
+    };
+    const bool file = !live_ && !parked_;
+    std::vector<uint32_t> ids;          /* of segs_ */
+    const uint32_t dec_id = file ? id_of(dec_index_, dec_path_) : 0;
+    size_t k = 1;                       /* the first that is not of what is heard */
+    bool ahead = false, over = false;
+    uint32_t heard_id = 0, next_id = 0;
+    if (file) {
+        std::lock_guard<std::mutex> l(ring_mutex_);
+        for (const Segment& s : segs_) ids.push_back(id_of(s.index, s.path));
+        while (k < segs_.size() && !segs_[k].begins) k++;
+        over = active_ && ended_ && !segs_.empty();
+        /* In the ring, or opened and nothing of it there yet. */
+        ahead = active_ && !segs_.empty() && (k < segs_.size() || (dec_ && dec_begins_ && dec_new_));
+        if (!ids.empty()) heard_id = ids[0];
+        if (ahead) next_id = k < ids.size() ? ids[k] : dec_id;
+        /* Where shuffle goes next does not hang on what is beside it. */
+        if (!over && order_ == PLAY_ORDER_SHUFFLE && c.edit != Edit::Clear && !(c.edit == Edit::Remove && c.id == next_id)) ahead = false;
+        if ((ahead || over) && k < segs_.size()) {
+            wpos_ = std::max(rpos_, segs_[k].start);
+            segs_.erase(segs_.begin() + static_cast<long>(k), segs_.end());
+            ids.resize(k);
+        }
+    }
+    if (ahead || over) {
+        pend_.clear();
+        pend_pos_ = 0;
+        close_decoder();
+        /* The cursor back on what is heard, or if that is not in the list,
+         * on what follows it. */
+        if (heard_id || next_id) playlist_set_current(place(heard_id ? heard_id : next_id));
+    }
+
+    switch (c.edit) {
+    case Edit::Add:     playlist_add(c.path.c_str(), -1); break;
+    case Edit::AddNext:
+        if (ahead && !heard_id && next_id) {
+            const int at = playlist_add(c.path.c_str(), place(next_id));
+            if (at >= 0) next_id = mpdq_id(at);
+        } else {
+            playlist_add_next(c.path.c_str());
+        }
+        break;
+    case Edit::Remove:  playlist_remove(place(c.id)); break;
+    case Edit::Move:    playlist_move(place(c.id), std::min(c.value, std::max(0, playlist_count() - 1))); break;
+    case Edit::Clear:   playlist_clear(); break;
+    default: break;
+    }
+
+    if (file) {
+        dec_index_ = place(dec_id);
+        std::lock_guard<std::mutex> l(ring_mutex_);
+        opening_index_ = dec_index_;
+        /* What was heard to its end since has gone from the front. */
+        for (size_t i = 1; i <= segs_.size() && i <= ids.size(); i++) segs_[segs_.size() - i].index = place(ids[ids.size() - i]);
+    }
+    if (!ahead && !over) return;
+    fruitless_ = 0;
+    const int at = heard_id ? -1 : place(next_id);
+    if (playlist_path_copy(at, path, sizeof path)) start_from(path, at);
+    else advance();
 }
 
 void PlayerEngine::seek_heard(uint32_t sec) {
@@ -580,6 +665,7 @@ void PlayerEngine::handle(const Command& c) {
         }
         prev_at_us_ = esp_timer_get_time();
         break;
+    case Command::List: change_list(c); break;
     case Command::Seek:
         seek_heard(static_cast<uint32_t>(c.value));
         break;

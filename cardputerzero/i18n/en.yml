@@ -18,10 +18,20 @@ en:
     "10 s back, 10 s on": ~
     # ui/podcast_page.cpp
     "A podcast's name, then Enter:": ~
+    # ui/browser_page.cpp
+    "A port is 1 to 65535": ~
+    # ui/browser_page.cpp
+    "A port, then Enter:": ~
     # ui/radio_page.cpp
     "A station's name, then Enter:": ~
+    # ui/browser_page.cpp
+    "Address": ~
     # ui/shell.cpp
     "Again, to delete it": ~
+    # ui/browser_page.cpp
+    "Again, to forget them": ~
+    # ui/browser_page.cpp
+    "Allow this browser?": ~
     # ui/podcast_page.cpp
     "And its secret, then Enter:": ~
     # ui/podcast_page.cpp
@@ -32,10 +42,14 @@ en:
     "Asking radio-browser.info": ~
     # ui/bluetooth_page.cpp, ui/shell.cpp
     "Bluetooth": ~
+    # ui/browser_page.cpp
+    "Browsers allowed": ~
     # ui/playback_page.cpp
     "Buffering": ~
     # ui/record_page.cpp
     "Built-in microphone": ~
+    # ui/browser_page.cpp
+    "Certificate": ~
     # ui/bluetooth_page.cpp
     "Connected for music": ~
     # ui/bluetooth_page.cpp
@@ -50,7 +64,7 @@ en:
     "Enter this number on %s:": ~
     # ui/record_page.cpp
     "Enter: record": ~
-    # ui/bluetooth_page.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp
     "Enter: yes    Esc: no": ~
     # ui/shell.cpp
     "Hold Esc to exit": ~
@@ -108,6 +122,8 @@ en:
     "Podcast Index key": ~
     # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": ~
+    # ui/browser_page.cpp
+    "Port": ~
     # ui/record_page.cpp
     "REC": ~
     # ui/playback_page.cpp
@@ -162,6 +178,8 @@ en:
     "Version": ~
     # ui/shell.cpp
     "Volume": ~
+    # ui/browser_page.cpp, ui/shell.cpp
+    "Web browser": ~
     # ui/playback_page.cpp
     "Would not play": ~
     # ui/podcast_page.cpp
@@ -174,7 +192,7 @@ en:
     "as the system": ~
     # ui/shell.cpp
     "built in": ~
-    # ui/shell.cpp
+    # ui/browser_page.cpp, ui/shell.cpp
     "cannot be opened": ~
     # ui/podcast_page.cpp
     "check and keep": ~
@@ -208,7 +226,7 @@ en:
     "metal": ~
     # ui/record_page.cpp
     "mono": ~
-    # ui/podcast_page.cpp, ui/radio_page.cpp
+    # ui/podcast_page.cpp, ui/radio_page.cpp, web/web_pods.cpp
     "most listened": ~
     # ui/radio_page.cpp
     "most voted": ~
@@ -222,17 +240,19 @@ en:
     "no answer: is there a network?": ~
     # ui/bluetooth_page.cpp
     "no music": ~
+    # ui/browser_page.cpp
+    "no network": ~
     # ui/shell.cpp
     "none found": ~
     # ui/shell.cpp
     "not ready yet": ~
     # ui/bluetooth_page.cpp
     "not there": ~
-    # ui/bluetooth_page.cpp, ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/shell.cpp
     "off": ~
     # ui/radio_page.cpp
     "oldies": ~
-    # ui/bluetooth_page.cpp, ui/shell.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/shell.cpp
     "on": ~
     # ui/shell.cpp
     "one track": ~
@@ -292,6 +312,12 @@ en:
     "talk": ~
     # ui/shell.cpp
     "the folder once": ~
+    # web/web_pods.cpp
+    "the podcasts kept": ~
+    # ui/browser_page.cpp
+    "the port is in use": ~
+    # ui/browser_page.cpp
+    "the port is not allowed": ~
     # ui/shell.cpp
     "up, down, left, right": ~
     # ui/shell.cpp
