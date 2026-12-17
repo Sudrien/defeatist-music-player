@@ -2255,3 +2255,35 @@ could not check.
 *Checked:* the table against M5Stack's two files, all 32 the same;
 `input_check` types each of them, and letters and digits after, and fails
 without the table. *Not checked:* the fix on a board.
+
+### 9042 -- cardputerzero/: right to left
+
+Persian, Arabic, Urdu and Hebrew in titles and names, which were boxes. Noto
+Sans CJK has none of them; DejaVu Sans has, and is the third font, behind
+Montserrat, as it has other pictures at some of the symbols' codes. It is
+`fonts-dejavu-core`, a Depends.
+
+LVGL turns a line round (`LV_USE_BIDI`), but is given its text by
+`src/ui/rtl.cpp`, for four things it does wrong:
+
+- **Joining.** `LV_USE_ARABIC_PERSIAN_CHARS` draws a Persian 2 as 0: its table
+  has 2 down as a form of 0. It also changes the text a label says it has, so
+  `set_text` would have found a change each time and begun the scroll again.
+  It is off, and the letters are joined here.
+- **Arabic and Persian digits** are letters to it, and 1405 is 5041. They are
+  given to it backwards.
+- **Brackets** after a word that goes the other way are lost: `(Live)`.
+  Directions are worked out by UAX #9, and marks that are not drawn put in.
+- **12:30** is 30:12. The same, or its parts are given backwards.
+
+Vowel signs are left out: LVGL would put them on the next letter. Each label's
+direction is set with its text, by `set_text`, which the lists use now too.
+
+*Not right:* in a line from the right, a Persian number after a Latin word is
+put at its left and not its right. LVGL has no runs inside runs.
+
+*Checked:* `rtl_check`, new, under ASan; 20,000 made-up lines turned by LVGL
+against python-bidi's, where that one thing is all that differs; and pictures
+of the PC build: the list, a long name cut and scrolling, and the playing
+page. The arm64 package builds. *Not checked:* a board; the pictures by
+somebody who reads these languages.

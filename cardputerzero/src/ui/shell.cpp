@@ -506,7 +506,7 @@ void Shell::tick() {
 }
 
 void Shell::toast(const std::string& text, int ms) {
-    lv_label_set_text(toast_, text.c_str());
+    set_text(toast_, text, true);
     lv_obj_align(toast_, LV_ALIGN_CENTER, 0, -8);
     visible(toast_, true);
     toast_until_ = (lv_tick_get() + static_cast<uint32_t>(ms)) | 1;

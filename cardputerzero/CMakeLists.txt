@@ -219,6 +219,7 @@ if(DEFEATIST_APP)
         src/ui/playback_page.cpp
         src/ui/podcast_page.cpp
         src/ui/radio_page.cpp
+        src/ui/rtl.cpp
         src/ui/shell.cpp
         src/ui/store_assets/store_status_assets.c
         src/ui/store_assets/cp0_status_ethernet.c
@@ -255,6 +256,10 @@ if(Python3_FOUND)
              --src src --yml i18n --out src/i18n/i18n_tab.c check
              WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 endif()
+add_executable(rtl_check tools/rtl_check.cpp src/ui/rtl.cpp)
+target_include_directories(rtl_check PRIVATE src/ui)
+target_compile_options(rtl_check PRIVATE -Wall -Wextra)
+add_test(NAME rtl COMMAND rtl_check)
 add_executable(backlight_check tools/backlight_check.cpp src/platform/backlight.cpp)
 target_include_directories(backlight_check PRIVATE src/platform)
 target_compile_definitions(backlight_check PRIVATE USE_DESKTOP=1)

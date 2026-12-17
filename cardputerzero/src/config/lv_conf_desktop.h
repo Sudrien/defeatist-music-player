@@ -111,6 +111,10 @@
 #define LV_FONT_MONTSERRAT_28              1
 #define LV_USE_FONT_PLACEHOLDER            1
 
+/* Right to left. Letters are joined by rtl.cpp and not by LVGL. */
+#define LV_USE_BIDI                        1
+#define LV_USE_ARABIC_PERSIAN_CHARS        0
+
 #define LV_USE_FREETYPE                    1
 #define LV_USE_SNAPSHOT                    1
 #define LV_FREETYPE_CACHE_FT_GLYPH_CNT     256

@@ -58,6 +58,9 @@ is left out of the rows and is in a line above them instead, as on the Tab5.
 A USB drive is listed as soon as it is plugged in, by its maker's name until
 it has been mounted. Enter on it asks the system to do that, if it has not.
 
+Titles and names may be in Persian, Arabic, Urdu or Hebrew too: joined, from
+right to left, and against the right margin. Vowel signs are left out.
+
 In English, 简体中文, 日本語, Español, Português, Français and Italiano: the
 system's, or Settings' choice. The words are in `i18n`; `src/ui/tr.h` says
 how to change them.

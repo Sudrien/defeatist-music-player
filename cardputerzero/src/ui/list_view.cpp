@@ -8,6 +8,7 @@
 #include "shared_start.h"
 #include "style.h"
 #include "tr.h"
+#include "widgets.h"
 
 namespace ui {
 namespace {
@@ -54,7 +55,7 @@ void ListView::set_rows(std::vector<Row> rows) {
     if (shared_) {
         char t[512];
         std::snprintf(t, sizeof t, _("all start with  %s"), names.front()->substr(0, std::min<size_t>(shared_, 200)).c_str());
-        if (said_ != t) lv_label_set_text(start_, (said_ = t).c_str());
+        if (said_ != t) set_text(start_, said_ = t);
         lv_obj_remove_flag(start_, LV_OBJ_FLAG_HIDDEN);
     } else {
         lv_obj_add_flag(start_, LV_OBJ_FLAG_HIDDEN);
@@ -86,17 +87,14 @@ void ListView::draw() {
         lv_obj_set_style_bg_opa(l.box, chosen ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
         lv_obj_set_style_text_color(l.text, lv_color_hex(r.lit ? kLit : kText), 0);
         lv_obj_set_style_text_color(l.value, lv_color_hex(r.lit ? kLit : kDim), 0);
-        /* Only what changed: setting a text again starts its scroll over. */
-        if (r.value != lv_label_get_text(l.value)) lv_label_set_text(l.value, r.value.c_str());
+        set_text(l.value, r.value);
         lv_obj_update_layout(l.value);
         lv_obj_set_width(l.text, kWidth - 16 - (r.value.empty() ? 0 : lv_obj_get_width(l.value) + 10));
         /* A name too long goes past, when chosen, and is cut otherwise. */
         const auto mode = chosen ? LV_LABEL_LONG_SCROLL_CIRCULAR : LV_LABEL_LONG_DOT;
-        if (lv_label_get_long_mode(l.text) != mode) {
-            lv_label_set_long_mode(l.text, mode);
-            lv_label_set_text(l.text, text.c_str());
-        }
-        if (mode == LV_LABEL_LONG_DOT || text != lv_label_get_text(l.text)) lv_label_set_text(l.text, text.c_str());
+        const bool turned = lv_label_get_long_mode(l.text) != mode;
+        if (turned) lv_label_set_long_mode(l.text, mode);
+        set_text(l.text, text, turned || mode == LV_LABEL_LONG_DOT);
         lv_obj_set_height(l.text, lv_font_get_line_height(font(14)));
     }
     if (rows_.empty()) lv_label_set_text(note_, empty_.c_str());
