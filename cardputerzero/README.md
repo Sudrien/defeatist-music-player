@@ -107,6 +107,10 @@ input: a USB sound card or microphone, which is taken by itself if there is
 one, the jack's microphone, or the board's. The jack has a headset's
 microphone and no line in; for a line, a USB card that has one.
 
+The page is a station's, as on the Tab5: REC for LIVE, and the levels of the
+last 40 s, grey until they are recorded. MUTED, and a line through the
+microphone, is an input that gives nothing at all.
+
 What was playing is paused, and nothing plays meanwhile. The other pages can be
 used; 7's word is red there, and the time. The sleep timer does not end a
 recording. It ends by itself, and is kept, if the input is unplugged or the

@@ -2322,3 +2322,23 @@ recording. The store's policy, and the arm64 package builds. *Not checked:* a
 board: its microphones, their level, and whether the codec's input opens while
 its output is let go (5 s after a pause). The translations, by a native
 speaker.
+
+### 9044 -- cardputerzero/: the recorder looks like a station
+
+9043's page was one of its own. The Tab5's `draw_rec()` says that a recording
+looks like a live source, "which it is" (5214), so the page is now a
+station's: the red microphone of `ui_show_rec_art()` for the cover, REC on
+LIVE's pill, the input's levels up to the mark and nothing after it, the time
+where a file's is. MUTED and the slash are for 300 ms of exact zero.
+
+`level_bar.cpp` is the bar, the strip and the pill, out of `playback_page.cpp`,
+for both. What differs from the Tab5: before a recording the page listens, and
+all of it is grey; what was heard then stays grey in the strip when the
+recording begins. The line that says "Recording" there has the input's name.
+
+The level is the Tab5's linear one and not 9043's meter in decibels: a quiet
+input is a low line. 0 dB is the strip's whole height.
+
+*Checked:* pictures of the PC build: listening, recording, USB, muted, and a
+station as it was; ctest under ASan, `tools/record-test.sh`, and the arm64
+package builds. *Not checked:* a board.

@@ -34,12 +34,14 @@ std::string recording_name(const std::string& dir) {
 
 bool FlacFile::open(const std::string& path, unsigned channels, unsigned bits, uint32_t rate) {
     close();
-    frames_ = 0;
+    frames_ = bytes_ = 0;
     file_ = std::fopen(path.c_str(), "wbx");
     if (!file_) return false;
-    encoder_ = flacenc_open(channels, bits, rate, FLACENC_MAX_BLOCK, [](void* f, const uint8_t* p, size_t n) {
-        return std::fwrite(p, 1, n, static_cast<std::FILE*>(f)) == n;
-    }, file_);
+    encoder_ = flacenc_open(channels, bits, rate, FLACENC_MAX_BLOCK, [](void* me, const uint8_t* p, size_t n) {
+        auto* f = static_cast<FlacFile*>(me);
+        f->bytes_ += n;
+        return std::fwrite(p, 1, n, f->file_) == n;
+    }, this);
     ok_ = encoder_ && std::fflush(file_) == 0;
     if (ok_) return true;
     close();

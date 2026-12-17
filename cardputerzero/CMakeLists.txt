@@ -219,6 +219,7 @@ if(DEFEATIST_APP)
         src/i18n/i18n_tab.c
         src/ui/bluetooth_page.cpp
         src/ui/fonts.cpp
+        src/ui/level_bar.cpp
         src/ui/list_view.cpp
         src/ui/playback_page.cpp
         src/ui/podcast_page.cpp

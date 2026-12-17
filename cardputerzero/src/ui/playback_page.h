@@ -11,11 +11,11 @@
  */
 #pragma once
 
-#include <array>
+#include <memory>
 #include <string>
 #include <vector>
 
-#include "levelhist.h"
+#include "level_bar.h"
 #include "lvgl.h"
 #include "player_engine.h"
 #include "track_info.h"
@@ -45,16 +45,14 @@ public:
     void refresh(const engine::PlayerStatus& s, const Around& a);
 
 private:
-    static constexpr int kBarW = 184, kBarH = 52, kBarTall = kBarH + 2;
-    void column(int x, int h, uint32_t colour);
     void draw_file(const engine::PlayerStatus& s);
     void draw_station(const engine::PlayerEngine& engine);
 
-    lv_obj_t *page_, *art_, *kind_, *bar_, *listening_, *live_, *status_, *gone_, *left_, *state_, *title_, *artist_, *album_;
+    lv_obj_t *page_, *art_, *kind_, *listening_, *live_, *status_, *gone_, *left_, *state_, *title_, *artist_, *album_;
+    std::unique_ptr<LevelBar> bar_;
     app::TrackInfoReader reader_;
     app::TrackInfo info_;
-    lv_image_dsc_t art_image_{}, bar_image_{};
-    std::array<uint32_t, kBarW * kBarTall> px_{};
+    lv_image_dsc_t art_image_{};
     std::vector<uint8_t> wave_;             /* heights, a column each; or none */
     std::string path_;                      /* whose it is */
     levelhist_t history_{};

@@ -50,8 +50,6 @@ fr:
     "Enter this number on %s:": "Saisissez ce nombre sur %s :"
     # ui/record_page.cpp
     "Enter: record": "Entrée : enregistrer"
-    # ui/record_page.cpp
-    "Enter: stop": "Entrée : arrêter"
     # ui/bluetooth_page.cpp
     "Enter: yes    Esc: no": "Entrée : oui    Échap : non"
     # ui/shell.cpp
@@ -83,6 +81,8 @@ fr:
     # ui/shell.cpp
     "Language": "Langue"
     # ui/record_page.cpp
+    "MUTED": "MUET"
+    # ui/record_page.cpp
     "Microphone on the jack": "Micro de la prise jack"
     # ui/podcast_page.cpp
     "No answer. Is there a network?": "Pas de réponse. Y a-t-il du réseau ?"
@@ -108,6 +108,8 @@ fr:
     "Podcast Index key": "clé Podcast Index"
     # ui/podcast_page.cpp
     "Podcast Index refused the key. Is the clock right?": "Podcast Index a refusé la clé. L'horloge est-elle à l'heure ?"
+    # ui/record_page.cpp
+    "REC": "ENR"
     # ui/playback_page.cpp
     "Reconnecting": "Reconnexion"
     # ui/shell.cpp
@@ -282,8 +284,6 @@ fr:
     "settings": "réglages"
     # ui/shell.cpp
     "shuffle": "aléatoire"
-    # not in the source any more
-    "sleep": "veille"
     # ui/record_page.cpp
     "stereo": "stéréo"
     # ui/shell.cpp

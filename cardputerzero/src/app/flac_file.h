@@ -39,11 +39,12 @@ public:
 
     bool is_open() const { return file_ != nullptr; }
     uint64_t frames() const { return frames_; }
+    uint64_t bytes() const { return bytes_; }       /* of the file, so far */
 
 private:
     flacenc* encoder_ = nullptr;
     std::FILE* file_ = nullptr;
-    uint64_t frames_ = 0;
+    uint64_t frames_ = 0, bytes_ = 0;
     bool ok_ = false;
 };
 

@@ -76,6 +76,7 @@ static void round_trip(const fs::path& dir, unsigned channels, unsigned bits, ui
         at += n;
     }
     CHECK(f.close() && f.frames() == pcm.size() / channels, "close");
+    CHECK(f.bytes() == fs::file_size(p), "%llu bytes", static_cast<unsigned long long>(f.bytes()));
     decoder_info_t info{};
     const auto got = decoded(p, info);
     const size_t n = same(got, pcm, bits);
@@ -148,8 +149,6 @@ static int live(int seconds) {
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
         e = r.take_end();
     }
-    float p[2];
-    r.take_peaks(p);
     std::printf("%s|%s|%u|%u|%u|%llu|%d\n", why[e.why], e.path.c_str(), s.rate, s.channels, s.bits,
                 static_cast<unsigned long long>(s.lost_ms), s.inputs);
     return 0;

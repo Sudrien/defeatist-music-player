@@ -104,7 +104,8 @@ struct AudioRecord::Impl {
     std::atomic<uint64_t> put{0}, got{0};   /* frames, ever */
     std::atomic<uint64_t> lost{0}, heard{0};
     std::atomic<bool> keep{false};          /* into the ring */
-    std::atomic<float> peak[2] = {0.f, 0.f};
+    std::atomic<uint32_t> peak{0};          /* 0..2^31 */
+    std::atomic<uint64_t> nothing{0};       /* frames of exact zero, the latest */
 
     std::unique_ptr<AlsaEnum> pga;
     std::string pga_was;
@@ -116,18 +117,17 @@ struct AudioRecord::Impl {
         auto* m = static_cast<Impl*>(d->pUserData);
         const auto* x = static_cast<const int32_t*>(in);
         const unsigned ic = m->in_channels, c = m->channels;
-        uint32_t top[2] = {0, 0};
+        uint32_t top = 0;
         for (ma_uint32 i = 0; i < count; i++) {
             for (unsigned k = 0; k < c; k++) {
                 const int64_t v = x[i * ic + k];
-                top[k] = std::max(top[k], static_cast<uint32_t>(v < 0 ? -v : v));
+                top = std::max(top, static_cast<uint32_t>(v < 0 ? -v : v));
             }
         }
-        for (unsigned k = 0; k < 2; k++) {
-            const float now = static_cast<float>(top[std::min(k, c - 1)]) / 2147483648.f;
-            float was = m->peak[k];
-            while (now > was && !m->peak[k].compare_exchange_weak(was, now)) {}
-        }
+        uint32_t was = m->peak;
+        while (top > was && !m->peak.compare_exchange_weak(was, top)) {}
+        if (top) m->nothing = 0;
+        else m->nothing += count;
         m->heard.fetch_add(count, std::memory_order_relaxed);
         if (!m->keep.load(std::memory_order_acquire)) return;
         const uint64_t at = m->put.load(std::memory_order_relaxed);
@@ -208,7 +208,8 @@ struct AudioRecord::Impl {
         channels = codec ? 1 : in_channels;
         rate = device.sampleRate;
         bits = device.capture.internalFormat == ma_format_s16 || device.capture.internalFormat == ma_format_u8 ? 16 : 24;
-        peak[0] = peak[1] = 0.f;
+        peak = 0;
+        nothing = 0;
         heard = 0;
         open_ = true;
         key = i.key;
@@ -260,9 +261,7 @@ RecordEnd AudioRecord::take_end() {
     return std::exchange(end_, RecordEnd{});
 }
 
-void AudioRecord::take_peaks(float out[2]) {
-    for (int k = 0; k < 2; k++) out[k] = impl_->peak[k].exchange(0.f);
-}
+int AudioRecord::take_peak() { return static_cast<int>(std::min<uint32_t>(impl_->peak.exchange(0) >> 16, 32767)); }
 
 void AudioRecord::run() {
     Impl& m = *impl_;
@@ -463,6 +462,7 @@ void AudioRecord::run() {
             status_.open = m.open_;
             status_.failed = failed || (status_.failed && !m.open_ && i);
             status_.recording = recording_;
+            status_.silent = m.open_ && m.nothing >= uint64_t{m.rate} * 3 / 10;
             if (m.open_) {
                 status_.rate = m.rate;
                 status_.channels = m.channels;
@@ -470,6 +470,7 @@ void AudioRecord::run() {
             }
             if (recording_) {
                 status_.ms = file.frames() * 1000 / m.rate;
+                status_.bytes = file.bytes();
                 status_.lost_ms = m.lost * 1000 / m.rate;
             }
             status_.path = path;

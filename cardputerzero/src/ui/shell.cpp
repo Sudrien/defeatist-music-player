@@ -211,7 +211,7 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform
     lv_timer_create([](lv_timer_t* t) {
         auto* me = static_cast<Shell*>(lv_timer_get_user_data(t));
         me->playback_->hear(me->engine_);
-        me->record_page_->level(me->record_);
+        me->record_page_->hear(me->record_);
     }, 50, this);
 }
 
@@ -346,6 +346,7 @@ void Shell::refresh_title() {
     if (tab_ == Radio && !radio_.title().empty()) t = radio_.title();
     if (tab_ == Podcast && !podcast_.title().empty()) t = podcast_.title();
     if (tab_ == SettingsTab && bluetooth_.inside()) t = bluetooth_.title();
+    if (tab_ == Record) t = _("record");
     const bool rows = list_->rows().size() > 1;
     bool left = false, right = false;
     const size_t i = static_cast<size_t>(list_->selected());

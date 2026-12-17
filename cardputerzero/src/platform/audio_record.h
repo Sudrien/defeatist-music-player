@@ -36,7 +36,9 @@ struct RecordStatus {
     bool failed = false;                    /* it would not open */
     bool open = false;
     bool recording = false;
+    bool silent = false;                    /* exactly nothing for 300 ms: muted */
     uint64_t ms = 0;                        /* of it, recorded */
+    uint64_t bytes = 0;                     /* of the file */
     uint64_t lost_ms = 0;                   /* that the ring had no room for */
     uint64_t room_s = 0;                    /* how much more there is room for, at least */
     std::string path;                       /* the recording, or the last one */
@@ -64,9 +66,9 @@ public:
 
     RecordStatus status() const;
     RecordEnd take_end();
-    /* The loudest since the last call, of left and right, 0..1; both the
-     * same for one channel. */
-    void take_peaks(float out[2]);
+    /* The loudest since the last call, of either channel, as a sample of 16
+     * bits: levelhist.h's unit. */
+    int take_peak();
 
 private:
     struct Impl;
