@@ -15,7 +15,7 @@ play=$(cd "${1:-$here/build/pc}" && pwd)/defeatist_play
 t=$(mktemp -d)
 pid=
 trap '[ -z "$pid" ] || kill -9 "$pid" 2>/dev/null || true; rm -rf "$t"' EXIT
-cc -O2 -Wall -DPIC -shared -fPIC -o "$t/card.so" "$here/tools/unplug/fakecard.c" -lasound
+cc -O2 -Wall -DPIC -shared -fPIC -o "$t/card.so" "$here/tools/unplug/fakecard.c" -lasound -lm
 mkdir "$t/snd" "$t/music"
 
 asoundrc() {    # listed or not

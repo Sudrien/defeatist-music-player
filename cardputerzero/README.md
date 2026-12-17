@@ -4,15 +4,15 @@ The player for M5Stack's CardputerZero: the Tab5's decoder and playlist,
 unchanged, with an engine, an output and a screen of its own. It plays
 folders, podcasts and internet radio. Not yet tried on a board.
 
-![Playing](screenshot/playing.png) ![A station](screenshot/listening.png) ![Files](screenshot/files.png) ![Names that start alike](screenshot/alike.png) ![Sleep](screenshot/sleep.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![Podcast](screenshot/podcast.png) ![Bluetooth](screenshot/bluetooth.png) ![In Japanese](screenshot/japanese.png)
+![Playing](screenshot/playing.png) ![A station](screenshot/listening.png) ![Files](screenshot/files.png) ![Names that start alike](screenshot/alike.png) ![Recording](screenshot/record.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![Podcast](screenshot/podcast.png) ![Bluetooth](screenshot/bluetooth.png) ![In Japanese](screenshot/japanese.png)
 
 *Pictures from the PC build, whose battery and network are made up.*
 
 | Key | |
 | --- | --- |
-| 4 5 6 7 8 | files, podcast, radio, sleep, settings |
+| 4 5 6 7 8 | files, podcast, radio, record, settings |
 | F X Z C, or Fn and an arrow | up, down, left, right: those that do something are shown after the title, in the red they are printed in |
-| Enter | play, open, change |
+| Enter | play, open, change; start and end a recording |
 | Tab, V | what is playing, and back |
 | Q, Space | play, pause |
 | W, E | 10 s back, 10 s on |
@@ -97,6 +97,21 @@ kept once Podcast Index has accepted it. Or put the two on two lines in
 
 The folder is laid out as the Tab5's `Podcasts` is, and may be copied
 between the two.
+
+## Recording
+
+7, then Enter, records a microphone or a line in, and Enter ends it. It is a
+FLAC file in `~/Music/Recordings`, named by the date and time, with what the
+input gives: 16 or 24 bits, one channel or two. Left and right choose the
+input: a USB sound card or microphone, which is taken by itself if there is
+one, the jack's microphone, or the board's. The jack has a headset's
+microphone and no line in; for a line, a USB card that has one.
+
+What was playing is paused, and nothing plays meanwhile. The other pages can be
+used; 7's word is red there, and the time. The sleep timer does not end a
+recording. It ends by itself, and is kept, if the input is unplugged or the
+card has less than 200 MB left. If the power goes, all but the last ten
+seconds or so is in the file.
 
 ## Radio
 

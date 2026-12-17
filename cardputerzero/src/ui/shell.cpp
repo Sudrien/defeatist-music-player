@@ -29,7 +29,8 @@ namespace ui {
 namespace {
 
 
-constexpr int kBluetoothRow = 4;        /* of Settings */
+/* The rows of Settings. */
+enum : int { kVolumeRow, kSleepRow, kOrderRow, kGainRow, kOutputRow, kBluetoothRow, kLanguageRow };
 
 /* The keys' centres under the screen, in its pixels (the sibling apps'). */
 constexpr std::array<int, 5> kKeyX = {54, 109, 162, 213, 266};
@@ -101,8 +102,8 @@ std::string sleep_name(int step) {
 
 } // namespace
 
-Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Settings& settings)
-    : engine_(engine), output_(output), last_track_(settings.track), last_station_(settings.station),
+Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform::AudioRecord& record, app::Settings& settings)
+    : engine_(engine), output_(output), record_(record), last_track_(settings.track), last_station_(settings.station),
       last_station_name_(settings.station_name), volume_(settings.volume) {
     apply_volume();
     engine_.set_order(static_cast<play_order_t>(settings.order));
@@ -161,6 +162,7 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
     page_ = box(s, 0, kTitleHeight, kWidth, kContentHeight, kBlack);
     list_ = std::make_unique<ListView>(page_, kContentHeight);
 
+    record_page_ = std::make_unique<RecordPage>(page_);
     playback_ = std::make_unique<PlaybackPage>(s);
 
     lv_obj_t* nav = box(s, 0, kHeight - kNavHeight, kWidth, kNavHeight, kBlack);
@@ -209,6 +211,7 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Set
     lv_timer_create([](lv_timer_t* t) {
         auto* me = static_cast<Shell*>(lv_timer_get_user_data(t));
         me->playback_->hear(me->engine_);
+        me->record_page_->level(me->record_);
     }, 50, this);
 }
 
@@ -225,7 +228,7 @@ void Shell::step_volume(int by) {
 void Shell::set_language(int language) {
     language_ = language;
     i18n_set_lang(language < 0 ? system_language() : static_cast<i18n_lang_t>(language));
-    const std::array<const char*, TabCount> names = {_("files"), _("podcast"), _("radio"), _("sleep"), _("settings")};
+    const std::array<const char*, TabCount> names = {_("files"), _("podcast"), _("radio"), _("record"), _("settings")};
     for (size_t i = 0; i < TabCount; i++) {
         lv_label_set_text(words_[i], names[i]);
         lv_obj_align(words_[i], LV_ALIGN_CENTER, kKeyX[i] - kWidth / 2, 0);
@@ -259,9 +262,12 @@ void Shell::show(Tab t) {
         list_->set_empty(!unreadable_.empty() ? _("This folder cannot be read.") : _("Nothing here to play."));
         break;
     case Podcast: podcast_.shown(); break;
+    case Record:  list_->set_empty(""); break;
     default:      break;
     }
     const auto s = engine_.status();
+    record_page_->show(t == Record);
+    look_at_recorder(s);
     refresh_nav(s);
     list_->set_rows(rows_for(t, s));
     list_->select(place_[t]);
@@ -292,13 +298,6 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
         v = radio_.rows(s);
         list_->set_empty(radio_.empty());
         break;
-    case Sleep:
-        for (int i = 0; i <= SLEEPTIMER_STEPS; i++) {
-            const bool on = i == sleep_step_;
-            const int64_t left = sleeptimer_seconds_left(esp_timer_get_time(), sleep_at_us_);
-            v.push_back({sleep_name(i), !on ? "" : i ? clock_text(static_cast<uint64_t>(left)) : LV_SYMBOL_OK, on});
-        }
-        break;
     case SettingsTab: {
         if (bluetooth_.inside()) return bluetooth_.rows();
         const platform::OutputInfo o = output_.info();
@@ -310,6 +309,8 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
                          : o.outputs                                 ? _("when something plays")
                                                                      : _("none found");
         v.push_back({_("Volume"), muted_ ? LV_SYMBOL_MUTE : std::to_string(volume_), false});
+        const int64_t left = sleeptimer_seconds_left(esp_timer_get_time(), sleep_at_us_);
+        v.push_back({_("Sleep"), sleep_name(sleep_step_) + (left ? "   " + clock_text(static_cast<uint64_t>(left)) : ""), left > 0});
         v.push_back({_("Play"), order_name(engine_.order()), false});
         v.push_back({same("ReplayGain"), engine_.replaygain() ? _("on") : _("off"), false});
         v.push_back({_("Output"), kind, false});
@@ -351,6 +352,7 @@ void Shell::refresh_title() {
     if (tab_ == SettingsTab || (tab_ == Files && !folder_.empty()) || (inside() && !typing())) left = true;
     if (tab_ == SettingsTab || (tab_ == Files && i < entries_.size() && entries_[i].folder) || (tab_ == Radio && !radio_.inside()) ||
         (tab_ == Podcast && podcast_.opens() && !list_->rows().empty())) right = true;
+    if (tab_ == Record) left = right = record_.status().inputs > 1 && !record_.busy();
     std::array<bool, 4> on = {rows, rows, left, right};
     if (playback_->shown()) {
         const auto s = engine_.status();
@@ -388,12 +390,21 @@ void Shell::refresh_nav(const engine::PlayerStatus& s) {
            : s.live                                                    ? Radio
            : s.path.rfind(app::podcasts_root() + "/", 0) == 0            ? Podcast : Files;
     }
-    const int mark = at + (home ? TabCount + 1 : 0);
+    if (record_.busy()) {       /* in place of the word, wherever one is */
+        const std::string t = clock_text(record_.status().ms / 1000);
+        set_text(words_[Record], LV_SYMBOL_BULLET " " + t);
+        lv_obj_align(words_[Record], LV_ALIGN_CENTER, kKeyX[Record] - kWidth / 2, 0);
+    }
+    const int mark = at + (home ? TabCount + 1 : 0) + (record_.busy() ? 100 : 0);
     if (mark == marked_) return;
     marked_ = mark;
+    if (!record_.busy()) {
+        set_text(words_[Record], _("record"));
+        lv_obj_align(words_[Record], LV_ALIGN_CENTER, kKeyX[Record] - kWidth / 2, 0);
+    }
     for (int i = 0; i < TabCount; i++) {
         const auto k = static_cast<size_t>(i);
-        lv_obj_set_style_text_color(words_[k], lv_color_hex(i == at ? kLit : kDim), 0);
+        lv_obj_set_style_text_color(words_[k], lv_color_hex(i == Record && record_.busy() ? kRed : i == at ? kLit : kDim), 0);
         visible(marks_[k], !home && i == at);
         visible(dots_[k], home && i == at);
     }
@@ -482,6 +493,7 @@ void Shell::look_at_levels(const engine::PlayerStatus& s) {
 void Shell::tick() {
     run_sleep();
     const auto s = engine_.status();
+    look_at_recorder(s);
     if (s.state != engine::PlayState::Stopped && !s.path.empty()) {
         if (s.live) {
             last_station_ = s.path;
@@ -532,6 +544,34 @@ void Shell::run_sleep() {
         return;
     }
     if (!muted_) engine_.set_volume(sleeptimer_volume(now, sleep_at_us_, volume_));
+}
+
+/* The input is open while its page is seen, but not while something plays:
+ * the board has one clock for both. */
+void Shell::look_at_recorder(const engine::PlayerStatus& s) {
+    const bool playing = s.state == engine::PlayState::Playing;
+    if (playing && record_.busy()) engine_.set_paused(true);       /* whatever began it */
+    record_.listen(tab_ == Record && !playback_->shown() && !playing);
+    if (tab_ == Record) record_page_->refresh(record_.status(), playing);
+
+    const auto end = record_.take_end();
+    switch (end.why) {
+    case platform::RecordEnd::Nothing:  return;
+    case platform::RecordEnd::Stopped:  toast(_("Saved in Music, Recordings"), 2500); break;
+    case platform::RecordEnd::Full:     toast(_("The card is full. What was recorded is kept."), 6000); break;
+    case platform::RecordEnd::Gone:     toast(_("The input went away. What was recorded is kept."), 6000); break;
+    case platform::RecordEnd::Failed:   toast(_("The recording could not be written"), 6000); break;
+    case platform::RecordEnd::NotBegun: toast(_("There is nothing to record from"), 2500); break;
+    }
+    if (!folder_.empty() && end.path.rfind(folder_ + "/", 0) == 0) {       /* it is in the list that is open */
+        const size_t row = static_cast<size_t>(tab_ == Files ? list_->selected() : place_[Files]);
+        enter_folder(folder_, row < entries_.size() ? entries_[row].path : "");
+    }
+}
+
+bool Shell::recording() {
+    if (record_.busy()) toast(_("Recording: 7 and Enter end it"), 2000);
+    return record_.busy();
 }
 
 void Shell::enter_folder(const std::string& dir, const std::string& select) {
@@ -585,17 +625,20 @@ void Shell::up() {
 }
 
 void Shell::play_station(const station_t* s) {
-    if (!s) return;
+    if (!s || recording()) return;
     const auto now = engine_.status();      /* chosen again, it is looked at and not begun again */
     if (now.state != engine::PlayState::Playing || now.path != s->url) engine_.open_station(s->url, s->name);
     show_playback(true);
 }
 
 /* An episode goes on from where it was left. */
-void Shell::play_file(const std::string& path) { engine_.open(path, positions_.of(path)); }
+void Shell::play_file(const std::string& path) {
+    if (!recording()) engine_.open(path, positions_.of(path));
+}
 
 /* Enter on a file: played, unless it is what plays, and looked at. */
 void Shell::choose_file(const std::string& path) {
+    if (recording()) return;
     const auto s = engine_.status();
     if (s.state == engine::PlayState::Stopped || s.path != path) play_file(path);
     else engine_.set_paused(false);
@@ -663,10 +706,13 @@ void Shell::activate() {
             if (!mounting_.valid()) mounting_ = std::async(std::launch::async, app::mount_drive, e.device);
         } else if (e.folder) enter_folder(e.path, "");
         else choose_file(e.path);
-    } else if (tab_ == Sleep) {
-        sleep_step_ = i;
-        sleep_at_us_ = i ? esp_timer_get_time() + int64_t{sleeptimer_minutes(i)} * 60 * 1000000 : 0;
-        apply_volume();
+    } else if (tab_ == Record) {
+        if (record_.busy()) {
+            record_.stop();
+        } else {
+            engine_.set_paused(true);
+            record_.start();
+        }
     } else if (tab_ == SettingsTab) {
         change(1);
     }
@@ -682,16 +728,21 @@ void Shell::change(int by) {
         refresh_title();
         return;
     }
-    if (i == 0) {
+    if (i == kVolumeRow) {
         step_volume(by * 5);
-    } else if (i == 1) {
+    } else if (i == kSleepRow) {        /* from now, and round by off */
+        constexpr int n = SLEEPTIMER_STEPS + 1;
+        sleep_step_ = (sleep_step_ + by + n) % n;
+        sleep_at_us_ = sleep_step_ ? esp_timer_get_time() + int64_t{sleeptimer_minutes(sleep_step_)} * 60 * 1000000 : 0;
+        apply_volume();
+    } else if (i == kOrderRow) {
         size_t at = 0;
         while (at < kOrders.size() && kOrders[at] != engine_.order()) at++;
         const size_t n = kOrders.size();
         engine_.set_order(kOrders[(at % n + n + static_cast<size_t>(by)) % n]);
-    } else if (i == 2) {
+    } else if (i == kGainRow) {
         engine_.set_replaygain(!engine_.replaygain());
-    } else if (i == 3) {
+    } else if (i == kOutputRow) {
         if (output_.info().outputs > 1) output_.next_output();
         else toast(_("There is no other output."), 1800);
     } else if (i == kBluetoothRow) {
@@ -699,13 +750,14 @@ void Shell::change(int by) {
         refresh_page(engine_.status());
         list_->select(0);
         refresh_title();
-    } else if (i == 5) {        /* -1 to the last, and round */
+    } else if (i == kLanguageRow) {        /* -1 to the last, and round */
         const int n = I18N_LANG_COUNT + 1;
         set_language((language_ + 1 + n + by) % n - 1);
     }
 }
 
 void Shell::play_pause() {
+    if (recording()) return;
     const auto s = engine_.status();
     if (s.state != engine::PlayState::Stopped) engine_.set_paused(!engine_.paused());
     else if (!last_station_.empty()) engine_.open_station(last_station_, last_station_name_);
@@ -728,6 +780,7 @@ void Shell::control(uint32_t k) {
     switch (k) {
     case 'q': case ' ': play_pause(); break;
     case 'n': case 'p':
+        if (recording()) break;
         if (status.live) {
             play_station(radio_.step(last_station_, k == 'n' ? 1 : -1));
             if (typing()) show_playback(false);     /* a media key, over what is being typed */
@@ -811,11 +864,13 @@ void Shell::key(uint32_t k, bool held) {
     case 'z': case LV_KEY_LEFT:
         if (tab_ == Files) up();
         else if (inside()) page_up();
+        else if (tab_ == Record) record_.next_input(-1);
         else if (tab_ == SettingsTab && list_->selected() != kBluetoothRow) change(-1);
         break;
     case 'c': case LV_KEY_RIGHT: {
         const size_t i = static_cast<size_t>(list_->selected());
         if (tab_ == SettingsTab) change(1);
+        else if (tab_ == Record) record_.next_input(1);
         else if (tab_ == Files && i < entries_.size() && entries_[i].folder) activate();
         else if ((tab_ == Radio && !radio_.inside()) || (tab_ == Podcast && podcast_.opens())) activate();
         break;

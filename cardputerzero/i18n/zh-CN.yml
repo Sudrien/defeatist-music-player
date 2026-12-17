@@ -12,6 +12,8 @@ zh-CN:
     "%d min": "%d 分钟"
     # ui/bluetooth_page.cpp
     "%s wants to be paired.": "%s 请求配对。"
+    # ui/record_page.cpp
+    "%u ms were lost": "丢失了 %u 毫秒"
     # ui/shell.cpp
     "10 s back, 10 s on": "后退、前进 10 秒"
     # ui/podcast_page.cpp
@@ -32,6 +34,8 @@ zh-CN:
     "Bluetooth": "蓝牙"
     # ui/playback_page.cpp
     "Buffering": "缓冲中"
+    # ui/record_page.cpp
+    "Built-in microphone": "内置麦克风"
     # ui/bluetooth_page.cpp
     "Connected for music": "已连接，可播放音乐"
     # ui/bluetooth_page.cpp
@@ -44,6 +48,10 @@ zh-CN:
     "Does %s show this number?": "%s 上显示的是这个数字吗？"
     # ui/bluetooth_page.cpp
     "Enter this number on %s:": "请在 %s 上输入此数字："
+    # ui/record_page.cpp
+    "Enter: record": "Enter：录音"
+    # ui/record_page.cpp
+    "Enter: stop": "Enter：停止"
     # ui/bluetooth_page.cpp
     "Enter: yes    Esc: no": "Enter：是    Esc：否"
     # ui/shell.cpp
@@ -62,18 +70,26 @@ zh-CN:
     "It knows no such podcast.": "没有找到这样的播客。"
     # ui/radio_page.cpp
     "It knows no such station.": "没有找到这样的电台。"
+    # ui/record_page.cpp
+    "It pauses what is playing.": "会暂停正在播放的内容。"
     # ui/bluetooth_page.cpp
     "It refused": "对方拒绝了"
+    # ui/record_page.cpp
+    "It would not open.": "无法打开。"
     # ui/shell.cpp
     "Kept": "已保存"
     # ui/playback_page.cpp
     "LIVE": "直播"
     # ui/shell.cpp
     "Language": "语言"
+    # ui/record_page.cpp
+    "Microphone on the jack": "耳机孔麦克风"
     # ui/podcast_page.cpp
     "No answer. Is there a network?": "没有响应。网络连接了吗？"
     # ui/shell.cpp
     "No longer kept": "已取消保存"
+    # ui/record_page.cpp
+    "No microphone or line in was found.": "未找到麦克风或线路输入。"
     # ui/playback_page.cpp
     "No signal": "无信号"
     # ui/radio_page.cpp
@@ -94,10 +110,16 @@ zh-CN:
     "Podcast Index refused the key. Is the clock right?": "Podcast Index 拒绝了密钥。时钟准确吗？"
     # ui/playback_page.cpp
     "Reconnecting": "重新连接中"
+    # ui/shell.cpp
+    "Recording: 7 and Enter end it": "正在录音：按 7 和 Enter 结束"
     # ui/playback_page.cpp
     "ReplayGain is listening…": "ReplayGain 测量中…"
     # ui/shell.cpp
+    "Saved in Music, Recordings": "已保存到 Music 的 Recordings"
+    # ui/shell.cpp
     "Screenshot saved": "截图已保存"
+    # ui/shell.cpp
+    "Sleep": "睡眠"
     # ui/shell.cpp
     "Stopped": "已停止"
     # ui/podcast_page.cpp
@@ -109,15 +131,25 @@ zh-CN:
     # ui/shell.cpp
     "The brightness cannot be changed": "无法调节亮度"
     # ui/shell.cpp
+    "The card is full. What was recorded is kept.": "存储卡已满。已录的部分已保留。"
+    # ui/shell.cpp
     "The download failed": "下载失败"
+    # ui/shell.cpp
+    "The input went away. What was recorded is kept.": "输入设备已断开。已录的部分已保留。"
     # ui/shell.cpp
     "The key works, and is kept": "密钥有效，已保存"
     # ui/shell.cpp
+    "The recording could not be written": "无法写入录音"
+    # ui/shell.cpp
     "The screenshot could not be saved": "截图无法保存"
+    # ui/record_page.cpp
+    "The system's microphone": "系统麦克风"
     # ui/shell.cpp
     "There is no other output.": "没有其他输出。"
     # ui/shell.cpp
     "There is no room for it": "空间不足"
+    # ui/shell.cpp
+    "There is nothing to record from": "没有可录音的输入"
     # ui/shell.cpp
     "This folder cannot be read.": "无法读取此文件夹。"
     # ui/bluetooth_page.cpp
@@ -172,6 +204,8 @@ zh-CN:
     "let others find this": "让其他设备找到本机"
     # ui/radio_page.cpp
     "metal": "金属"
+    # ui/record_page.cpp
+    "mono": "单声道"
     # ui/podcast_page.cpp, ui/radio_page.cpp
     "most listened": "收听最多"
     # ui/radio_page.cpp
@@ -222,6 +256,8 @@ zh-CN:
     "radio": "电台"
     # ui/radio_page.cpp
     "radio-browser.info does not answer. Is there a network?": "radio-browser.info 没有响应。网络连接了吗？"
+    # ui/shell.cpp
+    "record": "录音"
     # ui/podcast_page.cpp
     "refused: is the clock right?": "被拒绝：时钟准确吗？"
     # ui/shell.cpp
@@ -230,6 +266,10 @@ zh-CN:
     "repeat the track": "单曲循环"
     # ui/radio_page.cpp
     "rock": "摇滚"
+    # ui/record_page.cpp
+    "room for %u h": "还可录 %u 小时"
+    # ui/record_page.cpp
+    "room for %u min": "还可录 %u 分钟"
     # ui/bluetooth_page.cpp
     "search": "搜索"
     # ui/podcast_page.cpp, ui/radio_page.cpp
@@ -242,8 +282,10 @@ zh-CN:
     "settings": "设置"
     # ui/shell.cpp
     "shuffle": "随机"
-    # ui/shell.cpp
+    # not in the source any more
     "sleep": "睡眠"
+    # ui/record_page.cpp
+    "stereo": "立体声"
     # ui/shell.cpp
     "system default": "系统默认"
     # ui/radio_page.cpp

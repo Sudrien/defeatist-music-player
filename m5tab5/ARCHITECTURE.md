@@ -2287,3 +2287,38 @@ against python-bidi's, where that one thing is all that differs; and pictures
 of the PC build: the list, a long name cut and scrolling, and the playing
 page. The arm64 package builds. *Not checked:* a board; the pictures by
 somebody who reads these languages.
+
+### 9043 -- cardputerzero/: a recorder on 7, and sleep in Settings
+
+Sleep is set once a night and had a key to itself. It is a row of Settings,
+under the volume, with the time left; 7 is the recorder.
+
+- **A microphone or a line in, nothing else.** Stations are not recorded, and
+  a "monitor", what is being played, is not offered. Nor Bluetooth: a
+  headset's microphone takes its music away.
+- **`audio_record.cpp`** is lothesome-audio-analyzer's `audio_capture.cpp` for
+  one recording at a time: its choice of input, the codec's `PGAL Select`
+  (`alsa_ctl.cpp`, its own), which is put back after, and a card going away.
+  What it shares with `audio_play.cpp` is in `card_names.h`. Of the codec, only
+  the left channel: the right hears nothing.
+- **The jack's microphone** is offered unless the kernel's switch says that the
+  jack is empty, and is taken by itself only if it says that it is not.
+  Lothesome also asks GPIO 17; this does not.
+- **The input is open only on its page, or recording**, and not while something
+  plays: the codec has one clock for both. What plays is paused by a
+  recording, and kept so in `look_at_recorder`, whatever would begin it.
+- **One thread** has the device and the file, and the callback a ring of 8 s.
+  A period is 100 ms. The first that miniaudio gives is all zeros, and is
+  waited out.
+- **The file** is the Tab5's `flacenc.c` (`flac_file.cpp`), on the card every
+  10 s. It is a good one at any moment; only its length is put in at the end.
+  200 MB of the card are left free, as the system is on it.
+
+*Checked:* `record_check`, new in ctest: what comes out of the decoder, also of
+a file never closed and one that a full disk cut short. `tools/record-test.sh`:
+every 24-bit sample of a made-up USB card, in order, with the machine busy too,
+and the card pulled out. The app ended with SIGTERM and SIGKILL while
+recording. The store's policy, and the arm64 package builds. *Not checked:* a
+board: its microphones, their level, and whether the codec's input opens while
+its output is let go (5 s after a pause). The translations, by a native
+speaker.

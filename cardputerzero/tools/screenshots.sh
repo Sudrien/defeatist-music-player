@@ -58,7 +58,7 @@ chunk = lambda k, d: struct.pack(">I", len(d)) + k + d + struct.pack(">I", zlib.
 open(sys.argv[1], "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", N, N, 8, 2, 0, 0, 0)) +
                               chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 PY
-cc -O2 -DPIC -shared -fPIC -o "$t/card.so" "$here/tools/unplug/fakecard.c" -lasound
+cc -O2 -DPIC -shared -fPIC -o "$t/card.so" "$here/tools/unplug/fakecard.c" -lasound -lm
 cat > "$t/.asoundrc" <<ASOUND
 pcm_type.fakecard { lib "$t/card.so" }
 pcm.!default { type null }
@@ -107,8 +107,8 @@ shot radio    2500 '6x'
 shot stations 6500 '6xxxxxxx\nkxxk'
 shot listening 22000 '6xxxxxxx\n\n'
 shot search   3500 '6x\nattic'
-shot sleep    5000 "$album\\n7xx\\n"
-shot settings 4500 "$album\\nv8xc"
-shot bluetooth 9500 '8xxxx\nx\n\w\w\wxxxxxx\n\w'
+FAKECARD_TONE=1 shot record 7000 '7\w\n'
+shot settings 4500 "$album\\nv8xcc"
+shot bluetooth 9900 '8xxxxx\nx\n\w\w\wxxxxxx\n\w'
 shot help     2000 'h'
 lang=ja_JP.UTF-8 shot japanese 4500 "$album\\n8xc"

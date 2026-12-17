@@ -24,6 +24,7 @@
 #endif
 
 #include "audio_play.h"
+#include "audio_record.h"
 #include "esp_log.h"
 #include "linux_input.h"
 #include "measure.h"
@@ -95,7 +96,8 @@ int main(int argc, char** argv) {
 
     engine::PlayerEngine engine;
     platform::AudioPlay output(engine);
-    ui::Shell shell(engine, output, settings);
+    platform::AudioRecord record;
+    ui::Shell shell(engine, output, record, settings);
     platform::set_global_key_listener([](uint32_t k, const char*, bool held, void* u) {
         static_cast<ui::Shell*>(u)->key(k, held);
         return true;

@@ -2,13 +2,15 @@
  * shell.h -- the screen: the title and status line, a page, what is
  * playing, and a word over each of keys 4 to 8.
  *
- *     4 files   5 podcast   6 radio   7 sleep   8 settings
+ *     4 files   5 podcast   6 radio   7 record   8 settings
  *
- * The five are the same on every page. Keys:
+ * The five are the same on every page; 7's word is red, and the time, while
+ * it records. Nothing plays then. Keys:
  *
  *     F X Z C, or Fn and an arrow    up, down, left, right on a page: those
  *                                    that do something are after its title
- *     Enter                          play, open, change
+ *     Enter                          play, open, change; start and
+ *                                    end a recording
  *     Q, Space                       play, pause       As the keyboard has
  *     W  E                           10 s back and on  them in red, with Fn
  *     A  S  D                        mute, volume      or without
@@ -40,6 +42,7 @@
 #include <vector>
 
 #include "audio_play.h"
+#include "audio_record.h"
 #include "bluetooth_page.h"
 #include "folder.h"
 #include "list_view.h"
@@ -49,13 +52,14 @@
 #include "player_engine.h"
 #include "podcast_page.h"
 #include "radio_page.h"
+#include "record_page.h"
 #include "settings.h"
 
 namespace ui {
 
 class Shell {
 public:
-    Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, app::Settings& settings);
+    Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform::AudioRecord& record, app::Settings& settings);
 
     /* A key pressed, or (`held`) still down after 3 s. */
     void key(uint32_t k, bool held);
@@ -65,7 +69,7 @@ public:
     void collect(app::Settings& s) const;
 
 private:
-    enum Tab { Files, Podcast, Radio, Sleep, SettingsTab, TabCount };
+    enum Tab { Files, Podcast, Radio, Record, SettingsTab, TabCount };
 
     void show(Tab t);
     void tick();                /* four times a second */
@@ -98,10 +102,13 @@ private:
     bool asked();
     void play_pause();
     void run_sleep();
+    void look_at_recorder(const engine::PlayerStatus& s);
+    bool recording();           /* and says that nothing plays meanwhile */
     std::vector<Row> rows_for(Tab t, const engine::PlayerStatus& s);
 
     engine::PlayerEngine& engine_;
     platform::AudioPlay& output_;
+    platform::AudioRecord& record_;
 
     Tab tab_ = Files;
     lv_obj_t *title_, *time_, *battery_, *ethernet_, *wifi_;
@@ -111,6 +118,7 @@ private:
     std::unique_ptr<ListView> list_;
     std::array<int, TabCount> place_{};     /* the row each tab was on */
     std::unique_ptr<PlaybackPage> playback_;
+    std::unique_ptr<RecordPage> record_page_;
     uint32_t stepped_at_ = 0;
     app::Measurer measurer_;
     bool measuring_ = false;                /* what is heard */
@@ -137,7 +145,6 @@ private:
 
     int64_t sleep_at_us_ = 0;               /* 0: off */
     int sleep_step_ = 0;
-    int sleep_from_ = -1;                   /* the volume before the fade */
     bool muted_ = false;
     int volume_ = 60;                       /* the listener's, through the fade too */
 

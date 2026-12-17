@@ -12,6 +12,8 @@ pt:
     "%d min": "%d min"
     # ui/bluetooth_page.cpp
     "%s wants to be paired.": "%s quer parear."
+    # ui/record_page.cpp
+    "%u ms were lost": "%u ms foram perdidos"
     # ui/shell.cpp
     "10 s back, 10 s on": "10 s para trás, à frente"
     # ui/podcast_page.cpp
@@ -32,6 +34,8 @@ pt:
     "Bluetooth": "Bluetooth"
     # ui/playback_page.cpp
     "Buffering": "Carregando"
+    # ui/record_page.cpp
+    "Built-in microphone": "Microfone embutido"
     # ui/bluetooth_page.cpp
     "Connected for music": "Conectado para música"
     # ui/bluetooth_page.cpp
@@ -44,6 +48,10 @@ pt:
     "Does %s show this number?": "%s mostra este número?"
     # ui/bluetooth_page.cpp
     "Enter this number on %s:": "Digite este número em %s:"
+    # ui/record_page.cpp
+    "Enter: record": "Enter: gravar"
+    # ui/record_page.cpp
+    "Enter: stop": "Enter: parar"
     # ui/bluetooth_page.cpp
     "Enter: yes    Esc: no": "Enter: sim    Esc: não"
     # ui/shell.cpp
@@ -62,18 +70,26 @@ pt:
     "It knows no such podcast.": "Não conhece nenhum podcast assim."
     # ui/radio_page.cpp
     "It knows no such station.": "Não conhece nenhuma rádio assim."
+    # ui/record_page.cpp
+    "It pauses what is playing.": "Pausa o que está tocando."
     # ui/bluetooth_page.cpp
     "It refused": "Recusou"
+    # ui/record_page.cpp
+    "It would not open.": "Não foi possível abrir."
     # ui/shell.cpp
     "Kept": "Guardada"
     # ui/playback_page.cpp
     "LIVE": "AO VIVO"
     # ui/shell.cpp
     "Language": "Idioma"
+    # ui/record_page.cpp
+    "Microphone on the jack": "Microfone do conector"
     # ui/podcast_page.cpp
     "No answer. Is there a network?": "Sem resposta. Há rede?"
     # ui/shell.cpp
     "No longer kept": "Não está mais guardada"
+    # ui/record_page.cpp
+    "No microphone or line in was found.": "Nenhum microfone ou entrada de linha."
     # ui/playback_page.cpp
     "No signal": "Sem sinal"
     # ui/radio_page.cpp
@@ -94,10 +110,16 @@ pt:
     "Podcast Index refused the key. Is the clock right?": "O Podcast Index recusou a chave. O relógio está certo?"
     # ui/playback_page.cpp
     "Reconnecting": "Reconectando"
+    # ui/shell.cpp
+    "Recording: 7 and Enter end it": "Gravando: 7 e Enter para terminar"
     # ui/playback_page.cpp
     "ReplayGain is listening…": "ReplayGain ouvindo…"
     # ui/shell.cpp
+    "Saved in Music, Recordings": "Salvo em Music, Recordings"
+    # ui/shell.cpp
     "Screenshot saved": "Captura salva"
+    # ui/shell.cpp
+    "Sleep": "Repouso"
     # ui/shell.cpp
     "Stopped": "Parado"
     # ui/podcast_page.cpp
@@ -109,15 +131,25 @@ pt:
     # ui/shell.cpp
     "The brightness cannot be changed": "Não dá para mudar o brilho"
     # ui/shell.cpp
+    "The card is full. What was recorded is kept.": "O cartão está cheio. O que foi gravado foi mantido."
+    # ui/shell.cpp
     "The download failed": "O download falhou"
+    # ui/shell.cpp
+    "The input went away. What was recorded is kept.": "A entrada foi desconectada. O que foi gravado foi mantido."
     # ui/shell.cpp
     "The key works, and is kept": "A chave funciona e foi guardada"
     # ui/shell.cpp
+    "The recording could not be written": "Não foi possível salvar a gravação"
+    # ui/shell.cpp
     "The screenshot could not be saved": "Não foi possível salvar a captura"
+    # ui/record_page.cpp
+    "The system's microphone": "Microfone do sistema"
     # ui/shell.cpp
     "There is no other output.": "Não há outra saída."
     # ui/shell.cpp
     "There is no room for it": "Não há espaço"
+    # ui/shell.cpp
+    "There is nothing to record from": "Não há de onde gravar"
     # ui/shell.cpp
     "This folder cannot be read.": "Não é possível ler esta pasta."
     # ui/bluetooth_page.cpp
@@ -172,6 +204,8 @@ pt:
     "let others find this": "deixar que outros encontrem"
     # ui/radio_page.cpp
     "metal": "metal"
+    # ui/record_page.cpp
+    "mono": "mono"
     # ui/podcast_page.cpp, ui/radio_page.cpp
     "most listened": "mais ouvidas"
     # ui/radio_page.cpp
@@ -222,6 +256,8 @@ pt:
     "radio": "rádio"
     # ui/radio_page.cpp
     "radio-browser.info does not answer. Is there a network?": "radio-browser.info não responde. Há rede?"
+    # ui/shell.cpp
+    "record": "gravar"
     # ui/podcast_page.cpp
     "refused: is the clock right?": "recusada: a hora está certa?"
     # ui/shell.cpp
@@ -230,6 +266,10 @@ pt:
     "repeat the track": "repetir a faixa"
     # ui/radio_page.cpp
     "rock": "rock"
+    # ui/record_page.cpp
+    "room for %u h": "cabem %u h"
+    # ui/record_page.cpp
+    "room for %u min": "cabem %u min"
     # ui/bluetooth_page.cpp
     "search": "buscar"
     # ui/podcast_page.cpp, ui/radio_page.cpp
@@ -242,8 +282,10 @@ pt:
     "settings": "ajustes"
     # ui/shell.cpp
     "shuffle": "aleatório"
-    # ui/shell.cpp
+    # not in the source any more
     "sleep": "repouso"
+    # ui/record_page.cpp
+    "stereo": "estéreo"
     # ui/shell.cpp
     "system default": "a do sistema"
     # ui/radio_page.cpp

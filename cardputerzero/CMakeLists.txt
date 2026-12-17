@@ -164,7 +164,11 @@ add_library(defeatist_player STATIC
     src/net/downloads.cpp
     src/net/pod_source.cpp
     src/net/podparse.c
+    "${TAB5}/main/flacenc.c"
+    src/app/flac_file.cpp
+    src/platform/alsa_ctl.cpp
     src/platform/audio_play.cpp
+    src/platform/audio_record.cpp
     src/platform/bluealsa.cpp
     src/platform/bluetooth.cpp
     src/platform/fat_date.c
@@ -219,6 +223,7 @@ if(DEFEATIST_APP)
         src/ui/playback_page.cpp
         src/ui/podcast_page.cpp
         src/ui/radio_page.cpp
+        src/ui/record_page.cpp
         src/ui/rtl.cpp
         src/ui/shell.cpp
         src/ui/store_assets/store_status_assets.c
@@ -278,6 +283,11 @@ add_executable(podcast_check tools/podcast_check.cpp)
 target_compile_options(podcast_check PRIVATE -Wall -Wextra)
 target_link_libraries(podcast_check PRIVATE defeatist_player)
 add_test(NAME podcast COMMAND podcast_check "${TAB5}/test_audio_files" "${CMAKE_CURRENT_BINARY_DIR}/podcast_check.tmp")
+
+add_executable(record_check tools/record_check.cpp)
+target_compile_options(record_check PRIVATE -Wall -Wextra)
+target_link_libraries(record_check PRIVATE defeatist_player)
+add_test(NAME record COMMAND record_check "${CMAKE_CURRENT_BINARY_DIR}/record_check.tmp")
 
 add_executable(info_check tools/info_check.cpp)
 target_compile_options(info_check PRIVATE -Wall -Wextra)
