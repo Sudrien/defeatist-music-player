@@ -19,7 +19,7 @@ public:
     explicit FxPage(engine::Effects& effects) : fx_(effects) {}
     std::vector<Row> rows(bool live) const;
     std::string title() const;          /* with how fast it makes it */
-    void change(int row, int by);       /* left, right: to the end, and no further */
+    void change(int row, int by, bool live);     /* left, right: to the end, and no further */
     void flat(int row);                 /* Enter: as the file has it; the last row, all */
 
 private:

@@ -32,13 +32,15 @@ static std::string value(int which, int v) {
 std::vector<Row> FxPage::rows(bool live) const {
     const bool turned = fx_.played() != fx_.cut();
     std::vector<Row> v;
-    v.push_back({_("Played at"), live ? _("not for a station") : varispeed_rpm_label[fx_.played()], turned && !live});
-    v.push_back({_("Made for"), live ? "" : varispeed_rpm_label[fx_.cut()], turned && !live});
+    const auto speed = [live](int at) { return live ? Row::Plain : Row::between(at, 0, VARISPEED_RPMS - 1); };
+    v.push_back({_("Played at"), live ? _("not for a station") : varispeed_rpm_label[fx_.played()], turned && !live, false, speed(fx_.played())});
+    v.push_back({_("Made for"), live ? "" : varispeed_rpm_label[fx_.cut()], turned && !live, false, speed(fx_.cut())});
     const char* const names[Effects::Count] = {_("Bass"), _("Treble"), _("Voice"), _("Echo"), _("Echo time"), _("Low cut"),
                                                _("High cut"), _("Dust"), _("Width"), _("Wow"), _("Flutter")};
     for (int i = 0; i < Effects::Count; i++) {
         const int at = fx_.get(i);
-        v.push_back({names[i], value(i, at), i == Effects::Time ? fx_.get(Effects::Echo) != 0 : at != Effects::kFlat[static_cast<size_t>(i)]});
+        v.push_back({names[i], value(i, at), i == Effects::Time ? fx_.get(Effects::Echo) != 0 : at != Effects::kFlat[static_cast<size_t>(i)], false,
+                     Row::between(at, 0, Effects::steps(i) - 1)});
     }
     v.push_back({_("All off"), "", false});
     return v;
@@ -50,7 +52,8 @@ std::string FxPage::title() const {
     return fx_.played() == fx_.cut() ? "fx" : b;
 }
 
-void FxPage::change(int row, int by) {
+void FxPage::change(int row, int by, bool live) {
+    if (live && row < First) return;
     if (row == Played) fx_.set_speed(fx_.played() + by, fx_.cut());
     else if (row == Cut) fx_.set_speed(fx_.played(), fx_.cut() + by);
     else if (const int i = row - First; i < Effects::Count) fx_.set(i, fx_.get(i) + by);

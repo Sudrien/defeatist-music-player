@@ -100,7 +100,10 @@ int main(int argc, char** argv) {
         if (k[0] == ' ') e.set_paused(!e.paused());
         if (k[0] == 'n') e.next();
         if (k[0] == 'p') e.prev();
-        if (k[0] == 'o') out.next_output();
+        if (k[0] == 'o') {
+            const auto o = out.info();
+            out.step_output(o.at + 1 < o.outputs ? 1 : -o.at);
+        }
         const uint32_t sec = static_cast<uint32_t>(s.pos_ms / 1000);
         if (!std::strcmp(k, "\033[C")) e.seek(sec + 10);
         if (!std::strcmp(k, "\033[D")) e.seek(sec > 10 ? sec - 10 : 0);

@@ -18,6 +18,7 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "fonts.h"
+#include "arrow.h"
 #include "cuedir.h"
 #include "favorites.h"
 #include "linux_input.h"
@@ -45,6 +46,7 @@ constexpr const char* kFavorites = "favorites:";
 
 constexpr std::array<play_order_t, 6> kOrders = {PLAY_ORDER_ALL, PLAY_ORDER_REPEAT_ALL, PLAY_ORDER_EAT, PLAY_ORDER_SHUFFLE,
                                                  PLAY_ORDER_ONE, PLAY_ORDER_REPEAT_ONE};
+int order_at(play_order_t o) { return static_cast<int>(std::find(kOrders.begin(), kOrders.end(), o) - kOrders.begin()) % static_cast<int>(kOrders.size()); }
 
 const char* order_name(play_order_t o) {
     switch (o) {
@@ -55,40 +57,6 @@ const char* order_name(play_order_t o) {
     case PLAY_ORDER_EAT:        return _("each once, then out of the list");
     default:                    return _("the folder once");
     }
-}
-
-/* The keyboard's arrows, filled as they are printed on it: how much of each
- * pixel the triangle covers, to be coloured. Up's, and the others by turning
- * it. */
-constexpr int kArrowLong = 11, kArrowShort = 7;
-struct Arrow {
-    std::array<uint8_t, kArrowLong * kArrowShort> alpha{};
-    lv_image_dsc_t image{};
-    int w = 0, h = 0;
-};
-const Arrow& arrow(int which) {
-    static const std::array<Arrow, 4> all = [] {
-        std::array<Arrow, 4> v;
-        for (size_t k = 0; k < 4; k++) {
-            Arrow& a = v[k];
-            a.w = k < 2 ? kArrowLong : kArrowShort;
-            a.h = k < 2 ? kArrowShort : kArrowLong;
-            for (int y = 0; y < a.h; y++) {
-                for (int x = 0; x < a.w; x++) {
-                    int in = 0;
-                    for (int s = 0; s < 64; s++) {
-                        const double px = x + (s % 8 + 0.5) / 8, py = y + (s / 8 + 0.5) / 8;
-                        const double across = k < 2 ? px : py, along = k < 2 ? py : px;
-                        const double from_tip = k % 2 ? kArrowShort - along : along;
-                        in += std::abs(across - kArrowLong / 2.0) <= from_tip * kArrowLong / 2.0 / kArrowShort;
-                    }
-                    a.alpha[static_cast<size_t>(y * a.w + x)] = static_cast<uint8_t>(in * 255 / 64);
-                }
-            }
-        }
-        return v;
-    }();
-    return all[static_cast<size_t>(which)];
 }
 
 std::string base(const std::string& path) { return path.substr(path.rfind('/') + 1); }
@@ -128,24 +96,7 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform
     lv_obj_set_pos(title_, 5, 0);
     lv_label_set_long_mode(title_, LV_LABEL_LONG_DOT);
     lv_obj_set_height(title_, kTitleHeight);
-    static std::array<lv_image_dsc_t, 4> art;
-    for (int i = 0; i < 4; i++) {
-        const Arrow& a = arrow(i);
-        lv_image_dsc_t& d = art[static_cast<size_t>(i)];
-        d = {};
-        d.header.magic = LV_IMAGE_HEADER_MAGIC;
-        d.header.cf = LV_COLOR_FORMAT_A8;
-        d.header.w = static_cast<uint16_t>(a.w);
-        d.header.h = static_cast<uint16_t>(a.h);
-        d.header.stride = static_cast<uint16_t>(a.w);
-        d.data_size = static_cast<uint32_t>(a.w * a.h);
-        d.data = a.alpha.data();
-        lv_obj_t* o = arrows_[static_cast<size_t>(i)] = lv_image_create(s);
-        lv_image_set_src(o, &d);
-        lv_obj_set_style_image_recolor(o, lv_color_hex(kRed), 0);
-        lv_obj_set_style_image_recolor_opa(o, LV_OPA_COVER, 0);
-        visible(o, false);
-    }
+    for (int i = 0; i < 4; i++) arrows_[static_cast<size_t>(i)] = arrow(s, static_cast<Arrow>(i));
     ethernet_ = lv_image_create(s);
     lv_image_set_src(ethernet_, &cp0_status_ethernet);
     lv_obj_align(ethernet_, LV_ALIGN_TOP_RIGHT, -113, 2);
@@ -343,17 +294,20 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
                          : !o.error.empty()                          ? _("cannot be opened")
                          : o.outputs                                 ? _("when something plays")
                                                                      : _("none found");
-        v.push_back({_("Volume"), muted_ ? LV_SYMBOL_MUTE : std::to_string(volume_), false});
+        const auto n = [](bool is) { return Row::between(is, 0, 1); };
+        v.push_back({_("Volume"), muted_ ? LV_SYMBOL_MUTE : std::to_string(volume_), false, false, Row::between(muted_ ? 50 : volume_, 0, 100)});
         const int64_t left = sleeptimer_seconds_left(esp_timer_get_time(), sleep_at_us_);
-        v.push_back({_("Sleep"), sleep_name(sleep_step_) + (left ? "   " + clock_text(static_cast<uint64_t>(left)) : ""), left > 0});
-        v.push_back({_("Play"), order_name(engine_.order()), false});
-        v.push_back({same("ReplayGain"), engine_.replaygain() ? _("on") : _("off"), false});
-        v.push_back({_("Output"), kind, false});
-        v.push_back({_("Bluetooth"), bluetooth_.summary(), false});
-        v.push_back({_("Web browser"), browser_.summary(), false});
-        v.push_back({same("MPD"), mpd_page_.summary(), false});
-        v.push_back({_("Turning cover"), playback_->spinning() ? _("on") : _("off"), false});
-        v.push_back({_("Language"), language_ < 0 ? _("as the system") : i18n_lang_name(static_cast<i18n_lang_t>(language_)), false});
+        v.push_back({_("Sleep"), sleep_name(sleep_step_) + (left ? "   " + clock_text(static_cast<uint64_t>(left)) : ""), left > 0, false,
+                     Row::between(sleep_step_, 0, SLEEPTIMER_STEPS)});
+        v.push_back({_("Play"), order_name(engine_.order()), false, false, Row::between(order_at(engine_.order()), 0, static_cast<int>(kOrders.size()) - 1)});
+        v.push_back({same("ReplayGain"), engine_.replaygain() ? _("on") : _("off"), false, false, n(engine_.replaygain())});
+        v.push_back({_("Output"), kind, false, false, Row::between(o.at, 0, o.outputs - 1)});
+        v.push_back({_("Bluetooth"), bluetooth_.summary(), false, false, Row::Opens});
+        v.push_back({_("Web browser"), browser_.summary(), false, false, Row::Opens});
+        v.push_back({same("MPD"), mpd_page_.summary(), false, false, Row::Opens});
+        v.push_back({_("Turning cover"), playback_->spinning() ? _("on") : _("off"), false, false, n(playback_->spinning())});
+        v.push_back({_("Language"), language_ < 0 ? _("as the system") : i18n_lang_name(static_cast<i18n_lang_t>(language_)), false, false,
+                     Row::between(language_, -1, I18N_LANG_COUNT - 1)});
         v.push_back({_("Version"), DEFEATIST_VERSION, false});
         break;
     }
@@ -390,10 +344,10 @@ void Shell::refresh_title() {
     const bool rows = list_->rows().size() > 1;
     bool left = false, right = false;
     const size_t i = static_cast<size_t>(list_->selected());
-    if (tab_ == SettingsTab || (tab_ == Files && !folder_.empty()) || (inside() && !typing())) left = true;
-    if (tab_ == SettingsTab || (tab_ == Files && i < entries_.size() && entries_[i].folder) || (tab_ == Radio && !radio_.inside()) ||
+    /* A value's are beside it, in the list. */
+    if ((tab_ == Files && !folder_.empty()) || (inside() && !typing())) left = true;
+    if ((tab_ == Files && i < entries_.size() && entries_[i].folder) || (tab_ == Radio && !radio_.inside()) ||
         (tab_ == Podcast && podcast_.opens() && !list_->rows().empty())) right = true;
-    if (tab_ == Fx) left = right = list_->selected() + 1 < static_cast<int>(list_->rows().size());
     if (tab_ == Record) left = right = record_.status().inputs > 1 && !record_.busy();
     std::array<bool, 4> on = {rows, rows, left, right};
     if (playback_->shown()) {
@@ -406,7 +360,7 @@ void Shell::refresh_title() {
     if (!lv_obj_has_flag(help_, LV_OBJ_FLAG_HIDDEN)) on = {};
     constexpr int kGap = 5;
     int wide = 0;
-    for (int i = 0; i < 4; i++) if (on[static_cast<size_t>(i)]) wide += arrow(i).w + kGap;
+    for (int i = 0; i < 4; i++) if (on[static_cast<size_t>(i)]) wide += arrow_w(static_cast<Arrow>(i)) + kGap;
     lv_point_t size;
     lv_text_get_size(&size, t.c_str(), font(14), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
     const int w = std::min<int>(size.x + 1, 176 - wide - 8);
@@ -417,8 +371,8 @@ void Shell::refresh_title() {
         lv_obj_t* o = arrows_[static_cast<size_t>(i)];
         visible(o, on[static_cast<size_t>(i)]);
         if (!on[static_cast<size_t>(i)]) continue;
-        lv_obj_set_pos(o, x, (kTitleHeight - arrow(i).h) / 2);
-        x += arrow(i).w + kGap;
+        lv_obj_set_pos(o, x, (kTitleHeight - arrow_h(static_cast<Arrow>(i))) / 2);
+        x += arrow_w(static_cast<Arrow>(i)) + kGap;
     }
 }
 
@@ -1091,12 +1045,12 @@ void Shell::activate() {
         fx_.flat(i);
         refresh_page(engine_.status());
     } else if (tab_ == SettingsTab) {
-        change(1);
+        change(1, true);
     }
 }
 
 /* Left and right, on a page whose rows have values. */
-void Shell::change(int by) {
+void Shell::change(int by, bool round) {
     const int i = list_->selected();
     if (bluetooth_.inside()) {
         const int row = bluetooth_.activate(i);
@@ -1112,20 +1066,19 @@ void Shell::change(int by) {
         if (typing()) list_->select(0);
         return;
     }
+    /* Enter goes round, left and right to the end. */
+    const auto to = [by, round](int at, int n) { return round ? (at + by + n) % n : std::clamp(at + by, 0, n - 1); };
     if (i == kVolumeRow) {
         step_volume(by * 5);
-    } else if (i == kSleepRow) {        /* from now, and round by off */
-        constexpr int n = SLEEPTIMER_STEPS + 1;
-        set_sleep((sleep_step_ + by + n) % n);
+    } else if (i == kSleepRow) {        /* from now */
+        if (const int step = to(sleep_step_, SLEEPTIMER_STEPS + 1); step != sleep_step_) set_sleep(step);
     } else if (i == kOrderRow) {
-        size_t at = 0;
-        while (at < kOrders.size() && kOrders[at] != engine_.order()) at++;
-        const size_t n = kOrders.size();
-        engine_.set_order(kOrders[(at % n + n + static_cast<size_t>(by)) % n]);
+        engine_.set_order(kOrders[static_cast<size_t>(to(order_at(engine_.order()), static_cast<int>(kOrders.size())))]);
     } else if (i == kGainRow) {
-        engine_.set_replaygain(!engine_.replaygain());
+        engine_.set_replaygain(to(engine_.replaygain(), 2));
     } else if (i == kOutputRow) {
-        if (output_.info().outputs > 1) output_.next_output();
+        const platform::OutputInfo o = output_.info();
+        if (o.outputs > 1) output_.step_output(to(o.at, o.outputs) - o.at);
         else toast(_("There is no other output."), 1800);
     } else if (i == kBluetoothRow) {
         bluetooth_.open();
@@ -1139,10 +1092,9 @@ void Shell::change(int by) {
         list_->select(0);
         refresh_title();
     } else if (i == kSpinRow) {
-        playback_->set_spinning(!playback_->spinning());
-    } else if (i == kLanguageRow) {        /* -1 to the last, and round */
-        const int n = I18N_LANG_COUNT + 1;
-        set_language((language_ + 1 + n + by) % n - 1);
+        playback_->set_spinning(to(playback_->spinning(), 2));
+    } else if (i == kLanguageRow) {        /* from -1 */
+        if (const int l = to(language_ + 1, I18N_LANG_COUNT + 1) - 1; l != language_) set_language(l);
     }
 }
 
@@ -1286,14 +1238,14 @@ void Shell::key(uint32_t k, bool held) {
         if (tab_ == Files) up();
         else if (inside()) page_up();
         else if (tab_ == Record) record_.next_input(-1);
-        else if (tab_ == Fx) fx_.change(list_->selected(), -1), refresh_page(status);
+        else if (tab_ == Fx) fx_.change(list_->selected(), -1, status.live), refresh_page(status);
         else if (tab_ == SettingsTab && list_->selected() != kBluetoothRow && list_->selected() != kBrowserRow && list_->selected() != kMpdRow) change(-1);
         break;
     case 'c': case LV_KEY_RIGHT: {
         const size_t i = static_cast<size_t>(list_->selected());
         if (tab_ == SettingsTab) change(1);
         else if (tab_ == Record) record_.next_input(1);
-        else if (tab_ == Fx) fx_.change(list_->selected(), 1), refresh_page(status);
+        else if (tab_ == Fx) fx_.change(list_->selected(), 1, status.live), refresh_page(status);
         else if (tab_ == Files && i < entries_.size() && entries_[i].folder) activate();
         else if ((tab_ == Radio && !radio_.inside()) || (tab_ == Podcast && podcast_.opens())) activate();
         break;

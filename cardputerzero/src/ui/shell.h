@@ -105,7 +105,7 @@ private:
     void look_at_podcasts(const engine::PlayerStatus& s);
     void play_station(const station_t* s);
     void activate();
-    void change(int by);
+    void change(int by, bool round = false);
     bool asked();
     void play_pause();
     void run_sleep();

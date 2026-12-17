@@ -2468,3 +2468,21 @@ off too, and then it is LVGL's image as it was.
 90, its size and smooth sides between; pictures of it playing and paused. 0.23 ms
 for each on the PC. The arm64 package builds. *Not checked:* a board, and what it
 costs there.
+
+### 9049 -- cardputerzero/: left and right beside the value
+
+In Settings and on 9, left and right are no longer in the title but on either side
+of the chosen row's value, and only where there is more that way. Both places are
+kept, and the right one on every row of these pages, so that no value moves as the
+cursor does. `Row::side` says it; `arrow.cpp` has the arrows, out of `shell.cpp`.
+
+- Left and right now stop at the ends, where they went round. Enter goes round as
+  it did, so that a switch is still turned both ways by it.
+- Rows that open a page have the mark that folders have, as the title said it
+  before. In such a page left is still in the title: it is the way out.
+- The output can be stepped back as well: `step_output()` for `next_output()`, and
+  `OutputInfo::at`.
+
+*Checked:* pictures of each end and the middle; three made-up outputs, both ways;
+ctest under ASan; `unplug-test.sh`. The arm64 package builds. *Not checked:* a
+board.

@@ -275,6 +275,7 @@ if(DEFEATIST_APP)
         src/app/main.cpp
         src/app/favorites.cpp
         src/net/directory.cpp
+        src/ui/arrow.cpp
         src/ui/bluetooth_page.cpp
         src/ui/browser_page.cpp
         src/ui/fonts.cpp

@@ -71,6 +71,10 @@ In English, 简体中文, 日本語, Español, Português, Français and Italian
 system's, or Settings' choice. The words are in `i18n`; `src/ui/tr.h` says
 how to change them.
 
+In Settings and on 9, the arrows on either side of the chosen value are left and
+right; at an end of what there is, that side's is gone. Enter goes round in
+Settings, from the last to the first.
+
 ## Favorites
 
 3, on any page, gives what plays a star, at the left edge over the key: filled

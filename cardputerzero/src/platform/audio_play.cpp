@@ -187,8 +187,8 @@ OutputInfo AudioPlay::info() const {
     return info_;
 }
 
-void AudioPlay::next_output() {
-    next_requested_ = true;
+void AudioPlay::step_output(int by) {
+    steps_ += by;
     sem_post(&impl_->wake);
 }
 
@@ -272,15 +272,22 @@ void AudioPlay::run() {
             return nullptr;
         };
         if (!chosen.empty() && !find(chosen)) chosen.clear();
-        if (next_requested_.exchange(false) && outputs.size() > 1) {
-            size_t at = 0;
-            while (at < outputs.size() && outputs[at].key != current) at++;
-            chosen = outputs[at < outputs.size() ? (at + 1) % outputs.size() : 0].key;
+        const auto wanted = [&]() -> const Candidate* {
+            if (!chosen.empty()) return find(chosen);
+            for (const OutputKind k : {OutputKind::Usb, OutputKind::Bluetooth, OutputKind::Codec, OutputKind::Default}) {
+                for (const auto& c : outputs) if (c.kind == k) return &c;
+            }
+            return nullptr;
+        };
+        /* The one that is open, or would be. */
+        const auto place = [&]() -> int {
+            const Candidate* c = chosen.empty() && m.open_ ? find(current) : wanted();
+            return c ? static_cast<int>(c - outputs.data()) : 0;
+        };
+        if (const int by = steps_.exchange(0); by && outputs.size() > 1) {
+            chosen = outputs[static_cast<size_t>(std::clamp(place() + by, 0, static_cast<int>(outputs.size()) - 1))].key;
         }
-        const Candidate* want = chosen.empty() ? nullptr : find(chosen);
-        for (const OutputKind k : {OutputKind::Usb, OutputKind::Bluetooth, OutputKind::Codec, OutputKind::Default}) {
-            for (const auto& c : outputs) if (!want && c.kind == k) want = &c;
-        }
+        const Candidate* want = wanted();
 
         const uint64_t frames = m.frames;
         if (frames != seen || !m.open_) {
@@ -343,6 +350,7 @@ void AudioPlay::run() {
         {
             std::lock_guard<std::mutex> l(mutex_);
             info_.outputs = static_cast<int>(outputs.size());
+            info_.at = place();
         }
 
         /* Until something changes; looked at often only while a device

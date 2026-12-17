@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdio>
 
+#include "arrow.h"
 #include "fonts.h"
 #include "shared_start.h"
 #include "style.h"
@@ -12,7 +13,7 @@
 
 namespace ui {
 namespace {
-constexpr int kRow = 20;
+constexpr int kRow = 20, kEdge = 8, kGap = 6;
 }
 
 ListView::ListView(lv_obj_t* parent, int height) {
@@ -26,7 +27,12 @@ ListView::ListView(lv_obj_t* parent, int height) {
         lv_obj_remove_flag(l.box, LV_OBJ_FLAG_SCROLLABLE);
         l.value = lv_label_create(l.box);
         lv_obj_set_style_text_font(l.value, font(12), 0);
-        lv_obj_align(l.value, LV_ALIGN_RIGHT_MID, -8, 0);
+        l.less = arrow(l.box, Arrow::Left);
+        l.more = arrow(l.box, Arrow::Right);
+        lv_obj_align(l.more, LV_ALIGN_RIGHT_MID, -kEdge, 0);
+        l.opens = label(l.box, 12, kDim);
+        lv_label_set_text(l.opens, LV_SYMBOL_RIGHT);
+        lv_obj_align(l.opens, LV_ALIGN_RIGHT_MID, -kEdge, 0);
         l.text = lv_label_create(l.box);
         lv_obj_set_style_text_font(l.text, font(14), 0);
         lv_obj_align(l.text, LV_ALIGN_LEFT_MID, 8, 0);
@@ -88,8 +94,16 @@ void ListView::draw() {
         lv_obj_set_style_text_color(l.text, lv_color_hex(r.lit ? kLit : kText), 0);
         lv_obj_set_style_text_color(l.value, lv_color_hex(r.lit ? kLit : kDim), 0);
         set_text(l.value, r.value);
+        const int slot = arrow_w(Arrow::Right) + kGap, right = kEdge + (r.side ? slot : 0);
+        lv_obj_align(l.value, LV_ALIGN_RIGHT_MID, -right, 0);
         lv_obj_update_layout(l.value);
-        lv_obj_set_width(l.text, kWidth - 16 - (r.value.empty() ? 0 : lv_obj_get_width(l.value) + 10));
+        const int value = lv_obj_get_width(l.value);
+        lv_obj_align(l.less, LV_ALIGN_RIGHT_MID, -(right + value + kGap), 0);
+        visible(l.less, chosen && r.side & Row::Less);
+        visible(l.more, chosen && r.side & Row::More);
+        visible(l.opens, r.side == Row::Opens);
+        const bool changes = r.side > Row::Opens;
+        lv_obj_set_width(l.text, kWidth - kEdge - right - (r.value.empty() ? 0 : value + 10) - (changes ? slot : 0));
         /* A name too long goes past, when chosen, and is cut otherwise. */
         const auto mode = chosen ? LV_LABEL_LONG_SCROLL_CIRCULAR : LV_LABEL_LONG_DOT;
         const bool turned = lv_label_get_long_mode(l.text) != mode;

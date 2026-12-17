@@ -39,7 +39,8 @@ struct OutputInfo {
     uint32_t rate = 0;          /* the engine's, which miniaudio is given */
     uint32_t device_rate = 0;   /* the card's; another if it has not that one */
     std::string error;
-    int outputs = 0;            /* how many there are to choose between */
+    int outputs = 0;            /* how many there are to choose between, */
+    int at = 0;                 /* and which of them it is */
 };
 
 class AudioPlay {
@@ -51,7 +52,7 @@ public:
 
     OutputInfo info() const;
     /* The next output, kept until it goes away. Nothing with one. */
-    void next_output();
+    void step_output(int by);
 
 private:
     struct Impl;
@@ -63,7 +64,7 @@ private:
     mutable std::mutex mutex_;
     OutputInfo info_;
     std::atomic<bool> stop_{false};
-    std::atomic<bool> next_requested_{false};
+    std::atomic<int> steps_{0};
     std::atomic<bool> devices_changed_{true};
     std::thread worker_;
 };

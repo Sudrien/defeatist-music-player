@@ -20,6 +20,12 @@ struct Row {
     bool lit = false;       /* playing, or in force */
     bool name = false;      /* a file's or an episode's, shown without what all
                              * of them start with: a line at the top says what */
+    /* What left and right do to it. With any but None a place is kept at the
+     * right for an arrow, so that a page's values stand in one line. */
+    enum Side { None, Plain, Opens, Less = 4, More = 8 };
+    int side = None;
+    /* Of a value that has an end each way: the arrows there are. */
+    static int between(int at, int first, int last) { return Plain | (at > first ? Less : 0) | (at < last ? More : 0); }
 };
 
 class ListView {
@@ -36,7 +42,7 @@ public:
 
 private:
     void draw();
-    struct Line { lv_obj_t *box, *text, *value; };
+    struct Line { lv_obj_t *box, *text, *value, *less, *more, *opens; };
     std::vector<Row> rows_;
     std::vector<Line> lines_;
     lv_obj_t *note_, *start_;
