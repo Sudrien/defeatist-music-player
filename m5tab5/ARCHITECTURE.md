@@ -2451,3 +2451,20 @@ heard, and the file sample for sample after each; ctest under ASan;
 package builds. All effects at once take 0.2 % of one core of the PC. *Not
 checked:* a board: how it sounds, and what the effects cost there. The
 translations, by a native speaker.
+
+### 9048 -- cardputerzero/: the cover turns
+
+20 degrees a second, times 9's speed, up to it and down from it in 0.7 s.
+Paused, it stays at the angle it has; a new track's begins upright. `turned.cpp`
+draws it, 20 times a second while the page is shown: each pixel from the four
+about it, and the sides by how much of a pixel they cover. Not LVGL's own turning
+of images, so that a check can have it without a screen. It is the first thing on
+the page, under the bar and the words, and the bar is now clear where it has
+nothing. Right of the cover it is down to a third, or a white corner hid the time.
+Above and below it is cut off by the title and the keys' words. Settings has it
+off too, and then it is LVGL's image as it was.
+
+*Checked:* `turned_check`, new in ctest: the picture itself at 0, a quarter at
+90, its size and smooth sides between; pictures of it playing and paused. 0.23 ms
+for each on the PC. The arm64 package builds. *Not checked:* a board, and what it
+costs there.

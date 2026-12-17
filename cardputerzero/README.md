@@ -43,6 +43,10 @@ is the file's own, else the episode's or the folder's (`cover.jpg`,
 `folder.png` and so on, as on the Tab5). Dots under files, podcast or radio say
 which it is from; in the lists a line is under the one that is open.
 
+While a file plays its cover turns slowly, as a record's label does: faster or
+slower with the speed on 9, and paused it stays as it stopped. Its corners go
+under the words beside it. Settings, *Turning cover*, has it still.
+
 Files are measured ahead: the one that plays, the next, and one the cursor has
 been on for a second. That gives each its ReplayGain too, up or down to
 -18 LUFS, from its first sample if it was measured in time, and gradually if

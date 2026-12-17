@@ -203,6 +203,8 @@ it:
     # ui/fx_page.cpp
     "Treble": "Alti"
     # ui/shell.cpp
+    "Turning cover": "Copertina rotante"
+    # ui/shell.cpp
     "USB": "USB"
     # ui/shell.cpp
     "Version": "Versione"

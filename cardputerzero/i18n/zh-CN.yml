@@ -203,6 +203,8 @@ zh-CN:
     # ui/fx_page.cpp
     "Treble": "高音"
     # ui/shell.cpp
+    "Turning cover": "旋转封面"
+    # ui/shell.cpp
     "USB": "USB"
     # ui/shell.cpp
     "Version": "版本"

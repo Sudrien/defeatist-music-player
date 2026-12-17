@@ -203,6 +203,8 @@ en:
     # ui/fx_page.cpp
     "Treble": ~
     # ui/shell.cpp
+    "Turning cover": ~
+    # ui/shell.cpp
     "USB": ~
     # ui/shell.cpp
     "Version": ~

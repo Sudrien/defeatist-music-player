@@ -203,6 +203,8 @@ ja:
     # ui/fx_page.cpp
     "Treble": "高音"
     # ui/shell.cpp
+    "Turning cover": "回るジャケット"
+    # ui/shell.cpp
     "USB": "USB"
     # ui/shell.cpp
     "Version": "バージョン"

@@ -15,6 +15,7 @@ struct Settings {
     int volume = 60;
     int order = 1;          /* play_order_t: ALL */
     bool replaygain = true;
+    bool spin = true;       /* the cover goes round */
     std::string language;   /* "ja"; empty: as the system */
     std::string folder;     /* where the Files page was */
     std::string track;      /* what was playing */

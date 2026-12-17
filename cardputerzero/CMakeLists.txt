@@ -289,6 +289,7 @@ if(DEFEATIST_APP)
         src/ui/rtl.cpp
         src/ui/settings_page.cpp
         src/ui/shell.cpp
+        src/ui/turned.cpp
         src/ui/store_assets/store_status_assets.c
         src/ui/store_assets/cp0_status_ethernet.c
         src/platform/backlight.cpp
@@ -329,6 +330,10 @@ add_executable(rtl_check tools/rtl_check.cpp src/ui/rtl.cpp)
 target_include_directories(rtl_check PRIVATE src/ui)
 target_compile_options(rtl_check PRIVATE -Wall -Wextra)
 add_test(NAME rtl COMMAND rtl_check)
+add_executable(turned_check tools/turned_check.cpp src/ui/turned.cpp)
+target_include_directories(turned_check PRIVATE src/ui)
+target_compile_options(turned_check PRIVATE -Wall -Wextra)
+add_test(NAME turned COMMAND turned_check)
 add_executable(backlight_check tools/backlight_check.cpp src/platform/backlight.cpp)
 target_include_directories(backlight_check PRIVATE src/platform)
 target_compile_definitions(backlight_check PRIVATE USE_DESKTOP=1)

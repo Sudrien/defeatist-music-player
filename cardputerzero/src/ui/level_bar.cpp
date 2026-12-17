@@ -26,9 +26,10 @@ void describe(lv_image_dsc_t& d, int w, int h, const void* px) {
 LevelBar::LevelBar(lv_obj_t* parent) : image_(lv_image_create(parent)) {
     lv_obj_set_pos(image_, kBarX, 2);
     describe(dsc_, kBarW, kBarTall, px_.data());
+    dsc_.header.cf = LV_COLOR_FORMAT_ARGB8888;
 }
 
-void LevelBar::clear() { px_.fill(kOpaque | kBlack); }
+void LevelBar::clear() { px_.fill(0); }         /* what is under it shows */
 
 void LevelBar::column(int x, int h, uint32_t colour) {
     for (int y = kBarH - h; y < kBarH; y++) px_[static_cast<size_t>(y * kBarW + x)] = kOpaque | colour;

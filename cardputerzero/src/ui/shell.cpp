@@ -35,7 +35,7 @@ namespace {
 
 
 /* The rows of Settings. */
-enum : int { kVolumeRow, kSleepRow, kOrderRow, kGainRow, kOutputRow, kBluetoothRow, kBrowserRow, kMpdRow, kLanguageRow };
+enum : int { kVolumeRow, kSleepRow, kOrderRow, kGainRow, kOutputRow, kBluetoothRow, kBrowserRow, kMpdRow, kSpinRow, kLanguageRow };
 
 /* The keys' centres under the screen, in its pixels (the sibling apps'). */
 constexpr std::array<int, 6> kKeyX = {54, 109, 162, 213, 266, 310};
@@ -173,6 +173,7 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform
 
     record_page_ = std::make_unique<RecordPage>(page_);
     playback_ = std::make_unique<PlaybackPage>(s);
+    playback_->set_spinning(settings.spin);
 
     lv_obj_t* nav = box(s, 0, kHeight - kNavHeight, kWidth, kNavHeight, kBlack);
     star_ = label(nav, 14, kGold);
@@ -264,6 +265,7 @@ void Shell::collect(app::Settings& s) const {
     s.volume = volume_;
     s.order = engine_.order();
     s.replaygain = engine_.replaygain();
+    s.spin = playback_->spinning();
     s.language = language_ < 0 ? "" : i18n_lang_code(static_cast<i18n_lang_t>(language_));
     s.folder = folder_;
     s.track = last_track_;
@@ -350,6 +352,7 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
         v.push_back({_("Bluetooth"), bluetooth_.summary(), false});
         v.push_back({_("Web browser"), browser_.summary(), false});
         v.push_back({same("MPD"), mpd_page_.summary(), false});
+        v.push_back({_("Turning cover"), playback_->spinning() ? _("on") : _("off"), false});
         v.push_back({_("Language"), language_ < 0 ? _("as the system") : i18n_lang_name(static_cast<i18n_lang_t>(language_)), false});
         v.push_back({_("Version"), DEFEATIST_VERSION, false});
         break;
@@ -1135,6 +1138,8 @@ void Shell::change(int by) {
         refresh_page(engine_.status());
         list_->select(0);
         refresh_title();
+    } else if (i == kSpinRow) {
+        playback_->set_spinning(!playback_->spinning());
     } else if (i == kLanguageRow) {        /* -1 to the last, and round */
         const int n = I18N_LANG_COUNT + 1;
         set_language((language_ + 1 + n + by) % n - 1);

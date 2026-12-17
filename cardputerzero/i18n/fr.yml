@@ -203,6 +203,8 @@ fr:
     # ui/fx_page.cpp
     "Treble": "Aigus"
     # ui/shell.cpp
+    "Turning cover": "Pochette tournante"
+    # ui/shell.cpp
     "USB": "USB"
     # ui/shell.cpp
     "Version": "Version"

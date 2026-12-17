@@ -29,6 +29,7 @@ void Settings::load() {
         if (k == "volume") volume = std::clamp(std::atoi(v.c_str()), 0, 100);
         else if (k == "order") order = std::clamp(std::atoi(v.c_str()), 0, static_cast<int>(PLAY_ORDER_REPEAT_ALL));
         else if (k == "replaygain") replaygain = v != "0";
+        else if (k == "spin") spin = v != "0";
         else if (k == "language") language = v;
         else if (k == "folder") folder = v;
         else if (k == "track") track = v;
@@ -54,7 +55,7 @@ bool Settings::save() const {
         for (std::string line; std::getline(f, line);) {
             const std::string k = line.substr(0, line.find('='));
             if (k != "volume" && k != "order" && k != "replaygain" && k != "language" && k != "folder" && k != "track" &&
-                k != "station" && k != "station_name" && k != "remote" && k != "remote_port" && k != "mpd" && k != "mpd_port" && k != "fx") kept.push_back(line);
+                k != "station" && k != "station_name" && k != "remote" && k != "remote_port" && k != "mpd" && k != "mpd_port" && k != "fx" && k != "spin") kept.push_back(line);
         }
     }
     FILE* f = std::fopen(tmp.c_str(), "w");
@@ -62,6 +63,7 @@ bool Settings::save() const {
     for (const auto& line : kept) std::fprintf(f, "%s\n", line.c_str());
     std::fprintf(f, "volume=%d\norder=%d\nreplaygain=%d\nremote=%d\nremote_port=%d\nmpd=%d\nmpd_port=%d\n", volume, order, replaygain, remote,
                  remote_port, mpd, mpd_port);
+    std::fprintf(f, "spin=%d\n", spin);
     if (!fx.empty()) std::fprintf(f, "fx=%s\n", fx.c_str());
     if (!language.empty()) std::fprintf(f, "language=%s\n", language.c_str());
     /* A name with a line break in it cannot be a line. */

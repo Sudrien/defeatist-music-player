@@ -203,6 +203,8 @@ es:
     # ui/fx_page.cpp
     "Treble": "Agudos"
     # ui/shell.cpp
+    "Turning cover": "Carátula giratoria"
+    # ui/shell.cpp
     "USB": "USB"
     # ui/shell.cpp
     "Version": "Versión"

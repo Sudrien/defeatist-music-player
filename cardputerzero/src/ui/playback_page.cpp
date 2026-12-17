@@ -2,11 +2,13 @@
 #include "playback_page.h"
 
 #include <algorithm>
+#include <cmath>
 #include <array>
 #include <cstdio>
 
 #include "style.h"
 #include "widgets.h"
+#include "turned.h"
 #include "tr.h"
 
 namespace ui {
@@ -30,7 +32,13 @@ std::string clock_text(uint64_t sec) {
 PlaybackPage::PlaybackPage(lv_obj_t* parent) {
     constexpr int side = TrackInfoReader::kSide;
     page_ = box(parent, 0, kTitleHeight, kWidth, kContentHeight, kBlack);
-    lv_obj_t* frame = box(page_, 2, 2, side, side, kCard);
+    spun_ = lv_image_create(page_);         /* first: everything else is over it */
+    spun_px_.resize(size_t{kSpunW} * kSpunH);
+    describe(spun_image_, kSpunW, kSpunH, spun_px_.data());
+    spun_image_.header.cf = LV_COLOR_FORMAT_ARGB8888;
+    lv_image_set_src(spun_, &spun_image_);
+    visible(spun_, false);
+    lv_obj_t* frame = frame_ = box(page_, 2, 2, side, side, kCard);
     kind_ = label(frame, 28, kBorder);
     lv_obj_center(kind_);
     art_ = lv_image_create(frame);
@@ -72,6 +80,7 @@ void PlaybackPage::hear(engine::PlayerEngine& engine) {
         levelhist_reset(&history_);
         info_ = s.live ? app::TrackInfo{} : app::info_from_name(s.path);
         visible(art_, false);
+        angle_ = 0;
         if (!s.live) reader_.want(s.path);
     }
     /* By the clock, so that silence is as wide as it was long. */
@@ -87,6 +96,39 @@ void PlaybackPage::hear(engine::PlayerEngine& engine) {
         draw_file(s);
     }
     bar_->done();
+    spin(s, ms, engine.effects().step() / 65536.0);
+}
+
+/* Slower than a record, to be looked at, but faster and slower as 9 has it;
+ * and it comes to its speed, and to rest, as a deck does. */
+void PlaybackPage::spin(const engine::PlayerStatus& s, uint32_t ms, double speed) {
+    constexpr double kDegPerSec = 20, kRunUpMs = 700;       /* src: chosen */
+    const bool cover = spinning_ && s.state != PlayState::Stopped && !s.live && info_.w;
+    visible(spun_, cover);
+    visible(frame_, !cover);
+    if (!cover) {
+        spun_new_ = true;
+        angle_ = turning_ = 0;
+        return;
+    }
+    const double by = ms / kRunUpMs;
+    turning_ = s.state == PlayState::Playing ? std::min(1.0, turning_ + by) : std::max(0.0, turning_ - by);
+    if (turning_ <= 0 && !spun_new_) return;
+    angle_ = std::fmod(angle_ + kDegPerSec * speed * turning_ * std::min<uint32_t>(ms, 200) / 1000, 360);
+    spun_new_ = false;
+    constexpr int middle = 2 + TrackInfoReader::kSide / 2;
+    turned(reinterpret_cast<const uint32_t*>(info_.bgrx.data()), info_.w, info_.h, angle_, spun_px_.data(), kSpunW, kSpunH,
+           middle + (info_.w & 1) / 2.0, middle + (info_.h & 1) / 2.0);
+    /* Darker where the words are, so that a bright corner does not hide them. */
+    constexpr int from = kBarX - 12, to = kBarX - 2;
+    for (int x = from; x < kSpunW; x++) {
+        const uint32_t keep = static_cast<uint32_t>(256 - 170 * std::min(x - from, to - from) / (to - from));
+        for (int y = 0; y < kSpunH; y++) {
+            uint32_t& px = spun_px_[static_cast<size_t>(y * kSpunW + x)];
+            px = ((px >> 24) * keep >> 8) << 24 | (px & 0xffffff);
+        }
+    }
+    lv_obj_invalidate(spun_);
 }
 
 /* waveform_set() and waveform_draw_bar(): from the track's own quietest to
@@ -136,6 +178,7 @@ void PlaybackPage::refresh(const engine::PlayerStatus& s, const Around& a) {
             describe(art_image_, info_.w, info_.h, info_.bgrx.data());
             lv_image_set_src(art_, &art_image_);
             lv_obj_invalidate(art_);
+            spun_new_ = true;
         }
     }
     if (!shown_) return;
