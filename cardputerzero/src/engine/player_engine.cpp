@@ -41,6 +41,25 @@ constexpr double kRampSec = 0.005;
 constexpr double kGlideDbPerSec = 4;        /* src: chosen */
 constexpr size_t kGains = 2000;             /* src: chosen, files remembered */
 
+/* player.c XFADE_MIN_MS: less overlap than this is a cut with a smear on
+ * it, and the plain join is cleaner. */
+constexpr double kCrossfadeMinSec = 0.4;
+/* src: chosen. What is left unmixed ahead of what is heard, so that it
+ * does not run dry while the mix is decoded into the ring behind it. */
+constexpr double kCrossfadeLeadSec = 0.5;
+constexpr double kQuarterTurn = 1.5707963267948966;
+
+/* Equal power, as player.c k_eqpower: the outgoing track at cos, the
+ * incoming at sin, so that two unlike signals keep their loudness through
+ * the middle rather than dipping 3 dB there. t from 0 to 1. */
+double fade_out(double t) { return std::cos(t * kQuarterTurn); }
+double fade_in(double t) { return std::sin(t * kQuarterTurn); }
+
+std::string folder_of(const std::string& path) {
+    const size_t slash = path.rfind('/');
+    return slash == std::string::npos ? std::string() : path.substr(0, slash);
+}
+
 /* player.c PREV_RUN_MS: a second Previous within this steps back. */
 constexpr int64_t kPrevRunUs = 2500 * 1000;
 
@@ -495,6 +514,7 @@ void PlayerEngine::drop_queued() {
         gain_ = volume_gain(volume_);       /* from silence: no ramp to hear */
     }
     rpos_ = wpos_;
+    mix_to_ = 0;
     varispeed_reset(&turning_);
     segs_.clear();
     ended_ = false;
@@ -562,6 +582,9 @@ void PlayerEngine::change_list(const Command& c) {
         /* Nor is what follows another for one gone from before it. */
         if (c.edit == Edit::Remove && c.id != dec_id && std::find(ids.begin() + (ids.empty() ? 0 : 1), ids.end(), c.id) == ids.end()) ahead = over = false;
         if ((ahead || over) && k < segs_.size()) {
+            /* What was mixed into the end of what is heard goes with it:
+             * that end is not had back, and it stops where this began. */
+            mix_to_ = 0;
             wpos_ = std::max(rpos_, segs_[k].start);
             segs_.erase(segs_.begin() + static_cast<long>(k), segs_.end());
             ids.resize(k);
@@ -790,9 +813,42 @@ void PlayerEngine::queue_block(int n, int ch, uint32_t rate) {
         else if (!segs_.empty() && rpos_ == wpos_) segs_.clear();
         if (segs_.empty() && begins) tracks_++;
         const auto known = gains_.find(dec_path_);
-        segs_.push_back({wpos_, dec_rate_, base, dec_path_, dec_index_, dec_len_, begins, known == gains_.end() ? 1 : known->second, ch == 1});
+        const double gain = known == gains_.end() ? 1 : known->second;
+        if (begins) overlap(rate, gain);
+        segs_.push_back({wpos_, dec_rate_, base, dec_path_, dec_index_, dec_len_, begins, gain, ch == 1});
         dec_new_ = false;
     }
+}
+
+/* A track begins behind another in the ring: whether it is crossfaded into
+ * it, and if so where its samples go. ring_mutex_ held.
+ *
+ * The decoder is seconds ahead, so the end of the one before is still in
+ * the ring, not yet heard, and wpos_ goes back over it, to no nearer what
+ * is heard than kCrossfadeLeadSec. Less than the
+ * setting if less of it is left -- a seek near its end, or the cursor's
+ * pressing on -- and none if that is less than kCrossfadeMinSec. Not for
+ * a station, a jump (the ring is empty then), the same file again, or a
+ * change of rate, which has no resampler to cross (player.c, THE
+ * RATE-CHANGE DIP, which this does not do: those join as before). */
+void PlayerEngine::overlap(uint32_t rate, double gain) {
+    mix_to_ = 0;
+    const int sec = crossfade_;
+    if (!sec || live_ || segs_.empty()) return;
+    const Segment& was = segs_.back();
+    if (was.rate != rate || was.start >= wpos_ || was.path == dec_path_) return;
+    if (!crossfade_album_ && folder_of(was.path) == folder_of(dec_path_)) return;
+    const uint64_t from = std::max(rpos_ + static_cast<uint64_t>(kCrossfadeLeadSec * rate), was.start + 1);
+    uint64_t n = std::min<uint64_t>(uint64_t{rate} * static_cast<uint64_t>(sec), wpos_ > from ? wpos_ - from : 0);
+    /* A track shorter than that would end inside the mix, and the rest of
+     * the one before with it. Half of it, at most. */
+    if (dec_len_) n = std::min<uint64_t>(n, uint64_t{dec_len_} * rate / 2);
+    if (n < kCrossfadeMinSec * rate) return;
+    wpos_ -= n;
+    mix_from_ = wpos_;
+    mix_to_ = wpos_ + n;
+    mix_ratio_ = replaygain_ && gain > 0 ? was.gain / gain : 1;
+    ESP_LOGI(TAG, "crossfade: %u ms", static_cast<unsigned>(n * 1000 / rate));
 }
 
 /* ------------------------------------------------------------------ */
@@ -899,9 +955,28 @@ bool PlayerEngine::push() {
         for (size_t done = 0; done < n;) {
             const size_t at = static_cast<size_t>(wpos_ & (kRing - 1));
             const size_t run = std::min(n - done, kBlock - at % kBlock);
-            std::memcpy(&ring_[at * 2], &pend_[pend_pos_], run * 2 * sizeof(int16_t));
+            int16_t* to = &ring_[at * 2];
+            const int16_t* from = &pend_[pend_pos_];
+            if (wpos_ < mix_to_ && wpos_ + run > mix_from_) {
+                const double len = static_cast<double>(mix_to_ - mix_from_);
+                for (size_t i = 0; i < run; i++) {
+                    const uint64_t p = wpos_ + i;
+                    if (p < mix_from_ || p >= mix_to_) {
+                        std::copy_n(&from[i * 2], 2, &to[i * 2]);
+                        continue;
+                    }
+                    const double t = static_cast<double>(p - mix_from_) / len;
+                    const double o = fade_out(t) * mix_ratio_, g = fade_in(t);
+                    for (size_t c = 0; c < 2; c++) {
+                        const long v = std::lrint(to[i * 2 + c] * o + from[i * 2 + c] * g);
+                        to[i * 2 + c] = static_cast<int16_t>(std::clamp(v, -32768L, 32767L));
+                    }
+                }
+            } else {
+                std::memcpy(to, from, run * 2 * sizeof(int16_t));
+            }
             int peak = at % kBlock ? blocks_[at / kBlock] : 0;
-            for (size_t i = 0; i < run * 2; i++) peak = std::max(peak, std::abs(static_cast<int>(pend_[pend_pos_ + i])));
+            for (size_t i = 0; i < run * 2; i++) peak = std::max(peak, std::abs(static_cast<int>(to[i])));
             blocks_[at / kBlock] = static_cast<uint16_t>(peak);
             pend_pos_ += run * 2;
             wpos_ += run;

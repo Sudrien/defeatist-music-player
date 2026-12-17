@@ -16,6 +16,8 @@ struct Settings {
     int order = 1;          /* play_order_t: ALL */
     bool replaygain = true;
     bool spin = true;       /* the cover goes round */
+    int crossfade = 0;      /* seconds, 0 off */
+    bool crossfade_album = false;   /* within one folder too */
     std::string language;   /* "ja"; empty: as the system */
     std::string folder;     /* where the Files page was */
     std::string track;      /* what was playing */

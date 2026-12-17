@@ -10,6 +10,8 @@ zh-CN:
     "%d h %02d": "%d 时 %02d 分"
     # ui/podcast_page.cpp, ui/shell.cpp
     "%d min": "%d 分钟"
+    # ui/shell.cpp
+    "%d s": "%d 秒"
     # ui/mpd_page.cpp
     "%d tracks": "%d 首"
     # ui/bluetooth_page.cpp
@@ -66,6 +68,8 @@ zh-CN:
     "Connected, but the bluealsa service keeps the sound. Is this user in the group audio?": "已连接，但 bluealsa 服务占用了声音。此用户在 audio 组中吗？"
     # ui/playback_page.cpp
     "Connecting": "连接中"
+    # ui/shell.cpp
+    "Crossfade": "交叉淡化"
     # ui/shell.cpp
     "Deleted": "已删除"
     # ui/bluetooth_page.cpp
@@ -160,6 +164,8 @@ zh-CN:
     "Recording: 7 and Enter end it": "正在录音：按 7 和 Enter 结束"
     # ui/playback_page.cpp
     "ReplayGain is listening…": "ReplayGain 测量中…"
+    # ui/shell.cpp
+    "Same album": "同一专辑"
     # ui/shell.cpp
     "Saved in Music, Recordings": "已保存到 Music 的 Recordings"
     # ui/shell.cpp

@@ -124,6 +124,43 @@ static void gapless_flac(const fs::path& scratch, const fs::path& files) {
     if (got.size() / 2 == 2 * 132300) CHECK(part(got, 0, 132300) == part(got, 132300, 264600), "the second is not the first");
 }
 
+/* With a crossfade, the second track's first second is mixed into the
+ * first's last, equal power; within one folder, only if asked. */
+static void crossfade(const fs::path& scratch) {
+    const fs::path d = folder(scratch, "crossfade");
+    fs::create_directories(d / "a");
+    fs::create_directories(d / "b");
+    const Pcm a(3 * 44100 * 2, 8000), b(3 * 44100 * 2, 4000);
+    write_wav(d / "a" / "1.wav", a.data(), 3 * 44100, 44100);
+    write_wav(d / "a" / "2.wav", b.data(), 3 * 44100, 44100);
+    write_wav(d / "b" / "3.wav", b.data(), 3 * 44100, 44100);
+    const auto run = [&](const fs::path& second, bool album) {
+        PlayerEngine e;
+        e.set_crossfade(1);
+        e.set_crossfade_album(album);
+        e.open_list({(d / "a" / "1.wav").string(), second.string()}, 0);
+        uint8_t ahead[1];
+        until([&] { return e.reserve(ahead, 1, 250) >= 5000; });
+        until([&] { return e.status().state != PlayState::Playing || e.status().ahead.size(); });
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        const Pcm got = take(e, 1000000, 44100, false);
+        CHECK(e.status().underruns == 0, "%u underruns", e.status().underruns);
+        return got;
+    };
+    Pcm got = run(d / "b" / "3.wav", false);
+    CHECK(got.size() / 2 == 5 * 44100, "%zu frames, not 5 s", got.size() / 2);
+    if (got.size() / 2 == 5 * 44100) {
+        CHECK(got[0] == 8000 && got[2 * 44100 * 2 - 2] == 8000, "the first is not itself before the mix");
+        const int mid = got[static_cast<size_t>(2.5 * 44100) * 2];
+        CHECK(std::abs(mid - 8485) < 20, "%d in the middle, not 8485", mid);
+        CHECK(got.back() == 4000 && got[3 * 44100 * 2] == 4000, "the second is not itself after the mix");
+    }
+    got = run(d / "a" / "2.wav", false);
+    CHECK(got.size() / 2 == 6 * 44100, "%zu frames: an album was crossfaded", got.size() / 2);
+    got = run(d / "a" / "2.wav", true);
+    CHECK(got.size() / 2 == 5 * 44100, "%zu frames: Same album was not", got.size() / 2);
+}
+
 /* A track at another rate waits for the output to come round to it. */
 static void rates(const fs::path& scratch) {
     const fs::path d = folder(scratch, "rates");
@@ -496,6 +533,7 @@ int main(int argc, char** argv) {
     const fs::path files = argv[1], scratch = argv[2];
     gapless(scratch);
     gapless_flac(scratch, files);
+    crossfade(scratch);
     rates(scratch);
     pausing(scratch);
     seeking(scratch, files);

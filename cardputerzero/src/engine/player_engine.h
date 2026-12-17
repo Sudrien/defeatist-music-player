@@ -7,6 +7,10 @@
  *
  *   - Gapless is that nothing happens at a track's end. The next file is
  *     decoded straight after it, and the samples meet in the ring.
+ *   - Unless there is a crossfade: then the next file's first seconds are
+ *     mixed into the last of the one before, in the ring, as they are
+ *     decoded. Not across a change of rate, nor, unless asked, between two
+ *     of one folder, which is an album as on the Tab5 (settings.h).
  *   - The clock follows the file. A track at another rate waits in the
  *     ring until the output has been opened again at that rate.
  *   - What is shown is what is HEARD, not what is being decoded, which
@@ -27,6 +31,7 @@
  */
 #pragma once
 
+#include <algorithm>
 #include <atomic>
 #include <condition_variable>
 #include <cstddef>
@@ -118,6 +123,14 @@ public:
     /* Tone, echo and the like, and the speed, which a station has none of. */
     Effects& effects() { return effects_; }
 
+    /* Seconds of crossfade, 0 to kCrossfadeMax, 0 off; and whether two
+     * tracks of one folder have it too. For what is decoded from then. */
+    static constexpr int kCrossfadeMax = 12;    /* settings.h SETTINGS_CROSSFADE_MAX */
+    void set_crossfade(int sec) { crossfade_ = std::clamp(sec, 0, kCrossfadeMax); }
+    int crossfade() const { return crossfade_; }
+    void set_crossfade_album(bool on) { crossfade_album_ = on; }
+    bool crossfade_album() const { return crossfade_album_; }
+
     PlayerStatus status() const;
     /* The loudest sample rendered since the last call, 0 to 32768, after
      * ReplayGain and before the volume. */
@@ -178,6 +191,7 @@ private:
     bool locate(const Segment& s);
     void decode_block();
     void queue_block(int n, int ch, uint32_t rate);
+    void overlap(uint32_t rate, double gain);
     void start_station();
     void decode_live();
     void on_comments(const uint8_t* p, size_t n);
@@ -242,6 +256,12 @@ private:
     size_t tail_pos_ = 0;
     uint32_t tail_rate_ = 0;
     double fade_ = 1;           /* pause's, and a jump's, 0 to 1 */
+    /* A crossfade: the ring frames that push() mixes into rather than
+     * writes over, and what the outgoing track's samples are scaled by so
+     * that the incoming one's ReplayGain, which render() gives the lot, is
+     * theirs. */
+    uint64_t mix_from_ = 0, mix_to_ = 0;
+    double mix_ratio_ = 1;
     double gain_ = 1;           /* towards the volume */
     Effects effects_;
     varispeed_t turning_{};     /* once the speed has not been 1; until a jump */
@@ -253,6 +273,8 @@ private:
     std::atomic<play_order_t> order_{PLAY_ORDER_ALL};
     std::atomic<int> volume_{100};
     std::atomic<bool> replaygain_{false};
+    std::atomic<int> crossfade_{0};
+    std::atomic<bool> crossfade_album_{false};
     std::mutex wake_mutex_;
     std::function<void()> wake_;
     std::thread thread_;

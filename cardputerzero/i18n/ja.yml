@@ -10,6 +10,8 @@ ja:
     "%d h %02d": "%d 時間 %02d 分"
     # ui/podcast_page.cpp, ui/shell.cpp
     "%d min": "%d 分"
+    # ui/shell.cpp
+    "%d s": "%d 秒"
     # ui/mpd_page.cpp
     "%d tracks": "%d 曲"
     # ui/bluetooth_page.cpp
@@ -66,6 +68,8 @@ ja:
     "Connected, but the bluealsa service keeps the sound. Is this user in the group audio?": "接続しましたが、bluealsa サービスが音を渡しません。このユーザーは audio グループに入っていますか？"
     # ui/playback_page.cpp
     "Connecting": "接続中"
+    # ui/shell.cpp
+    "Crossfade": "クロスフェード"
     # ui/shell.cpp
     "Deleted": "削除しました"
     # ui/bluetooth_page.cpp
@@ -160,6 +164,8 @@ ja:
     "Recording: 7 and Enter end it": "録音中：7 と Enter で終了"
     # ui/playback_page.cpp
     "ReplayGain is listening…": "ReplayGain 測定中…"
+    # ui/shell.cpp
+    "Same album": "同じアルバム"
     # ui/shell.cpp
     "Saved in Music, Recordings": "Music の Recordings に保存しました"
     # ui/shell.cpp

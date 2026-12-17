@@ -120,7 +120,8 @@ int main(int argc, char** argv) {
         if (now.volume == settings.volume && now.order == settings.order && now.replaygain == settings.replaygain && now.folder == settings.folder &&
             now.track == settings.track && now.language == settings.language &&
             now.remote == settings.remote && now.remote_port == settings.remote_port &&
-            now.fx == settings.fx && now.spin == settings.spin && now.mpd == settings.mpd && now.mpd_port == settings.mpd_port &&
+            now.fx == settings.fx && now.spin == settings.spin &&
+            now.crossfade == settings.crossfade && now.crossfade_album == settings.crossfade_album && now.mpd == settings.mpd && now.mpd_port == settings.mpd_port &&
             now.station == settings.station && now.station_name == settings.station_name) return;
         settings = now;
         if (!settings.save()) ESP_LOGW(TAG, "%s cannot be written", app::Settings::path().c_str());

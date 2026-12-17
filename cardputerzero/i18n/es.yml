@@ -10,6 +10,8 @@ es:
     "%d h %02d": "%d h %02d"
     # ui/podcast_page.cpp, ui/shell.cpp
     "%d min": "%d min"
+    # ui/shell.cpp
+    "%d s": "%d s"
     # ui/mpd_page.cpp
     "%d tracks": "%d pistas"
     # ui/bluetooth_page.cpp
@@ -66,6 +68,8 @@ es:
     "Connected, but the bluealsa service keeps the sound. Is this user in the group audio?": "Conectado, pero el servicio bluealsa retiene el sonido. ¿Está este usuario en el grupo audio?"
     # ui/playback_page.cpp
     "Connecting": "Conectando"
+    # ui/shell.cpp
+    "Crossfade": "Fundido cruzado"
     # ui/shell.cpp
     "Deleted": "Borrado"
     # ui/bluetooth_page.cpp
@@ -160,6 +164,8 @@ es:
     "Recording: 7 and Enter end it": "Grabando: 7 y Enter para terminar"
     # ui/playback_page.cpp
     "ReplayGain is listening…": "ReplayGain escuchando…"
+    # ui/shell.cpp
+    "Same album": "Mismo álbum"
     # ui/shell.cpp
     "Saved in Music, Recordings": "Guardado en Music, Recordings"
     # ui/shell.cpp

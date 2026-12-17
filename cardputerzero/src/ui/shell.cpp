@@ -36,7 +36,7 @@ namespace {
 
 
 /* The rows of Settings. */
-enum : int { kVolumeRow, kSleepRow, kOrderRow, kGainRow, kOutputRow, kBluetoothRow, kBrowserRow, kMpdRow, kSpinRow, kLanguageRow };
+enum : int { kVolumeRow, kSleepRow, kOrderRow, kGainRow, kFadeRow, kFadeAlbumRow, kOutputRow, kBluetoothRow, kBrowserRow, kMpdRow, kSpinRow, kLanguageRow };
 
 /* The keys' centres under the screen, in its pixels (the sibling apps'). */
 constexpr std::array<int, 6> kKeyX = {54, 109, 162, 213, 266, 310};
@@ -85,6 +85,8 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform
     apply_volume();
     engine_.set_order(static_cast<play_order_t>(settings.order));
     engine_.set_replaygain(settings.replaygain);
+    engine_.set_crossfade(settings.crossfade);
+    engine_.set_crossfade_album(settings.crossfade_album);
 
     lv_obj_t* s = lv_screen_active();
     lv_obj_set_style_bg_color(s, lv_color_hex(kBlack), 0);
@@ -233,6 +235,8 @@ void Shell::collect(app::Settings& s) const {
     s.volume = volume_;
     s.order = engine_.order();
     s.replaygain = engine_.replaygain();
+    s.crossfade = engine_.crossfade();
+    s.crossfade_album = engine_.crossfade_album();
     s.spin = playback_->spinning();
     s.language = language_ < 0 ? "" : i18n_lang_code(static_cast<i18n_lang_t>(language_));
     s.folder = folder_;
@@ -318,6 +322,11 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
                      Row::between(sleep_step_, 0, SLEEPTIMER_STEPS)});
         v.push_back({_("Play"), order_name(engine_.order()), false, false, Row::between(order_at(engine_.order()), 0, static_cast<int>(kOrders.size()) - 1)});
         v.push_back({same("ReplayGain"), engine_.replaygain() ? _("on") : _("off"), false, false, n(engine_.replaygain())});
+        char fade[32];
+        std::snprintf(fade, sizeof fade, _("%d s"), engine_.crossfade());
+        v.push_back({_("Crossfade"), engine_.crossfade() ? fade : _("off"), false, false,
+                     Row::between(engine_.crossfade(), 0, engine::PlayerEngine::kCrossfadeMax)});
+        v.push_back({_("Same album"), engine_.crossfade_album() ? _("on") : _("off"), false, false, n(engine_.crossfade_album())});
         v.push_back({_("Output"), kind, false, false, Row::between(o.at, 0, o.outputs - 1)});
         v.push_back({_("Bluetooth"), bluetooth_.summary(), false, false, Row::Opens});
         v.push_back({_("Web browser"), browser_.summary(), false, false, Row::Opens});
@@ -626,7 +635,9 @@ void Shell::remote_press(const web::Remote::Press& p) {
     case REMOTE_CMD_QCLEAR:  engine_.edit(Edit::Clear); break;
     case REMOTE_CMD_RG:      engine_.set_replaygain(p.value); break;
     case REMOTE_CMD_SLEEP:   set_sleep(p.value); break;
-    default: break;             /* hello; crossfade, which is not here */
+    case REMOTE_CMD_XFADE:   engine_.set_crossfade(p.value); break;
+    case REMOTE_CMD_XFALBUM: engine_.set_crossfade_album(p.value); break;
+    default: break;             /* hello */
     }
 }
 
@@ -673,6 +684,8 @@ void Shell::show_remote() {
     r.batt_pct = battery_percent_;
     r.charging = charging_;
     r.rg = engine_.replaygain();
+    r.xfade = engine_.crossfade();
+    r.xfalbum = engine_.crossfade_album();
     r.sleep_step = sleep_step_;
     r.sleep_left = static_cast<uint32_t>(sleeptimer_seconds_left(esp_timer_get_time(), sleep_at_us_));
     const app::TrackInfo& info = playback_->info();
@@ -1093,6 +1106,10 @@ void Shell::change(int by, bool round) {
         engine_.set_order(kOrders[static_cast<size_t>(to(order_at(engine_.order()), static_cast<int>(kOrders.size())))]);
     } else if (i == kGainRow) {
         engine_.set_replaygain(to(engine_.replaygain(), 2));
+    } else if (i == kFadeRow) {
+        engine_.set_crossfade(to(engine_.crossfade(), engine::PlayerEngine::kCrossfadeMax + 1));
+    } else if (i == kFadeAlbumRow) {
+        engine_.set_crossfade_album(to(engine_.crossfade_album(), 2));
     } else if (i == kOutputRow) {
         const platform::OutputInfo o = output_.info();
         if (o.outputs > 1) output_.step_output(to(o.at, o.outputs) - o.at);
