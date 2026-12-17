@@ -1,10 +1,12 @@
 /*
  * shell.h -- the screen: the title and status line, a page, what is
- * playing, and a word over each of keys 4 to 8.
+ * playing, and a word over each of keys 3 to 9.
  *
- *     4 files   5 podcast   6 radio   7 record   8 settings
+ *     3 star    4 files   5 podcast   6 radio   7 record   8 settings   9 fx
  *
- * The five are the same on every page; 7's word is red, and the time, while
+ * 3 is no page: what plays gets a star, or no longer -- a station is kept, a
+ * file is among the favorites. 9 is the speed and effects, and again, back.
+ * The others are the same on every page; 7's word is red, and the time, while
  * it records. Nothing plays then. Keys:
  *
  *     F X Z C, or Fn and an arrow    up, down, left, right on a page: those
@@ -17,7 +19,7 @@
  *     L  M                           a page of rows up, down
  *     P  N                           the start of the track, and again
  *                                    soon, the one before; next
- *     K                              on a station or a podcast: keep it,
+ *     K                              on a station, podcast or favorite: keep it,
  *                                    or no longer
  *     Fn and Del                     on an episode: stop its download, or
  *                                    delete it, if pressed twice
@@ -47,6 +49,7 @@
 #include "bluetooth_page.h"
 #include "browser_page.h"
 #include "folder.h"
+#include "fx_page.h"
 #include "list_view.h"
 #include "lvgl.h"
 #include "measure.h"
@@ -73,7 +76,7 @@ public:
     void collect(app::Settings& s) const;
 
 private:
-    enum Tab { Files, Podcast, Radio, Record, SettingsTab, TabCount };
+    enum Tab { Files, Podcast, Radio, Record, SettingsTab, Fx, TabCount };
 
     void show(Tab t);
     void tick();                /* four times a second */
@@ -113,6 +116,11 @@ private:
     void look_at_mpd();         /* the same of MPD's */
     void mpd_ask(const mpdside_ask_t& a);
     void show_mpd();
+    /* 3: what plays, kept or among the favorites, or no longer. */
+    enum class Star { None, Empty, Full };
+    Star star(const engine::PlayerStatus& s);
+    void toggle_star();
+    std::vector<app::Entry> places() const;     /* the favorites with them */
     void eat();                 /* PLAY_ORDER_EAT's */
     SettingsPage* settings_page() const;    /* the one that is open, or null */
     SettingsPage* asking() const;           /* the one with a question */
@@ -127,6 +135,10 @@ private:
     platform::AudioRecord& record_;
 
     Tab tab_ = Files;
+    Tab before_fx_ = Files;                 /* where 9 goes back to, */
+    bool playback_before_fx_ = false;
+    FxPage fx_{engine_.effects()};
+    lv_obj_t* star_;                        /* 3's */
     lv_obj_t *title_, *time_, *battery_, *ethernet_, *wifi_;
     std::array<lv_obj_t*, 4> bars_{};
     std::array<lv_obj_t*, 4> arrows_{};     /* up, down, left, right */
@@ -169,8 +181,9 @@ private:
     uint32_t heard_id_ = 0;
     std::string remote_wave_;               /* whose it was sent last, */
     bool remote_wave_known_ = false;        /* and whether it was one */
-    std::string kept_of_;                   /* a station, and whether it is kept */
-    bool kept_ = false;
+    std::string star_of_;                   /* what plays, and its star, */
+    Star star_is_ = Star::None;
+    uint32_t star_at_ = 0;                  /* looked at then */
     app::Positions positions_;
     std::string last_station_, last_station_name_;  /* played after last_track_, or "" */
 

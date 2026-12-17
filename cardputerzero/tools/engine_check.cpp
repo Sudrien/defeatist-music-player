@@ -431,6 +431,63 @@ static void edits(const fs::path& scratch) {
     CHECK(until([&] { return heard(e) == "e.wav"; }), "next, after what played was taken out: %s", heard(e).c_str());
 }
 
+/* Speed and effects: the file itself when all is flat, also after they have
+ * been used; a track's length by its speed, and no seam between two. */
+static void effects(const fs::path& scratch) {
+    using engine::Effects;
+    const fs::path d = folder(scratch, "effects");
+    constexpr size_t n = 100000;
+    Pcm a(n * 2);
+    for (size_t i = 0; i < n * 2; i++) a[i] = static_cast<int16_t>(8000 * std::sin(static_cast<double>(i / 2) * 0.02));
+    write_wav(d / "1.wav", a.data(), n / 2, 44100);
+    write_wav(d / "2.wav", a.data() + n, n / 2, 44100);
+    uint8_t ahead[1];
+    const auto ready = [&](PlayerEngine& e) { CHECK(until([&] { return e.reserve(ahead, 1, 250) == static_cast<int>(n * 1000 / 44100); }), "not all decoded"); };
+    {
+        PlayerEngine e;
+        e.effects().set_speed(2, 1);        /* a 33 at 45 */
+        begin(e, d);
+        ready(e);
+        const Pcm got = take(e, 1000000, 44100);
+        const double want = n / 1.35;
+        CHECK(std::abs(static_cast<double>(got.size() / 2) - want) < 5, "%zu frames, not %.0f", got.size() / 2, want);
+        int jump = 0;
+        for (size_t i = 2000; i + 2 < got.size(); i += 2) jump = std::max(jump, std::abs(got[i + 2] - got[i]));
+        CHECK(jump < 8000 * 0.02 * 1.35 + 3, "a step of %d", jump);
+        CHECK(e.status().tracks == 2, "%u tracks", e.status().tracks);
+    }
+    {
+        PlayerEngine e;                     /* and back at 1, in the middle */
+        begin(e, d);
+        ready(e);
+        take(e, 4800, 44100);
+        e.effects().set_speed(0, 3);
+        take(e, 4800, 44100);
+        CHECK(e.status().pos_ms < 4800 * 1300 / 44100, "at %llu ms", static_cast<unsigned long long>(e.status().pos_ms));
+        e.effects().set_speed(1, 1);
+        const Pcm got = take(e, 1000000, 44100);
+        const size_t at = n - got.size() / 2 - 2;       /* two behind */
+        CHECK(got.size() / 2 > n / 2 && part(a, at + 480, n - 2) == part(got, 480, got.size() / 2), "not the file again");
+    }
+    for (int which = 0; which < Effects::Count; which++) {
+        PlayerEngine e;
+        begin(e, d / "1.wav");
+        ready(e);
+        take(e, 4800, 44100);
+        CHECK(e.effects().flat(), "not flat");
+        e.effects().set(which, which == Effects::Time ? 0 : Effects::steps(which) - 1);
+        const Pcm changed = take(e, 24000, 44100, false);
+        CHECK((changed != part(a, 4800, 28800)) == (which != Effects::Time), "%d: %s", which, which == Effects::Time ? "heard" : "not heard");
+        e.effects().set(which, Effects::kFlat[static_cast<size_t>(which)]);
+        if (which == Effects::Wow || which == Effects::Flutter) continue;       /* those take seconds */
+        take(e, 4800, 44100, false);
+        CHECK(take(e, 24000, 44100) == part(a, 33600, 57600), "%d: not the file again", which);
+    }
+    PlayerEngine e;                         /* a list that is no folder's */
+    e.open_list({(d / "2.wav").string(), (d / "1.wav").string(), (d / "2.wav").string()}, 1);
+    CHECK(until([&] { return e.status().count == 3 && e.status().index == 1 && heard(e) == "1.wav"; }), "the list: %d, %s", e.status().index, heard(e).c_str());
+}
+
 int main(int argc, char** argv) {
     if (argc != 3) return 2;
     compat_log_level = ESP_LOG_NONE;
@@ -447,6 +504,7 @@ int main(int argc, char** argv) {
     broken(scratch);
     volume(scratch);
     edits(scratch);
+    effects(scratch);
     if (s_fail) std::printf("%d FAILED\n", s_fail);
     else std::printf("all passed\n");
     return s_fail != 0;

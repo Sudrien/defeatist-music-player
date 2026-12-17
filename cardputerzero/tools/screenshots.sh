@@ -110,5 +110,6 @@ shot search   3500 '6x\nattic'
 FAKECARD_TONE=1 shot record 7000 '7\w\n'
 shot settings 4500 "$album\\nv8xcc"
 shot bluetooth 9900 '8xxxxx\nx\n\w\w\wxxxxxx\n\w'
+shot fx       7000 "$album\\n39cxcxcxxcc"
 shot help     2000 'h'
 lang=ja_JP.UTF-8 shot japanese 4500 "$album\\n8xc"

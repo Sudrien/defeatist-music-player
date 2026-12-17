@@ -45,8 +45,7 @@ constexpr size_t kGains = 2000;             /* src: chosen, files remembered */
 constexpr int64_t kPrevRunUs = 2500 * 1000;
 
 /* A sample at the top of 32 bits. ReplayGain may have turned it up. */
-int32_t scaled(int16_t s, double g) {
-    if (g == 1) return static_cast<int32_t>(s) * 65536;
+int32_t scaled(double s, double g) {
     return static_cast<int32_t>(std::lrint(std::clamp(s * 65536.0 * g, -2147483648.0, 2147483647.0)));
 }
 
@@ -108,6 +107,12 @@ void PlayerEngine::send(Command c) {
 void PlayerEngine::open(const std::string& path, uint32_t at) {
     playing_ = true;
     send({Command::Open, path, static_cast<int>(at)});
+}
+void PlayerEngine::open_list(std::vector<std::string> paths, int index) {
+    playing_ = true;
+    Command c{Command::Open, {}, index};
+    c.list = std::move(paths);
+    send(std::move(c));
 }
 void PlayerEngine::open_station(const std::string& url, const std::string& name) {
     playing_ = true;
@@ -246,6 +251,14 @@ size_t PlayerEngine::render(int32_t* out, size_t frames, uint32_t rate) {
     int peak = 0;
     if (!playing && rpos_ == wpos_) fade_ = 0;      /* whatever comes waits */
 
+    const size_t dry = n;
+    const bool wet = effects_.wanted(frames - n, rate);
+    if (wet && wet_gain_.size() < frames) {
+        wet_gain_.resize(frames);
+        wet_.resize(frames * 2);
+    }
+    bool mono = false;
+    const uint32_t turn = live_shown_ ? VARISPEED_UNITY : effects_.step();
     while (n < frames && !filling_ && rpos_ < wpos_ && segs_.front().rate == rate) {
         if (!playing && fade_ <= 0) break;
         uint64_t end = wpos_;
@@ -254,31 +267,61 @@ size_t PlayerEngine::render(int32_t* out, size_t frames, uint32_t rate) {
         const double want = replaygain_ ? seg.gain : 1;
         if (seg.begins && gain_at_ != seg.start && rpos_ == seg.start) track_gain_ = want;
         gain_at_ = seg.start;
+        mono = seg.mono;
         const double glide = std::pow(10, kGlideDbPerSec / 20 / rate);
         if (segs_.size() > 1) end = std::min(end, segs_[1].start);
         while (n < frames && rpos_ < end) {
-            if (playing) {
-                fade_ = std::min(1.0, fade_ + step);
-            } else if ((fade_ = std::max(0.0, fade_ - step)) <= 0) {
-                break;
-            }
-            /* Not while going down to a pause: the sleep timer pauses at 0 and
-             * then puts the volume back. */
-            if (playing) gain_ = gain_ < target ? std::min(target, gain_ + step) : std::max(target, gain_ - step);
-            track_gain_ = track_gain_ < want ? std::min(want, track_gain_ * glide) : std::max(want, track_gain_ / glide);
-            const double g = gain_ * fade_ * track_gain_;
+            /* As much as lies together in the ring; turned, as much as that
+             * gives, and before a pause no more than will be heard. */
+            size_t in = static_cast<size_t>(std::min<uint64_t>(end - rpos_, kRing - (rpos_ & (kRing - 1))));
             const int16_t* s = &ring_[(rpos_ & (kRing - 1)) * 2];
-            for (int c = 0; c < 2; c++) {
-                peak = std::max(peak, std::min(32768, static_cast<int>(std::abs(s[c]) * track_gain_)));
-                out[n * 2 + c] = scaled(s[c], g);
+            size_t got = std::min(in, frames - n);
+            const bool turned = turn != VARISPEED_UNITY || varispeed_active(&turning_);
+            if (turned) {
+                if (!varispeed_active(&turning_)) {     /* from the sound before it */
+                    varispeed_reset(&turning_);
+                    const int16_t* was = &ring_[((rpos_ - 1) & (kRing - 1)) * 2];
+                    if (rpos_ > seg.start) std::copy_n(was, 2, turning_.win[0]);
+                }
+                if (turn == VARISPEED_UNITY) turning_.frac = 0;         /* less than a sample: the file again, and not between its samples */
+                size_t most = frames - n;
+                if (!playing) most = std::min(most, static_cast<size_t>(std::ceil(fade_ / step)) + 1);
+                turned_.resize(std::max(turned_.size(), most * 2));
+                got = varispeed_run(&turning_, turn, s, in, &in, turned_.data(), most);
+                s = turned_.data();
             }
-            rpos_++;
-            n++;
+            size_t i = 0;
+            bool silent = false;
+            for (; i < got; i++, n++, s += 2) {
+                if (playing) {
+                    fade_ = std::min(1.0, fade_ + step);
+                } else if ((fade_ = std::max(0.0, fade_ - step)) <= 0) {
+                    silent = true;
+                    break;
+                }
+                /* Not while going down to a pause: the sleep timer pauses at 0 and
+                 * then puts the volume back. */
+                if (playing) gain_ = gain_ < target ? std::min(target, gain_ + step) : std::max(target, gain_ - step);
+                track_gain_ = track_gain_ < want ? std::min(want, track_gain_ * glide) : std::max(want, track_gain_ / glide);
+                for (int c = 0; c < 2; c++) peak = std::max(peak, std::min(32768, static_cast<int>(std::abs(s[c]) * track_gain_)));
+                if (wet) {
+                    wet_gain_[n] = gain_ * fade_;
+                    for (size_t c = 0; c < 2; c++) wet_[n * 2 + c] = static_cast<float>(s[c] * track_gain_);
+                } else {
+                    for (size_t c = 0; c < 2; c++) out[n * 2 + c] = scaled(s[c], gain_ * fade_ * track_gain_);
+                }
+            }
+            rpos_ += turned ? in : i;
+            if (silent) break;
         }
         while (segs_.size() > 1 && segs_[1].start <= rpos_) {
             segs_.pop_front();
             if (segs_.front().begins) tracks_++;
         }
+    }
+    if (wet && n > dry) {
+        effects_.run(&wet_[dry * 2], n - dry, rate, mono, live_shown_);
+        for (size_t i = dry * 2; i < n * 2; i++) out[i] = scaled(wet_[i], wet_gain_[i / 2]);
     }
     for (int was = peak_; was < peak && !peak_.compare_exchange_weak(was, peak);) {}
     if (n) dry_ = false;
@@ -452,6 +495,7 @@ void PlayerEngine::drop_queued() {
         gain_ = volume_gain(volume_);       /* from silence: no ramp to hear */
     }
     rpos_ = wpos_;
+    varispeed_reset(&turning_);
     segs_.clear();
     ended_ = false;
 }
@@ -602,7 +646,7 @@ void PlayerEngine::seek_heard(uint32_t sec) {
     std::lock_guard<std::mutex> l(ring_mutex_);
     active_ = true;
     /* Known at once, not when the first block has been decoded. */
-    segs_.push_back({wpos_, h.rate, dec_base_ms_, h.path, h.index, h.len_sec, false, h.gain});
+    segs_.push_back({wpos_, h.rate, dec_base_ms_, h.path, h.index, h.len_sec, false, h.gain, h.mono});
 }
 
 void PlayerEngine::handle(const Command& c) {
@@ -614,6 +658,12 @@ void PlayerEngine::handle(const Command& c) {
 
     switch (c.kind) {
     case Command::Open: {
+        if (!c.list.empty()) {
+            playlist_clear();
+            for (const auto& p : c.list) playlist_add(p.c_str(), -1);
+            if (playlist_path_copy(c.value, path, sizeof path)) jump(path, c.value);
+            break;
+        }
         struct stat st {};
         std::string dir = c.path, file;
         while (dir.size() > 1 && dir.back() == '/') dir.pop_back();
@@ -740,7 +790,7 @@ void PlayerEngine::queue_block(int n, int ch, uint32_t rate) {
         else if (!segs_.empty() && rpos_ == wpos_) segs_.clear();
         if (segs_.empty() && begins) tracks_++;
         const auto known = gains_.find(dec_path_);
-        segs_.push_back({wpos_, dec_rate_, base, dec_path_, dec_index_, dec_len_, begins, known == gains_.end() ? 1 : known->second});
+        segs_.push_back({wpos_, dec_rate_, base, dec_path_, dec_index_, dec_len_, begins, known == gains_.end() ? 1 : known->second, ch == 1});
         dec_new_ = false;
     }
 }

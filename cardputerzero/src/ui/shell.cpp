@@ -19,6 +19,7 @@
 #include "esp_timer.h"
 #include "fonts.h"
 #include "cuedir.h"
+#include "favorites.h"
 #include "linux_input.h"
 #include "mpdqueue.h"
 #include "screenshot_service.h"
@@ -37,7 +38,10 @@ namespace {
 enum : int { kVolumeRow, kSleepRow, kOrderRow, kGainRow, kOutputRow, kBluetoothRow, kBrowserRow, kMpdRow, kLanguageRow };
 
 /* The keys' centres under the screen, in its pixels (the sibling apps'). */
-constexpr std::array<int, 5> kKeyX = {54, 109, 162, 213, 266};
+constexpr std::array<int, 6> kKeyX = {54, 109, 162, 213, 266, 310};
+
+/* Files' own folder, of nowhere. */
+constexpr const char* kFavorites = "favorites:";
 
 constexpr std::array<play_order_t, 6> kOrders = {PLAY_ORDER_ALL, PLAY_ORDER_REPEAT_ALL, PLAY_ORDER_EAT, PLAY_ORDER_SHUFFLE,
                                                  PLAY_ORDER_ONE, PLAY_ORDER_REPEAT_ONE};
@@ -171,9 +175,12 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform
     playback_ = std::make_unique<PlaybackPage>(s);
 
     lv_obj_t* nav = box(s, 0, kHeight - kNavHeight, kWidth, kNavHeight, kBlack);
+    star_ = label(nav, 14, kGold);
+    lv_obj_set_pos(star_, 1, 3);
     for (size_t i = 0; i < TabCount; i++) {
+        const int half = i == Fx ? 8 : 20;
         words_[i] = label(nav, 12, kDim);
-        marks_[i] = box(nav, kKeyX[i] - 20, kNavHeight - 3, 40, 2, kLit);
+        marks_[i] = box(nav, kKeyX[i] - half, kNavHeight - 3, half * 2, 2, kLit);
         dots_[i] = box(nav, kKeyX[i] - 19, kNavHeight - 3, 38, 2, kBlack);
         for (int x = 0; x < 38; x += 4) box(dots_[i], x, 0, 2, 2, kLit);
     }
@@ -190,7 +197,7 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform
     visible(toast_, false);
 
     help_ = box(lv_layer_top(), 0, kTitleHeight, kWidth, kHeight - kTitleHeight, kBlack);
-    const std::array<const char*, 9> keys = {"F X Z C", "Enter", "Tab  V", "Q", "W  E", "A  S  D", "P  N", "K", "Esc"};
+    const std::array<const char*, 9> keys = {"F X Z C", "Enter", "Tab  V", "Q", "W  E", "A  S  D", "P  N", "3  K", "Esc"};
     for (size_t i = 0; i < keys.size(); i++) {
         lv_obj_t* k = label(help_, 14, kLit);
         lv_label_set_text(k, keys[i]);
@@ -207,12 +214,13 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform
     visible(ask_, false);
     set_language(language_of(settings.language));
 
+    for (size_t i = 0; i < settings.fx.size() && i < engine::Effects::Count; i++) engine_.effects().set(static_cast<int>(i), settings.fx[i] - '0');
     remote_.set(settings.remote, settings.remote_port);
     mpd_.set(settings.mpd, settings.mpd_port);
     mpd_.look(true);
 
     const std::string dir = settings.folder;
-    if (dir.empty() || !app::read_folder(dir, entries_)) enter_folder("", "");
+    if (dir != kFavorites && (dir.empty() || !app::read_folder(dir, entries_))) enter_folder("", "");
     else enter_folder(dir, last_track_);
     show(Files);
     refresh_status();
@@ -239,7 +247,7 @@ void Shell::step_volume(int by) {
 void Shell::set_language(int language) {
     language_ = language;
     i18n_set_lang(language < 0 ? system_language() : static_cast<i18n_lang_t>(language));
-    const std::array<const char*, TabCount> names = {_("files"), _("podcast"), _("radio"), _("record"), _("settings")};
+    const std::array<const char*, TabCount> names = {_("files"), _("podcast"), _("radio"), _("record"), _("settings"), "fx"};
     for (size_t i = 0; i < TabCount; i++) {
         lv_label_set_text(words_[i], names[i]);
         lv_obj_align(words_[i], LV_ALIGN_CENTER, kKeyX[i] - kWidth / 2, 0);
@@ -247,7 +255,7 @@ void Shell::set_language(int language) {
     const std::array<const char*, 9> help = {
         _("up, down, left, right"), _("play, open, change"), _("what is playing, and back"), _("play, pause"),
         _("10 s back, 10 s on"), _("mute, quieter, louder"), _("previous, next"),
-        _("keep a station or a podcast"), _("out of a folder; held, exit"),
+        _("star what plays; keep a row"), _("out of a folder; held, exit"),
     };
     for (size_t i = 0; i < help.size(); i++) lv_label_set_text(help_words_[i], help[i]);
 }
@@ -261,6 +269,14 @@ void Shell::collect(app::Settings& s) const {
     s.track = last_track_;
     s.station = last_station_;
     s.station_name = last_station_name_;
+    s.fx.clear();
+    bool flat = true;
+    for (int i = 0; i < engine::Effects::Count; i++) {
+        const int v = engine_.effects().get(i);
+        flat = flat && v == engine::Effects::kFlat[static_cast<size_t>(i)];
+        s.fx += static_cast<char>('0' + v);
+    }
+    if (flat) s.fx.clear();
     s.remote = remote_.wanted();
     s.remote_port = remote_.wanted_port();
     s.mpd = mpd_.wanted();
@@ -313,6 +329,7 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
         v = radio_.rows(s);
         list_->set_empty(radio_.empty());
         break;
+    case Fx: v = fx_.rows(s.live); break;
     case SettingsTab: {
         if (bluetooth_.inside()) return bluetooth_.rows();
         if (const SettingsPage* p = settings_page()) return p->rows();
@@ -360,18 +377,20 @@ void Shell::refresh_page(const engine::PlayerStatus& s) {
  * way of saying it. The title gives way to them. */
 void Shell::refresh_title() {
     std::string t = "Defeatist";
-    if (tab_ == Files && !folder_.empty()) t = base(folder_).empty() ? folder_ : base(folder_);
+    if (tab_ == Files && !folder_.empty()) t = folder_ == kFavorites ? _("favorites") : base(folder_).empty() ? folder_ : base(folder_);
     if (tab_ == Radio && !radio_.title().empty()) t = radio_.title();
     if (tab_ == Podcast && !podcast_.title().empty()) t = podcast_.title();
     if (tab_ == SettingsTab && bluetooth_.inside()) t = bluetooth_.title();
     if (const SettingsPage* p = settings_page()) t = p->title();
     if (tab_ == Record) t = _("record");
+    if (tab_ == Fx) t = fx_.title();
     const bool rows = list_->rows().size() > 1;
     bool left = false, right = false;
     const size_t i = static_cast<size_t>(list_->selected());
     if (tab_ == SettingsTab || (tab_ == Files && !folder_.empty()) || (inside() && !typing())) left = true;
     if (tab_ == SettingsTab || (tab_ == Files && i < entries_.size() && entries_[i].folder) || (tab_ == Radio && !radio_.inside()) ||
         (tab_ == Podcast && podcast_.opens() && !list_->rows().empty())) right = true;
+    if (tab_ == Fx) left = right = list_->selected() + 1 < static_cast<int>(list_->rows().size());
     if (tab_ == Record) left = right = record_.status().inputs > 1 && !record_.busy();
     std::array<bool, 4> on = {rows, rows, left, right};
     if (playback_->shown()) {
@@ -410,12 +429,16 @@ void Shell::refresh_nav(const engine::PlayerStatus& s) {
            : s.live                                                    ? Radio
            : s.path.rfind(app::podcasts_root() + "/", 0) == 0            ? Podcast : Files;
     }
+    const Star now = star(s);
+    set_text(star_, now == Star::None ? "" : now == Star::Full ? "★" : "☆");
+    lv_obj_set_style_text_color(star_, lv_color_hex(now == Star::Full ? kGold : kDim), 0);
     if (record_.busy()) {       /* in place of the word, wherever one is */
         const std::string t = clock_text(record_.status().ms / 1000);
         set_text(words_[Record], LV_SYMBOL_BULLET " " + t);
         lv_obj_align(words_[Record], LV_ALIGN_CENTER, kKeyX[Record] - kWidth / 2, 0);
     }
-    const int mark = at + (home ? TabCount + 1 : 0) + (record_.busy() ? 100 : 0);
+    const bool fx = !engine_.effects().flat();      /* gold while any is heard, so that it is not wondered at */
+    const int mark = at + (home ? TabCount + 1 : 0) + (record_.busy() ? 100 : 0) + (fx ? 200 : 0);
     if (mark == marked_) return;
     marked_ = mark;
     if (!record_.busy()) {
@@ -424,7 +447,7 @@ void Shell::refresh_nav(const engine::PlayerStatus& s) {
     }
     for (int i = 0; i < TabCount; i++) {
         const auto k = static_cast<size_t>(i);
-        lv_obj_set_style_text_color(words_[k], lv_color_hex(i == Record && record_.busy() ? kRed : i == at ? kLit : kDim), 0);
+        lv_obj_set_style_text_color(words_[k], lv_color_hex(i == Record && record_.busy() ? kRed : i == Fx && fx ? kGold : i == at ? kLit : kDim), 0);
         visible(marks_[k], !home && i == at);
         visible(dots_[k], home && i == at);
     }
@@ -610,16 +633,7 @@ void Shell::remote_press(const web::Remote::Press& p) {
         break;
     case REMOTE_CMD_NEXT: control('n'); break;
     case REMOTE_CMD_PREV: control('p'); break;
-    case REMOTE_CMD_STAR: {             /* a station is kept, or no longer */
-        if (!s.live) break;
-        station_t st{};
-        std::snprintf(st.url, sizeof st.url, "%s", s.path.c_str());
-        std::snprintf(st.name, sizeof st.name, "%s", last_station_name_.c_str());
-        if (app::is_kept(app::read_stations(), s.path)) app::drop_station(s.path);
-        else app::keep_station(st);
-        kept_of_.clear();
-        break;
-    }
+    case REMOTE_CMD_STAR: toggle_star(); break;
     case REMOTE_CMD_VOLUME:
         muted_ = false;
         volume_ = std::clamp(p.value, 0, 100);
@@ -667,11 +681,6 @@ void Shell::show_remote() {
     put(r.artist, sizeof r.artist, w.artist);
     put(r.album, sizeof r.album, w.album);
     if (on && s.live) {
-        if (ticks_ % 4 == 0 || kept_of_ != s.path) {       /* the list is a file that is meant to be edited */
-            kept_of_ = s.path;
-            kept_ = app::is_kept(app::read_stations(), s.path);
-        }
-        r.fav = kept_ ? 2 : 1;
     } else if (on) {
         put(r.path, sizeof r.path, web::Remote::shown_path(file));
         r.stats_valid = true;
@@ -679,6 +688,7 @@ void Shell::show_remote() {
         r.len_sec = s.len_sec;
         r.can_seek = s.len_sec > 0;
     }
+    r.fav = static_cast<int>(star(s));
     r.playing = s.state == engine::PlayState::Playing;
     r.has_next = on && (s.live || !s.ahead.empty() || playlist_has_next(engine_.order() == PLAY_ORDER_ONE || engine_.order() == PLAY_ORDER_REPEAT_ONE
                                                                           ? PLAY_ORDER_ALL : engine_.order()));
@@ -828,6 +838,48 @@ void Shell::show_mpd() {
     mpdside_publish(&r);
 }
 
+/* ------------------------------------------------------------------ */
+
+/* Both lists are files that others may change: looked at once a second. */
+Shell::Star Shell::star(const engine::PlayerStatus& s) {
+    const std::string at = s.state == engine::PlayState::Stopped ? "" : s.path;
+    if (at == star_of_ && lv_tick_elaps(star_at_) < 1000) return star_is_;
+    star_of_ = at;
+    star_at_ = lv_tick_get();
+    const bool can = !at.empty() && (s.live || app::can_be_favorite(at));
+    const bool is = can && (s.live ? app::is_kept(app::read_stations(), at) : app::is_favorite(at));
+    return star_is_ = !can ? Star::None : is ? Star::Full : Star::Empty;
+}
+
+void Shell::toggle_star() {
+    const auto s = engine_.status();
+    star_at_ = lv_tick_get() - 1000;
+    const Star was = star(s);
+    if (was == Star::None) return;
+    bool ok;
+    if (!s.live) {
+        ok = app::set_favorite(s.path, was == Star::Empty);
+    } else if (was == Star::Full) {
+        ok = app::drop_station(s.path);
+    } else {
+        station_t st{};
+        std::snprintf(st.url, sizeof st.url, "%s", s.path.c_str());
+        std::snprintf(st.name, sizeof st.name, "%s", last_station_name_.c_str());
+        ok = app::keep_station(st);
+    }
+    if (!ok) toast(_("It could not be kept"), 1800);
+    star_at_ = lv_tick_get() - 1000;
+    refresh_nav(s);
+    if (tab_ == Files && folder_ == kFavorites) enter_folder(folder_, s.path);
+}
+
+/* The favorites after the music, if there are any. */
+std::vector<app::Entry> Shell::places() const {
+    auto v = app::places();
+    if (!app::read_favorites().empty()) v.insert(v.begin() + (v.empty() ? 0 : 1), {_("favorites"), kFavorites, true, ""});
+    return v;
+}
+
 /* In this order a track leaves the list once it has been heard. Here, and
  * not by the Tab5's playlist.c, which would as soon as the next one is
  * decoded. */
@@ -883,7 +935,12 @@ bool Shell::recording() {
 
 void Shell::enter_folder(const std::string& dir, const std::string& select) {
     unreadable_.clear();
-    if (dir.empty()) entries_ = app::places();
+    if (dir.empty()) {
+        entries_ = places();
+    } else if (dir == kFavorites) {
+        entries_.clear();
+        for (const auto& p : app::read_favorites()) entries_.push_back({base(p), p, false, ""});
+    }
     else if (!app::read_folder(dir, entries_)) unreadable_ = dir;
     folder_ = dir;
     int at = 0;
@@ -906,7 +963,7 @@ void Shell::look_at_drives() {
         else if (tab_ == Files && folder_.empty()) enter_folder(at, "");
     }
     if (!folder_.empty()) return;
-    auto now = app::places();
+    auto now = places();
     const auto same_one = [](const app::Entry& a, const app::Entry& b) { return a.path == b.path && a.device == b.device && a.name == b.name; };
     if (std::equal(now.begin(), now.end(), entries_.begin(), entries_.end(), same_one)) return;
     /* Still on the row it was on, whichever that is now. */
@@ -923,7 +980,7 @@ void Shell::look_at_drives() {
 void Shell::up() {
     if (folder_.empty()) return;
     const std::string from = folder_;
-    if (app::is_place(from)) {
+    if (from == kFavorites || app::is_place(from)) {
         enter_folder("", from);
     } else {
         const size_t slash = from.rfind('/');
@@ -947,7 +1004,13 @@ void Shell::play_file(const std::string& path) {
 void Shell::choose_file(const std::string& path) {
     if (recording()) return;
     const auto s = engine_.status();
-    if (s.state == engine::PlayState::Stopped || s.path != path) play_file(path);
+    if (s.state == engine::PlayState::Stopped || s.path != path) {
+        if (tab_ == Files && folder_ == kFavorites) {       /* these are what it goes on with */
+            std::vector<std::string> all;
+            for (const auto& e : entries_) all.push_back(e.path);
+            engine_.open_list(std::move(all), list_->selected());
+        } else play_file(path);
+    }
     else engine_.set_paused(false);
     show_playback(true);
 }
@@ -1021,6 +1084,9 @@ void Shell::activate() {
             engine_.set_paused(true);
             record_.start();
         }
+    } else if (tab_ == Fx) {
+        fx_.flat(i);
+        refresh_page(engine_.status());
     } else if (tab_ == SettingsTab) {
         change(1);
     }
@@ -1162,6 +1228,23 @@ void Shell::key(uint32_t k, bool held) {
         if (!typing()) list_->select(tab_ == Podcast ? podcast_.row() : settings_page() ? settings_page()->row() : 0);
         return;
     }
+    if (k == '3') {
+        toggle_star();
+        return;
+    }
+    if (k == '9') {
+        if (tab_ == Fx) {
+            show(before_fx_);
+            show_playback(playback_before_fx_);
+        } else {
+            before_fx_ = tab_;
+            playback_before_fx_ = playback_->shown();
+            if (playback_before_fx_) show_playback(false);
+            show(Fx);
+        }
+        platform::set_text_entry(typing());
+        return;
+    }
     if (playback_->shown()) {
         switch (k) {
         case LV_KEY_ESC:
@@ -1198,12 +1281,14 @@ void Shell::key(uint32_t k, bool held) {
         if (tab_ == Files) up();
         else if (inside()) page_up();
         else if (tab_ == Record) record_.next_input(-1);
+        else if (tab_ == Fx) fx_.change(list_->selected(), -1), refresh_page(status);
         else if (tab_ == SettingsTab && list_->selected() != kBluetoothRow && list_->selected() != kBrowserRow && list_->selected() != kMpdRow) change(-1);
         break;
     case 'c': case LV_KEY_RIGHT: {
         const size_t i = static_cast<size_t>(list_->selected());
         if (tab_ == SettingsTab) change(1);
         else if (tab_ == Record) record_.next_input(1);
+        else if (tab_ == Fx) fx_.change(list_->selected(), 1), refresh_page(status);
         else if (tab_ == Files && i < entries_.size() && entries_[i].folder) activate();
         else if ((tab_ == Radio && !radio_.inside()) || (tab_ == Podcast && podcast_.opens())) activate();
         break;
@@ -1242,6 +1327,15 @@ void Shell::key(uint32_t k, bool held) {
     case 'l': list_->move(-list_->page()); refresh_title(); break;
     case 'm': list_->move(list_->page()); refresh_title(); break;
     case 'k':
+        if (tab_ == Files && folder_ == kFavorites) {
+            const size_t i = static_cast<size_t>(list_->selected());
+            if (i < entries_.size() && app::set_favorite(entries_[i].path, false)) {
+                star_of_.clear();
+                toast(_("No longer kept"), 1000);
+                enter_folder(folder_, i + 1 < entries_.size() ? entries_[i + 1].path : "");
+            }
+            break;
+        }
         if (tab_ == Podcast) {
             switch (podcast_.toggle_keep(list_->selected())) {
             case PodcastPage::Keep::Kept:    toast(_("Kept"), 1000); break;

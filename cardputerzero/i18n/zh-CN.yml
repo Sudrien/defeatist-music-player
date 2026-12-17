@@ -34,6 +34,8 @@ zh-CN:
     "Again, to delete it": "再按一次即可删除"
     # ui/browser_page.cpp, ui/mpd_page.cpp
     "Again, to forget them": "再按一次，全部取消"
+    # ui/fx_page.cpp
+    "All off": "全部关闭"
     # ui/mpd_page.cpp
     "Allow this MPD app?": "允许此 MPD 应用？"
     # ui/browser_page.cpp
@@ -46,6 +48,8 @@ zh-CN:
     "Asking for its feed": "正在获取订阅源"
     # ui/radio_page.cpp
     "Asking radio-browser.info": "正在询问 radio-browser.info"
+    # ui/fx_page.cpp
+    "Bass": "低音"
     # ui/bluetooth_page.cpp, ui/shell.cpp
     "Bluetooth": "蓝牙"
     # ui/browser_page.cpp
@@ -66,12 +70,22 @@ zh-CN:
     "Deleted": "已删除"
     # ui/bluetooth_page.cpp
     "Does %s show this number?": "%s 上显示的是这个数字吗？"
+    # ui/fx_page.cpp
+    "Dust": "灰尘"
+    # ui/fx_page.cpp
+    "Echo": "回声"
+    # ui/fx_page.cpp
+    "Echo time": "回声间隔"
     # ui/bluetooth_page.cpp
     "Enter this number on %s:": "请在 %s 上输入此数字："
     # ui/record_page.cpp
     "Enter: record": "Enter：录音"
     # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "Enter: yes    Esc: no": "Enter：是    Esc：否"
+    # ui/fx_page.cpp
+    "Flutter": "抖动"
+    # ui/fx_page.cpp
+    "High cut": "高频切除"
     # ui/shell.cpp
     "Hold Esc to exit": "按住 Esc 退出"
     # ui/shell.cpp
@@ -102,8 +116,12 @@ zh-CN:
     "Language": "语言"
     # ui/mpd_page.cpp
     "Library": "曲库"
+    # ui/fx_page.cpp
+    "Low cut": "低频切除"
     # ui/record_page.cpp
     "MUTED": "静音"
+    # ui/fx_page.cpp
+    "Made for": "原转速"
     # ui/record_page.cpp
     "Microphone on the jack": "耳机孔麦克风"
     # ui/podcast_page.cpp
@@ -124,6 +142,8 @@ zh-CN:
     "Output": "输出"
     # ui/shell.cpp
     "Play": "播放顺序"
+    # ui/fx_page.cpp
+    "Played at": "播放转速"
     # ui/podcast_page.cpp
     "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": "Podcast Index 需要密钥，可在 api.podcastindex.org 免费获取。输入密钥，然后按 Enter："
     # ui/podcast_page.cpp
@@ -180,16 +200,24 @@ zh-CN:
     "This folder cannot be read.": "无法读取此文件夹。"
     # ui/bluetooth_page.cpp
     "This system has no music over Bluetooth running": "本系统没有运行蓝牙音乐"
+    # ui/fx_page.cpp
+    "Treble": "高音"
     # ui/shell.cpp
     "USB": "USB"
     # ui/shell.cpp
     "Version": "版本"
+    # ui/fx_page.cpp
+    "Voice": "人声"
     # ui/shell.cpp
     "Volume": "音量"
     # ui/browser_page.cpp, ui/shell.cpp
     "Web browser": "浏览器控制"
+    # ui/fx_page.cpp
+    "Width": "宽度"
     # ui/playback_page.cpp
     "Would not play": "无法播放"
+    # ui/fx_page.cpp
+    "Wow": "晃动"
     # ui/podcast_page.cpp
     "add by address": "按地址添加"
     # ui/list_view.cpp
@@ -219,13 +247,13 @@ zh-CN:
     # ui/radio_page.cpp
     "electronic": "电子"
     # ui/shell.cpp
+    "favorites": "收藏"
+    # ui/shell.cpp
     "files": "文件"
     # ui/bluetooth_page.cpp
     "forget": "删除配对"
     # ui/radio_page.cpp
     "jazz": "爵士"
-    # ui/shell.cpp
-    "keep a station or a podcast": "保存电台或播客"
     # ui/radio_page.cpp
     "kept stations": "已保存的电台"
     # ui/podcast_page.cpp
@@ -254,11 +282,13 @@ zh-CN:
     "no network": "无网络"
     # ui/shell.cpp
     "none found": "未找到"
+    # ui/fx_page.cpp
+    "not for a station": "电台不可用"
     # ui/shell.cpp
     "not ready yet": "尚未就绪"
     # ui/bluetooth_page.cpp
     "not there": "没有"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/fx_page.cpp
     "off": "关"
     # ui/radio_page.cpp
     "oldies": "老歌"
@@ -314,6 +344,8 @@ zh-CN:
     "settings": "设置"
     # ui/shell.cpp
     "shuffle": "随机"
+    # ui/shell.cpp
+    "star what plays; keep a row": "给当前曲目加星；保留该行"
     # ui/record_page.cpp
     "stereo": "立体声"
     # ui/shell.cpp

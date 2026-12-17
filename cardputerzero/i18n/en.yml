@@ -34,6 +34,8 @@ en:
     "Again, to delete it": ~
     # ui/browser_page.cpp, ui/mpd_page.cpp
     "Again, to forget them": ~
+    # ui/fx_page.cpp
+    "All off": ~
     # ui/mpd_page.cpp
     "Allow this MPD app?": ~
     # ui/browser_page.cpp
@@ -46,6 +48,8 @@ en:
     "Asking for its feed": ~
     # ui/radio_page.cpp
     "Asking radio-browser.info": ~
+    # ui/fx_page.cpp
+    "Bass": ~
     # ui/bluetooth_page.cpp, ui/shell.cpp
     "Bluetooth": ~
     # ui/browser_page.cpp
@@ -66,12 +70,22 @@ en:
     "Deleted": ~
     # ui/bluetooth_page.cpp
     "Does %s show this number?": ~
+    # ui/fx_page.cpp
+    "Dust": ~
+    # ui/fx_page.cpp
+    "Echo": ~
+    # ui/fx_page.cpp
+    "Echo time": ~
     # ui/bluetooth_page.cpp
     "Enter this number on %s:": ~
     # ui/record_page.cpp
     "Enter: record": ~
     # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "Enter: yes    Esc: no": ~
+    # ui/fx_page.cpp
+    "Flutter": ~
+    # ui/fx_page.cpp
+    "High cut": ~
     # ui/shell.cpp
     "Hold Esc to exit": ~
     # ui/shell.cpp
@@ -102,8 +116,12 @@ en:
     "Language": ~
     # ui/mpd_page.cpp
     "Library": ~
+    # ui/fx_page.cpp
+    "Low cut": ~
     # ui/record_page.cpp
     "MUTED": ~
+    # ui/fx_page.cpp
+    "Made for": ~
     # ui/record_page.cpp
     "Microphone on the jack": ~
     # ui/podcast_page.cpp
@@ -124,6 +142,8 @@ en:
     "Output": ~
     # ui/shell.cpp
     "Play": ~
+    # ui/fx_page.cpp
+    "Played at": ~
     # ui/podcast_page.cpp
     "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": ~
     # ui/podcast_page.cpp
@@ -180,16 +200,24 @@ en:
     "This folder cannot be read.": ~
     # ui/bluetooth_page.cpp
     "This system has no music over Bluetooth running": ~
+    # ui/fx_page.cpp
+    "Treble": ~
     # ui/shell.cpp
     "USB": ~
     # ui/shell.cpp
     "Version": ~
+    # ui/fx_page.cpp
+    "Voice": ~
     # ui/shell.cpp
     "Volume": ~
     # ui/browser_page.cpp, ui/shell.cpp
     "Web browser": ~
+    # ui/fx_page.cpp
+    "Width": ~
     # ui/playback_page.cpp
     "Would not play": ~
+    # ui/fx_page.cpp
+    "Wow": ~
     # ui/podcast_page.cpp
     "add by address": ~
     # ui/list_view.cpp
@@ -219,13 +247,13 @@ en:
     # ui/radio_page.cpp
     "electronic": ~
     # ui/shell.cpp
+    "favorites": ~
+    # ui/shell.cpp
     "files": ~
     # ui/bluetooth_page.cpp
     "forget": ~
     # ui/radio_page.cpp
     "jazz": ~
-    # ui/shell.cpp
-    "keep a station or a podcast": ~
     # ui/radio_page.cpp
     "kept stations": ~
     # ui/podcast_page.cpp
@@ -254,11 +282,13 @@ en:
     "no network": ~
     # ui/shell.cpp
     "none found": ~
+    # ui/fx_page.cpp
+    "not for a station": ~
     # ui/shell.cpp
     "not ready yet": ~
     # ui/bluetooth_page.cpp
     "not there": ~
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/fx_page.cpp
     "off": ~
     # ui/radio_page.cpp
     "oldies": ~
@@ -314,6 +344,8 @@ en:
     "settings": ~
     # ui/shell.cpp
     "shuffle": ~
+    # ui/shell.cpp
+    "star what plays; keep a row": ~
     # ui/record_page.cpp
     "stereo": ~
     # ui/shell.cpp

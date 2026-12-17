@@ -165,7 +165,10 @@ set_source_files_properties("${TAB5}/main/replaygain.c" PROPERTIES
     COMPILE_OPTIONS "-Wno-extra;-include;${CMAKE_CURRENT_SOURCE_DIR}/src/platform/fat_date.h;-DREPLAYGAIN_STAT=fat_date_stat")
 add_library(defeatist_player STATIC
     ${TAB5_PLAYLIST_SOURCES}
+    src/engine/effects.cpp
     src/engine/player_engine.cpp
+    "${TAB5}/main/fx.c"
+    "${TAB5}/main/varispeed.c"
     "${TAB5}/main/netdec.c"
     src/net/http.cpp
     src/net/netstream_curl.cpp
@@ -270,10 +273,12 @@ if(DEFEATIST_APP)
 
     add_executable(defeatist
         src/app/main.cpp
+        src/app/favorites.cpp
         src/net/directory.cpp
         src/ui/bluetooth_page.cpp
         src/ui/browser_page.cpp
         src/ui/fonts.cpp
+        src/ui/fx_page.cpp
         src/ui/level_bar.cpp
         src/ui/list_view.cpp
         src/ui/mpd_page.cpp

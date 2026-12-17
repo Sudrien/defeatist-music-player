@@ -41,6 +41,7 @@
 #include <vector>
 
 #include "decoder.h"
+#include "effects.h"
 #include "playlist.h"
 
 namespace engine {
@@ -81,6 +82,8 @@ public:
     /* A folder from its first track, or a file and its folder from there. */
     /* `at` seconds in, if it is a file and can seek. */
     void open(const std::string& path, uint32_t at = 0);
+    /* A list that is no folder's, from one of it. */
+    void open_list(std::vector<std::string> paths, int index);
     /* A station, by the name to show until it gives its own. */
     void open_station(const std::string& url, const std::string& name);
     void play_index(int index);
@@ -111,6 +114,9 @@ public:
     void set_replaygain(bool on) { replaygain_ = on; }
     bool replaygain() const { return replaygain_; }
     void set_track_gain(const std::string& path, float db);
+
+    /* Tone, echo and the like, and the speed, which a station has none of. */
+    Effects& effects() { return effects_; }
 
     PlayerStatus status() const;
     /* The loudest sample rendered since the last call, 0 to 32768, after
@@ -145,6 +151,7 @@ private:
         uint32_t len_sec;
         bool begins;            /* a track's start, not a seek in one */
         double gain;            /* ReplayGain's */
+        bool mono;
     };
     struct Command {
         enum Kind { Open, Station, Index, Next, Prev, Seek, Stop, List } kind;
@@ -154,6 +161,7 @@ private:
         Edit edit = Edit::Add;
         uint32_t id = 0;
         std::shared_ptr<Edited> edited = {};
+        std::vector<std::string> list = {};
     };
 
     void send(Command c);
@@ -235,6 +243,11 @@ private:
     uint32_t tail_rate_ = 0;
     double fade_ = 1;           /* pause's, and a jump's, 0 to 1 */
     double gain_ = 1;           /* towards the volume */
+    Effects effects_;
+    varispeed_t turning_{};     /* once the speed has not been 1; until a jump */
+    std::vector<int16_t> turned_;
+    std::vector<float> wet_;
+    std::vector<double> wet_gain_;
 
     std::atomic<bool> playing_{true};
     std::atomic<play_order_t> order_{PLAY_ORDER_ALL};

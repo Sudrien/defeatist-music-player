@@ -34,6 +34,8 @@ fr:
     "Again, to delete it": "Encore une fois pour le supprimer"
     # ui/browser_page.cpp, ui/mpd_page.cpp
     "Again, to forget them": "Encore, pour les oublier"
+    # ui/fx_page.cpp
+    "All off": "Tout désactiver"
     # ui/mpd_page.cpp
     "Allow this MPD app?": "Autoriser cette app MPD ?"
     # ui/browser_page.cpp
@@ -46,6 +48,8 @@ fr:
     "Asking for its feed": "Demande de son flux"
     # ui/radio_page.cpp
     "Asking radio-browser.info": "Demande à radio-browser.info"
+    # ui/fx_page.cpp
+    "Bass": "Graves"
     # ui/bluetooth_page.cpp, ui/shell.cpp
     "Bluetooth": "Bluetooth"
     # ui/browser_page.cpp
@@ -66,12 +70,22 @@ fr:
     "Deleted": "Supprimé"
     # ui/bluetooth_page.cpp
     "Does %s show this number?": "%s affiche-t-il ce nombre ?"
+    # ui/fx_page.cpp
+    "Dust": "Poussière"
+    # ui/fx_page.cpp
+    "Echo": "Écho"
+    # ui/fx_page.cpp
+    "Echo time": "Durée de l'écho"
     # ui/bluetooth_page.cpp
     "Enter this number on %s:": "Saisissez ce nombre sur %s :"
     # ui/record_page.cpp
     "Enter: record": "Entrée : enregistrer"
     # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "Enter: yes    Esc: no": "Entrée : oui    Échap : non"
+    # ui/fx_page.cpp
+    "Flutter": "Scintillement"
+    # ui/fx_page.cpp
+    "High cut": "Coupe-haut"
     # ui/shell.cpp
     "Hold Esc to exit": "Maintenez Esc pour quitter"
     # ui/shell.cpp
@@ -102,8 +116,12 @@ fr:
     "Language": "Langue"
     # ui/mpd_page.cpp
     "Library": "Bibliothèque"
+    # ui/fx_page.cpp
+    "Low cut": "Coupe-bas"
     # ui/record_page.cpp
     "MUTED": "MUET"
+    # ui/fx_page.cpp
+    "Made for": "Fait pour"
     # ui/record_page.cpp
     "Microphone on the jack": "Micro de la prise jack"
     # ui/podcast_page.cpp
@@ -124,6 +142,8 @@ fr:
     "Output": "Sortie"
     # ui/shell.cpp
     "Play": "Ordre"
+    # ui/fx_page.cpp
+    "Played at": "Joué à"
     # ui/podcast_page.cpp
     "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": "Podcast Index demande une clé, gratuite sur api.podcastindex.org. La clé, puis Enter :"
     # ui/podcast_page.cpp
@@ -180,16 +200,24 @@ fr:
     "This folder cannot be read.": "Ce dossier est illisible."
     # ui/bluetooth_page.cpp
     "This system has no music over Bluetooth running": "Ce système n’a pas de musique Bluetooth en service"
+    # ui/fx_page.cpp
+    "Treble": "Aigus"
     # ui/shell.cpp
     "USB": "USB"
     # ui/shell.cpp
     "Version": "Version"
+    # ui/fx_page.cpp
+    "Voice": "Voix"
     # ui/shell.cpp
     "Volume": "Volume"
     # ui/browser_page.cpp, ui/shell.cpp
     "Web browser": "Navigateur web"
+    # ui/fx_page.cpp
+    "Width": "Largeur"
     # ui/playback_page.cpp
     "Would not play": "Lecture impossible"
+    # ui/fx_page.cpp
+    "Wow": "Pleurage"
     # ui/podcast_page.cpp
     "add by address": "ajouter par adresse"
     # ui/list_view.cpp
@@ -219,13 +247,13 @@ fr:
     # ui/radio_page.cpp
     "electronic": "électronique"
     # ui/shell.cpp
+    "favorites": "favoris"
+    # ui/shell.cpp
     "files": "fichiers"
     # ui/bluetooth_page.cpp
     "forget": "oublier"
     # ui/radio_page.cpp
     "jazz": "jazz"
-    # ui/shell.cpp
-    "keep a station or a podcast": "garder une radio, un podcast"
     # ui/radio_page.cpp
     "kept stations": "radios gardées"
     # ui/podcast_page.cpp
@@ -254,11 +282,13 @@ fr:
     "no network": "pas de réseau"
     # ui/shell.cpp
     "none found": "aucune"
+    # ui/fx_page.cpp
+    "not for a station": "pas pour une radio"
     # ui/shell.cpp
     "not ready yet": "pas encore prête"
     # ui/bluetooth_page.cpp
     "not there": "absent"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/fx_page.cpp
     "off": "non"
     # ui/radio_page.cpp
     "oldies": "anciens tubes"
@@ -314,6 +344,8 @@ fr:
     "settings": "réglages"
     # ui/shell.cpp
     "shuffle": "aléatoire"
+    # ui/shell.cpp
+    "star what plays; keep a row": "étoile ; garder une ligne"
     # ui/record_page.cpp
     "stereo": "stéréo"
     # ui/shell.cpp

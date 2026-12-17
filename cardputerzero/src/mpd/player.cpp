@@ -48,8 +48,8 @@ void Server::set(bool on, int port) {
 }
 
 void Server::look(bool second) {
-    if (second && on_) {
-        at_ = net::own_address();
+    if (second) {          /* also when off: the favorites are named by them */
+        if (on_) at_ = net::own_address();
         std::error_code ec;
         const char* h = std::getenv("HOME");
         const std::string music = std::string(h && *h == '/' ? h : "/tmp") + "/Music", podcasts = app::podcasts_root();
@@ -60,7 +60,7 @@ void Server::look(bool second) {
         if (drive != drive_) {
             gone_ = drive_;
             drive_ = drive;
-            mpdside_media_changed();
+            if (on_) mpdside_media_changed();
         }
         since_++;
     }

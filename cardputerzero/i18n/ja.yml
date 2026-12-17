@@ -34,6 +34,8 @@ ja:
     "Again, to delete it": "もう一度押すと削除します"
     # ui/browser_page.cpp, ui/mpd_page.cpp
     "Again, to forget them": "もう一度押すと取り消します"
+    # ui/fx_page.cpp
+    "All off": "すべてオフ"
     # ui/mpd_page.cpp
     "Allow this MPD app?": "この MPD アプリを許可しますか？"
     # ui/browser_page.cpp
@@ -46,6 +48,8 @@ ja:
     "Asking for its feed": "フィードを取得中"
     # ui/radio_page.cpp
     "Asking radio-browser.info": "radio-browser.info に問い合わせ中"
+    # ui/fx_page.cpp
+    "Bass": "低音"
     # ui/bluetooth_page.cpp, ui/shell.cpp
     "Bluetooth": "Bluetooth"
     # ui/browser_page.cpp
@@ -66,12 +70,22 @@ ja:
     "Deleted": "削除しました"
     # ui/bluetooth_page.cpp
     "Does %s show this number?": "%s にこの番号が出ていますか？"
+    # ui/fx_page.cpp
+    "Dust": "ほこり"
+    # ui/fx_page.cpp
+    "Echo": "エコー"
+    # ui/fx_page.cpp
+    "Echo time": "エコーの間隔"
     # ui/bluetooth_page.cpp
     "Enter this number on %s:": "%s でこの番号を入力してください："
     # ui/record_page.cpp
     "Enter: record": "Enter: 録音"
     # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
     "Enter: yes    Esc: no": "Enter: はい    Esc: いいえ"
+    # ui/fx_page.cpp
+    "Flutter": "フラッター"
+    # ui/fx_page.cpp
+    "High cut": "高域カット"
     # ui/shell.cpp
     "Hold Esc to exit": "Esc 長押しで終了"
     # ui/shell.cpp
@@ -102,8 +116,12 @@ ja:
     "Language": "言語"
     # ui/mpd_page.cpp
     "Library": "ライブラリ"
+    # ui/fx_page.cpp
+    "Low cut": "低域カット"
     # ui/record_page.cpp
     "MUTED": "無音"
+    # ui/fx_page.cpp
+    "Made for": "本来の回転数"
     # ui/record_page.cpp
     "Microphone on the jack": "ジャックのマイク"
     # ui/podcast_page.cpp
@@ -124,6 +142,8 @@ ja:
     "Output": "出力"
     # ui/shell.cpp
     "Play": "再生順"
+    # ui/fx_page.cpp
+    "Played at": "再生の回転数"
     # ui/podcast_page.cpp
     "Podcast Index asks for a key, free at api.podcastindex.org. The key, then Enter:": "Podcast Index にはキーが必要です（api.podcastindex.org で無料）。キーを入力して Enter："
     # ui/podcast_page.cpp
@@ -180,16 +200,24 @@ ja:
     "This folder cannot be read.": "このフォルダは読めません。"
     # ui/bluetooth_page.cpp
     "This system has no music over Bluetooth running": "このシステムでは Bluetooth の音楽出力が動いていません"
+    # ui/fx_page.cpp
+    "Treble": "高音"
     # ui/shell.cpp
     "USB": "USB"
     # ui/shell.cpp
     "Version": "バージョン"
+    # ui/fx_page.cpp
+    "Voice": "ボーカル"
     # ui/shell.cpp
     "Volume": "音量"
     # ui/browser_page.cpp, ui/shell.cpp
     "Web browser": "ブラウザ操作"
+    # ui/fx_page.cpp
+    "Width": "広がり"
     # ui/playback_page.cpp
     "Would not play": "再生できません"
+    # ui/fx_page.cpp
+    "Wow": "ワウ"
     # ui/podcast_page.cpp
     "add by address": "アドレスで追加"
     # ui/list_view.cpp
@@ -219,13 +247,13 @@ ja:
     # ui/radio_page.cpp
     "electronic": "エレクトロニック"
     # ui/shell.cpp
+    "favorites": "お気に入り"
+    # ui/shell.cpp
     "files": "ファイル"
     # ui/bluetooth_page.cpp
     "forget": "削除"
     # ui/radio_page.cpp
     "jazz": "ジャズ"
-    # ui/shell.cpp
-    "keep a station or a podcast": "局や番組を保存"
     # ui/radio_page.cpp
     "kept stations": "保存した局"
     # ui/podcast_page.cpp
@@ -254,11 +282,13 @@ ja:
     "no network": "ネットワークなし"
     # ui/shell.cpp
     "none found": "見つかりません"
+    # ui/fx_page.cpp
+    "not for a station": "放送局では使えません"
     # ui/shell.cpp
     "not ready yet": "準備中"
     # ui/bluetooth_page.cpp
     "not there": "なし"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/fx_page.cpp
     "off": "オフ"
     # ui/radio_page.cpp
     "oldies": "オールディーズ"
@@ -314,6 +344,8 @@ ja:
     "settings": "設定"
     # ui/shell.cpp
     "shuffle": "シャッフル"
+    # ui/shell.cpp
+    "star what plays; keep a row": "再生中に星、行を保存"
     # ui/record_page.cpp
     "stereo": "ステレオ"
     # ui/shell.cpp

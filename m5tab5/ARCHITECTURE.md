@@ -2426,3 +2426,28 @@ checked:* a board, and how long a large library takes there; any app, MALP and
 Cantata included; a drive that has been in a Tab5; the translations, by a native
 speaker. ThreadSanitizer reports `medialib.c`'s and `mpd.c`'s volatile flags,
 which are as they are on the Tab5.
+
+### 9047 -- cardputerzero/: a star on 3, speed and fx on 9
+
+- **3** is no page: it acts on what plays, from anywhere. A station is kept in
+  `stations.m3u`, with no second list as the Tab5's `favorites.m3u` is. A file
+  goes into an MPD playlist, `Favorites`, with that server's names for files, so
+  the volumes of 9046's `vfs.h` are now known whether or not it is on. The
+  browser's star does the same.
+- **`open_list()`** plays the favorites as the queue, which no folder is.
+- **9** is `fx.c` and `varispeed.c`, unchanged, in the order of `fx_out_run()`
+  (`effects.cpp`). They are run by `render()`, after ReplayGain and before the
+  volume, so that a change is heard at once, and the ring still counts the
+  track's frames. With all flat none of it is run; after it was used it is, for
+  another 8 s, for what comes to rest gradually.
+- **Back at ×1**, `varispeed.c` keeps the part of a sample that it was at, and
+  would read between samples from then on. Here that is dropped, so it is the file
+  again. The Tab5's has it still.
+- The speed is ×1 again at each start and the effects stay, as on the Tab5.
+
+*Checked:* `engine_check`: lengths by speed, no seam between tracks, each effect
+heard, and the file sample for sample after each; ctest under ASan;
+`mpdcheck.py`, 458 of 458; the star from the keys and the browser. The arm64
+package builds. All effects at once take 0.2 % of one core of the PC. *Not
+checked:* a board: how it sounds, and what the effects cost there. The
+translations, by a native speaker.

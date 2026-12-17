@@ -26,6 +26,8 @@ struct Settings {
     bool mpd = false;       /* the server for MPD's apps */
     int mpd_port = 6600;    /* MPD's */
 
+    std::string fx;         /* effects.h's steps, "22202000200"; empty: flat */
+
     void load();
     /* Written beside and moved over, so that a battery giving out leaves
      * the old one or the new one. False if it could not be. */

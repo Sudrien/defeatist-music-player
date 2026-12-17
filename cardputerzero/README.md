@@ -4,13 +4,15 @@ The player for M5Stack's CardputerZero: the Tab5's decoder and playlist,
 unchanged, with an engine, an output and a screen of its own. It plays
 folders, podcasts and internet radio. Not yet tried on a board.
 
-![Playing](screenshot/playing.png) ![A station](screenshot/listening.png) ![Files](screenshot/files.png) ![Names that start alike](screenshot/alike.png) ![Recording](screenshot/record.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![Podcast](screenshot/podcast.png) ![Bluetooth](screenshot/bluetooth.png) ![In Japanese](screenshot/japanese.png)
+![Playing](screenshot/playing.png) ![A station](screenshot/listening.png) ![Files](screenshot/files.png) ![Names that start alike](screenshot/alike.png) ![Recording](screenshot/record.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![Podcast](screenshot/podcast.png) ![Speed and effects](screenshot/fx.png) ![Bluetooth](screenshot/bluetooth.png) ![In Japanese](screenshot/japanese.png)
 
 *Pictures from the PC build, whose battery and network are made up.*
 
 | Key | |
 | --- | --- |
 | 4 5 6 7 8 | files, podcast, radio, record, settings |
+| 3 | a star for what plays, or no longer |
+| 9 | speed and effects, and again, back |
 | F X Z C, or Fn and an arrow | up, down, left, right: those that do something are shown after the title, in the red they are printed in |
 | Enter | play, open, change; start and end a recording |
 | Tab, V | what is playing, and back |
@@ -19,7 +21,7 @@ folders, podcasts and internet radio. Not yet tried on a board.
 | A, S, D | mute, quieter, louder |
 | P, N | the track's start, and again soon, the one before; next |
 | L, M | a page of rows up, down |
-| K | on a station or a podcast: keep it, or no longer |
+| K | on a station or a podcast: keep it, or no longer; on a favorite, the same |
 | Fn and Del | on an episode: stop its download; pressed twice, delete it |
 | Esc | out of a folder, and from the top of a list to what is playing; held 3 s, exit |
 | Fn and U, Fn and I | the screen dimmer, brighter |
@@ -64,6 +66,27 @@ right to left, and against the right margin. Vowel signs are left out.
 In English, 简体中文, 日本語, Español, Português, Français and Italiano: the
 system's, or Settings' choice. The words are in `i18n`; `src/ui/tr.h` says
 how to change them.
+
+## Favorites
+
+3, on any page, gives what plays a star, at the left edge over the key: filled
+if it has one. A station is kept by it, as K does in its list. A file goes into
+the playlist `~/Music/Playlists/Favorites.m3u`, which an MPD app has too; in
+Files it is *favorites*, after the music, and plays in its own order. Only files
+in `~/Music`, `~/Podcasts` or the first USB drive can have one.
+
+## Speed and effects
+
+9 is the Tab5's turntable and its Fx sheet, a row each: left and right change
+it, and Enter puts it back. The last row puts all of them back. While any is on,
+*fx* at the right edge is gold.
+
+*Played at* and *Made for* are a record's speeds: a 33⅓ played at 45 is ×1.35,
+and higher. A station has none. Then bass and treble, the voice (less of it or
+more), an echo and the time between its repeats, what is cut below and above,
+dust, the width between left and right, wow and flutter. The effects are kept for
+the next time, and the speed is not. With all of it off, what is heard is the
+file, bit for bit.
 
 ## In a browser
 
