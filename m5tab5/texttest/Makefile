@@ -55,6 +55,10 @@ FECKLESS_GRAPHICS ?= $(call feckless_dir,feckless_graphics_handler)
 FECKLESS_IMAGE    ?= $(call feckless_dir,feckless_image_handler)
 # u-defeatist-0048
 FECKLESS_KEYBOARD ?= $(call feckless_dir,feckless_keyboard)
+# 9062: its sources. feckless-libs 9039 split the candidate strip into
+# kbd_cands.c, which feckless_keyboard.c calls; a keyboard from before it
+# has no such file, so it is linked when it is there.
+KBD_SRCS = $(FECKLESS_KEYBOARD)/src/feckless_keyboard.c $(wildcard $(FECKLESS_KEYBOARD)/src/kbd_cands.c)
 
 ifeq ($(filter clean,$(MAKECMDGOALS)),)
 FECKLESS_MISSING := $(strip $(foreach d,$(FECKLESS_NET) $(FECKLESS_STORAGE) $(FECKLESS_DRIVERS) \
@@ -376,7 +380,7 @@ run-i18n: $(I18N_BIN)
 $(NETFORM_BIN): netformtest.c ../main/netform.c ../main/netform.h ../main/portalweb.c $(GFX_SRCS) $(I18N_BIN)
 	$(CC) $(WARNCFLAGS) -c ../main/netform.c -o /dev/null
 	$(CC) $(CFLAGS) -I$(PNGLE_DIR) -o $@ netformtest.c ../main/netform.c ../main/portalweb.c \
-	    $(FECKLESS_KEYBOARD)/src/feckless_keyboard.c ../main/i18n.c ../main/i18n_tab.c $(GFX_SRCS) shim.c \
+	    $(KBD_SRCS) ../main/i18n.c ../main/i18n_tab.c $(GFX_SRCS) shim.c \
 	    $(I18N_BIN)-miniz.o $(LDFLAGS)
 
 run-netform: $(NETFORM_BIN)
@@ -385,7 +389,7 @@ run-netform: $(NETFORM_BIN)
 $(STATIONFORM_BIN): stationformtest.c ../main/stationform.c ../main/stationform.h ../main/stationlist.h $(GFX_SRCS) $(I18N_BIN)
 	$(CC) $(WARNCFLAGS) -c ../main/stationform.c -o /dev/null
 	$(CC) $(CFLAGS) -I$(PNGLE_DIR) -o $@ stationformtest.c ../main/stationform.c \
-	    $(FECKLESS_KEYBOARD)/src/feckless_keyboard.c ../main/i18n.c ../main/i18n_tab.c $(GFX_SRCS) shim.c \
+	    $(KBD_SRCS) ../main/i18n.c ../main/i18n_tab.c $(GFX_SRCS) shim.c \
 	    $(I18N_BIN)-miniz.o $(LDFLAGS)
 
 run-stationform: $(STATIONFORM_BIN)
