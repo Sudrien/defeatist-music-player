@@ -6,9 +6,9 @@ A maioria dos players de mídia para o M5Stack Tab5 manda você *converter* seus
 
 O objetivo deste projeto é tirar o máximo deste hardware sem modificá-lo. Sem solda, sem acessório que não possa ser removido depois. Todo formato que um ESP32-P4 v1.3 consiga tratar razoavelmente sem conhecer segredos.
 
-> Esta é uma tradução automática, em português do Brasil; a versão de referência é a inglesa, [README.md](README.md). Para as etiquetas curtas da tela, veja [ABBREVIATIONS.pt.md](ABBREVIATIONS.pt.md).
+> Esta é uma tradução automática, em português do Brasil; a versão de referência é a inglesa, [README.md](README.md). Para as etiquetas curtas da tela, veja [ABBREVIATIONS.pt.md](../ABBREVIATIONS.pt.md).
 
-![](screenshots/IMG_20261001_151110_126.jpg)
+![](../screenshots/IMG_20261001_151110_126.jpg)
 
 ## O M5Stack Tab5 não é um player de música ideal.
 
@@ -49,7 +49,7 @@ O objetivo deste projeto é tirar o máximo deste hardware sem modificá-lo. Sem
 - Próxima faixa
 - Desligar a tela
 - Arrastar para avançar/voltar. Em todos os formatos da lista acima.
-- O botão de ordem de reprodução alterna ONE / ALL / RPT / EAT / RND / RPT1 — o que cada um faz, e todas as outras etiquetas curtas da tela, está em [ABBREVIATIONS.pt.md](ABBREVIATIONS.pt.md).
+- O botão de ordem de reprodução alterna ONE / ALL / RPT / EAT / RND / RPT1 — o que cada um faz, e todas as outras etiquetas curtas da tela, está em [ABBREVIATIONS.pt.md](../ABBREVIATIONS.pt.md).
 - Forma de onda do volume na barra de progresso. Achei legal.
 - Suporte a USB Audio Class (UAC) — aquele adaptador de "colocar fone Bluetooth no meu PS5" funciona aqui também. Só na porta USB-A.
 - Pausar corta a alimentação do amplificador.

@@ -6,9 +6,9 @@ La maggior parte dei lettori multimediali per l'M5Stack Tab5 ti dice di *convert
 
 L'obiettivo di questo progetto è spremere tutto il potenziale di questo hardware senza modificarlo. Niente saldature, niente accessori che non si possano togliere dopo. Ogni formato che un ESP32-P4 v1.3 possa ragionevolmente gestire senza conoscere segreti.
 
-> Questa è una traduzione automatica; la versione di riferimento è quella inglese, [README.md](README.md). Per le etichette brevi dello schermo, vedi [ABBREVIATIONS.it.md](ABBREVIATIONS.it.md).
+> Questa è una traduzione automatica; la versione di riferimento è quella inglese, [README.md](README.md). Per le etichette brevi dello schermo, vedi [ABBREVIATIONS.it.md](../ABBREVIATIONS.it.md).
 
-![](screenshots/IMG_20261001_151110_126.jpg)
+![](../screenshots/IMG_20261001_151110_126.jpg)
 
 ## L'M5Stack Tab5 non è un lettore musicale ideale.
 
@@ -49,7 +49,7 @@ L'obiettivo di questo progetto è spremere tutto il potenziale di questo hardwar
 - Brano successivo
 - Spegnimento dello schermo
 - Trascina per spostarti nel brano. In tutti i formati della lista sopra.
-- Il pulsante dell'ordine di riproduzione scorre ONE / ALL / RPT / EAT / RND / RPT1 — cosa fa ciascuno, e ogni altra etichetta breve dello schermo, è in [ABBREVIATIONS.it.md](ABBREVIATIONS.it.md).
+- Il pulsante dell'ordine di riproduzione scorre ONE / ALL / RPT / EAT / RND / RPT1 — cosa fa ciascuno, e ogni altra etichetta breve dello schermo, è in [ABBREVIATIONS.it.md](../ABBREVIATIONS.it.md).
 - Forma d'onda del volume sulla barra di avanzamento. Mi sembrava figo.
 - Supporto USB Audio Class (UAC) — quel dongle "aggiungi le cuffie Bluetooth alla mia PS5" funziona anche qui. Solo porta USB-A.
 - La pausa toglie l'alimentazione all'amplificatore.

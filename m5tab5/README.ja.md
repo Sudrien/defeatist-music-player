@@ -6,9 +6,9 @@
 
 このプロジェクトの目標は、ハードウェアに手を加えずにこの端末の潜在能力を限界まで引き出すこと。はんだ付けなし、あとで取り外せないアクセサリもなし。ESP32-P4 v1.3 が裏技なしで無理なく扱えるフォーマットは、すべて対象。
 
-> これは機械翻訳です。正典は英語版 [README.md](README.md)。画面上の短いラベルは [ABBREVIATIONS.ja.md](ABBREVIATIONS.ja.md) を参照。
+> これは機械翻訳です。正典は英語版 [README.md](README.md)。画面上の短いラベルは [ABBREVIATIONS.ja.md](../ABBREVIATIONS.ja.md) を参照。
 
-![](screenshots/IMG_20261001_151110_126.jpg)
+![](../screenshots/IMG_20261001_151110_126.jpg)
 
 ## M5Stack Tab5 は理想的な音楽プレーヤーではない。
 
@@ -49,7 +49,7 @@
 - 次の曲
 - 画面スリープ
 - ドラッグでシーク。上の一覧のすべてのフォーマットで。
-- 再生順ボタンは ONE / ALL / RPT / EAT / RND / RPT1 を切り替える——それぞれの意味と、画面上の他の短いラベルはすべて [ABBREVIATIONS.ja.md](ABBREVIATIONS.ja.md) に。
+- 再生順ボタンは ONE / ALL / RPT / EAT / RND / RPT1 を切り替える——それぞれの意味と、画面上の他の短いラベルはすべて [ABBREVIATIONS.ja.md](../ABBREVIATIONS.ja.md) に。
 - シークバーに音量の波形。かっこいいと思った。
 - USB Audio Class（UAC）対応——「PS5 に Bluetooth ヘッドホンを足す」あのドングルもここで使える。USB-A ポートのみ。
 - 一時停止でアンプの電源を切る。

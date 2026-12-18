@@ -16,8 +16,10 @@ components/, cmake/, tools/, texttest/, i18n/, test_audio_files/,
 test_art_files/, partitions.csv, sdkconfig.defaults and
 dependencies.lock. Paths below that name those -- `main/...`,
 `make -C texttest`, `./tools/fetch_vendored.sh` -- are relative to it, and
-`idf.py` runs there. The READMEs, the other documents, screenshots/ and
-stations.m3u.example stay at the top. ARCHITECTURE.md's history keeps
+`idf.py` runs there, and its README.md (and the six translations) is
+there too. The top-level README.md is the project's front page, over both
+players; the other documents, screenshots/ and stations.m3u.example stay
+at the top. ARCHITECTURE.md's history keeps
 the paths as they were when it was written.
 
 
