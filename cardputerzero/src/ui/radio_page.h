@@ -28,7 +28,8 @@ public:
     /* Out again: the row to be on. */
     int up();
 
-    /* While a search is typed every key is its. */
+    /* While a search, or a station's address and name, is typed every key
+     * is its. */
     bool typing() const { return level_ == Typing; }
     void type(uint32_t key);                /* a character, Backspace or Enter */
 
@@ -43,7 +44,9 @@ public:
 
 private:
     enum Level { Menu, List, Typing };
+    enum Field { Term, Url, Name };         /* what is typed */
     void open_list(int row);
+    void type_entry(uint32_t key);          /* Url and Name */
 
     net::Directory directory_;
     Level level_ = Menu;
@@ -55,6 +58,10 @@ private:
     station_t playing_{};
     bool told_ = true;
     std::string term_;
+    Field field_ = Term;
+    std::string text_;                      /* the address, then the name */
+    std::string url_;                       /* the address, once Enter took it */
+    std::string said_;                      /* why the last address was not taken */
 };
 
 } // namespace ui

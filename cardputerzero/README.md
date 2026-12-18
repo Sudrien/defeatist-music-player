@@ -220,6 +220,10 @@ name, by kind, the most voted, the most listened. MP3, AAC, Ogg (Vorbis,
 Opus, FLAC) and HLS of the first two play. Pausing lets go of the station;
 going on is what is on then. P and N are the stations beside it in its list.
 
+*Add by address* takes a stream's address, then a name for it, or none for
+the address's host, and keeps it as K would. Without `http://` it is
+`https://`; other kinds are not taken.
+
 The ones kept with K are in `~/Music/stations.m3u`, the Tab5's file, which
 may be edited or copied between the two.
 

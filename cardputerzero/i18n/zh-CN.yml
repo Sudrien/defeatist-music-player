@@ -28,6 +28,8 @@ zh-CN:
     "A port, then Enter:": "输入端口，然后按 Enter："
     # ui/radio_page.cpp
     "A station's name, then Enter:": "电台名称，然后按 Enter："
+    # ui/radio_page.cpp
+    "A stream's address, then Enter:": "流地址，然后按 Enter："
     # ui/browser_page.cpp, ui/hotspot_page.cpp, ui/mpd_page.cpp
     "Address": "地址"
     # ui/mpd_page.cpp
@@ -96,7 +98,7 @@ zh-CN:
     "Hold ESC for 3s to exit.": "按住 Esc 3 秒退出"
     # ui/hotspot_page.cpp, ui/shell.cpp
     "Hotspot": "共享网络"
-    # ui/shell.cpp
+    # ui/radio_page.cpp, ui/shell.cpp
     "It could not be kept": "无法保存"
     # ui/shell.cpp
     "It could not be opened": "无法打开"
@@ -116,6 +118,8 @@ zh-CN:
     "It refused": "对方拒绝了"
     # ui/record_page.cpp
     "It would not open.": "无法打开。"
+    # ui/radio_page.cpp
+    "Its name, then Enter. With none, the address's host:": "名称，然后按 Enter。留空则用地址的主机名："
     # ui/shell.cpp
     "Kept": "已保存"
     # ui/playback_page.cpp
@@ -148,6 +152,8 @@ zh-CN:
     "Nothing here to play.": "这里没有可播放的内容。"
     # ui/playback_page.cpp
     "Nothing playing": "未在播放"
+    # ui/radio_page.cpp
+    "Only an http:// or https:// address.": "只接受 http:// 或 https:// 地址。"
     # ui/shell.cpp
     "Output": "输出"
     # ui/hotspot_page.cpp
@@ -236,7 +242,7 @@ zh-CN:
     "Would not play": "无法播放"
     # ui/fx_page.cpp
     "Wow": "晃动"
-    # ui/podcast_page.cpp
+    # ui/podcast_page.cpp, ui/radio_page.cpp
     "add by address": "按地址添加"
     # ui/list_view.cpp
     "all start with  %s": "全部以 %s 开头"

@@ -28,6 +28,8 @@ en:
     "A port, then Enter:": ~
     # ui/radio_page.cpp
     "A station's name, then Enter:": ~
+    # ui/radio_page.cpp
+    "A stream's address, then Enter:": ~
     # ui/browser_page.cpp, ui/hotspot_page.cpp, ui/mpd_page.cpp
     "Address": ~
     # ui/mpd_page.cpp
@@ -96,7 +98,7 @@ en:
     "Hold ESC for 3s to exit.": ~
     # ui/hotspot_page.cpp, ui/shell.cpp
     "Hotspot": ~
-    # ui/shell.cpp
+    # ui/radio_page.cpp, ui/shell.cpp
     "It could not be kept": ~
     # ui/shell.cpp
     "It could not be opened": ~
@@ -116,6 +118,8 @@ en:
     "It refused": ~
     # ui/record_page.cpp
     "It would not open.": ~
+    # ui/radio_page.cpp
+    "Its name, then Enter. With none, the address's host:": ~
     # ui/shell.cpp
     "Kept": ~
     # ui/playback_page.cpp
@@ -148,6 +152,8 @@ en:
     "Nothing here to play.": ~
     # ui/playback_page.cpp
     "Nothing playing": ~
+    # ui/radio_page.cpp
+    "Only an http:// or https:// address.": ~
     # ui/shell.cpp
     "Output": ~
     # ui/hotspot_page.cpp
@@ -236,7 +242,7 @@ en:
     "Would not play": ~
     # ui/fx_page.cpp
     "Wow": ~
-    # ui/podcast_page.cpp
+    # ui/podcast_page.cpp, ui/radio_page.cpp
     "add by address": ~
     # ui/list_view.cpp
     "all start with  %s": ~

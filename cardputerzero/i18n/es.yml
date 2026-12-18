@@ -28,6 +28,8 @@ es:
     "A port, then Enter:": "Un puerto y Enter:"
     # ui/radio_page.cpp
     "A station's name, then Enter:": "Nombre de la emisora, luego Enter:"
+    # ui/radio_page.cpp
+    "A stream's address, then Enter:": "Dirección de la emisión, luego Enter:"
     # ui/browser_page.cpp, ui/hotspot_page.cpp, ui/mpd_page.cpp
     "Address": "Dirección"
     # ui/mpd_page.cpp
@@ -96,7 +98,7 @@ es:
     "Hold ESC for 3s to exit.": "Mantén Esc 3 s para salir"
     # ui/hotspot_page.cpp, ui/shell.cpp
     "Hotspot": "Punto de acceso"
-    # ui/shell.cpp
+    # ui/radio_page.cpp, ui/shell.cpp
     "It could not be kept": "No se pudo guardar"
     # ui/shell.cpp
     "It could not be opened": "No se pudo abrir"
@@ -116,6 +118,8 @@ es:
     "It refused": "Lo ha rechazado"
     # ui/record_page.cpp
     "It would not open.": "No se pudo abrir."
+    # ui/radio_page.cpp
+    "Its name, then Enter. With none, the address's host:": "Su nombre, luego Enter. Sin nombre, el host de la dirección:"
     # ui/shell.cpp
     "Kept": "Guardada"
     # ui/playback_page.cpp
@@ -148,6 +152,8 @@ es:
     "Nothing here to play.": "Aquí no hay nada reproducible."
     # ui/playback_page.cpp
     "Nothing playing": "No suena nada"
+    # ui/radio_page.cpp
+    "Only an http:// or https:// address.": "Solo una dirección http:// o https://."
     # ui/shell.cpp
     "Output": "Salida"
     # ui/hotspot_page.cpp
@@ -236,7 +242,7 @@ es:
     "Would not play": "No se pudo reproducir"
     # ui/fx_page.cpp
     "Wow": "Wow"
-    # ui/podcast_page.cpp
+    # ui/podcast_page.cpp, ui/radio_page.cpp
     "add by address": "añadir por dirección"
     # ui/list_view.cpp
     "all start with  %s": "todos empiezan por  %s"

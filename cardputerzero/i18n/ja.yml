@@ -28,6 +28,8 @@ ja:
     "A port, then Enter:": "ポートを入力して Enter："
     # ui/radio_page.cpp
     "A station's name, then Enter:": "局の名前を入力して Enter："
+    # ui/radio_page.cpp
+    "A stream's address, then Enter:": "ストリームのアドレスを入力して Enter："
     # ui/browser_page.cpp, ui/hotspot_page.cpp, ui/mpd_page.cpp
     "Address": "アドレス"
     # ui/mpd_page.cpp
@@ -96,7 +98,7 @@ ja:
     "Hold ESC for 3s to exit.": "Esc を 3 秒長押しで終了"
     # ui/hotspot_page.cpp, ui/shell.cpp
     "Hotspot": "ホットスポット"
-    # ui/shell.cpp
+    # ui/radio_page.cpp, ui/shell.cpp
     "It could not be kept": "保存できませんでした"
     # ui/shell.cpp
     "It could not be opened": "開けませんでした"
@@ -116,6 +118,8 @@ ja:
     "It refused": "拒否されました"
     # ui/record_page.cpp
     "It would not open.": "開けませんでした。"
+    # ui/radio_page.cpp
+    "Its name, then Enter. With none, the address's host:": "名前を入力して Enter。空欄ならアドレスのホスト名："
     # ui/shell.cpp
     "Kept": "保存しました"
     # ui/playback_page.cpp
@@ -148,6 +152,8 @@ ja:
     "Nothing here to play.": "ここには再生できるものがありません。"
     # ui/playback_page.cpp
     "Nothing playing": "再生していません"
+    # ui/radio_page.cpp
+    "Only an http:// or https:// address.": "http:// か https:// のアドレスのみです。"
     # ui/shell.cpp
     "Output": "出力"
     # ui/hotspot_page.cpp
@@ -236,7 +242,7 @@ ja:
     "Would not play": "再生できません"
     # ui/fx_page.cpp
     "Wow": "ワウ"
-    # ui/podcast_page.cpp
+    # ui/podcast_page.cpp, ui/radio_page.cpp
     "add by address": "アドレスで追加"
     # ui/list_view.cpp
     "all start with  %s": "すべて %s で始まる"

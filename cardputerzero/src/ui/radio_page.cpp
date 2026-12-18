@@ -11,7 +11,7 @@
 namespace ui {
 namespace {
 
-enum MenuRow { Own, Search, Voted, Listened, FirstTag };
+enum MenuRow { Own, Search, Address, Voted, Listened, FirstTag };
 
 /* RADIOBROWSER_TAGS, in its order, as they are shown. */
 constexpr std::array<const char*, RADIOBROWSER_TAG_COUNT> kTagNames = {
@@ -24,6 +24,7 @@ std::string menu_name(int row) {
     switch (row) {
     case Own:      return _("kept stations");
     case Search:   return _("search by name");
+    case Address:  return _("add by address");
     case Voted:    return _("most voted");
     case Listened: return _("most listened");
     default:       return _(kTagNames[static_cast<size_t>(row - FirstTag)]);
@@ -48,7 +49,28 @@ std::vector<Row> RadioPage::rows(const engine::PlayerStatus& s) {
     return v;
 }
 
+namespace {
+
+/* The end of what is typed, if all of it would not fit: an address is
+ * up to 511 bytes, and its end is the part being typed. */
+std::string shown(const std::string& s) {
+    constexpr size_t kShown = 120;
+    return s.size() > kShown ? "..." + s.substr(s.size() - kShown) : s;
+}
+
+} // namespace
+
 std::string RadioPage::empty() const {
+    if (level_ == Typing && field_ == Url) {
+        std::string say = _("A stream's address, then Enter:");
+        if (!said_.empty()) say = said_ + "\n" + say;
+        return say + "\n" + shown(text_) + "_";
+    }
+    if (level_ == Typing && field_ == Name) {
+        std::string say = _("Its name, then Enter. With none, the address's host:");
+        if (!said_.empty()) say = said_ + "\n" + say;
+        return say + "\n" + text_ + "_";
+    }
     if (level_ == Typing) return std::string(_("A station's name, then Enter:")) + "\n" + term_ + "_";
     if (own_) return _("None yet. K keeps a station from the lists.");
     switch (state_) {
@@ -60,6 +82,7 @@ std::string RadioPage::empty() const {
 
 std::string RadioPage::title() const {
     if (level_ == Menu) return "";
+    if (level_ == Typing && field_ != Term) return _("add by address");
     return level_ == List && menu_row_ == Search ? term_ : menu_name(menu_row_);
 }
 
@@ -84,7 +107,13 @@ const station_t* RadioPage::activate(int row) {
         menu_row_ = row;
         if (row == Search) {
             level_ = Typing;
+            field_ = Term;
             term_.clear();
+        } else if (row == Address) {
+            level_ = Typing;
+            field_ = Url;
+            text_.clear();
+            said_.clear();
         } else {
             open_list(row);
         }
@@ -103,6 +132,10 @@ int RadioPage::up() {
 }
 
 void RadioPage::type(uint32_t key) {
+    if (field_ != Term) {
+        type_entry(key);
+        return;
+    }
     if (key == LV_KEY_ENTER) {
         while (!term_.empty() && term_.back() == ' ') term_.pop_back();
         if (!term_.empty()) open_list(Search);
@@ -111,6 +144,54 @@ void RadioPage::type(uint32_t key) {
     } else if (key >= ' ' && key < 0x7f && term_.size() < 30 && (key != ' ' || !term_.empty())) {
         term_ += static_cast<char>(key);
     }
+}
+
+/*
+ * A station by hand: its address, then a name, and it is kept, as K keeps
+ * one from a list -- into stations.m3u, which the Tab5 reads too. The
+ * Tab5 has this as a form on its Wi-Fi portal, from before it had a
+ * keyboard on its screen; here the keyboard is there.
+ */
+void RadioPage::type_entry(uint32_t key) {
+    const size_t most = (field_ == Url ? STATION_URL_MAX : STATION_NAME_MAX) - 1;
+    if (key == LV_KEY_BACKSPACE) {
+        if (!text_.empty()) text_.pop_back();
+        return;
+    }
+    if (key != LV_KEY_ENTER) {
+        /* An address has no spaces; a name has none at its start. */
+        const bool space = key == ' ';
+        if (key >= ' ' && key < 0x7f && text_.size() < most && !(space && (field_ == Url || text_.empty()))) {
+            text_ += static_cast<char>(key);
+        }
+        return;
+    }
+    while (!text_.empty() && text_.back() == ' ') text_.pop_back();
+    if (field_ == Url) {
+        if (text_.empty()) return;
+        std::string url = text_.find("://") == std::string::npos ? "https://" + text_ : text_;
+        if (url.size() >= STATION_URL_MAX || !station_url_writable(url.c_str())) {
+            said_ = _("Only an http:// or https:// address.");
+            return;
+        }
+        url_ = url;
+        said_.clear();
+        field_ = Name;
+        text_.clear();
+        return;
+    }
+    station_t s{};
+    station_copy(s.name, sizeof s.name, text_.c_str());
+    station_copy(s.url, sizeof s.url, url_.c_str());
+    if (!station_name_ok(s.name)) s.name[0] = '\0';      /* the host, as for a pasted line */
+    if (!app::keep_station(s)) {                         /* not written, or full */
+        said_ = _("It could not be kept");
+        return;
+    }
+    said_.clear();
+    field_ = Term;
+    menu_row_ = Own;
+    open_list(Own);
 }
 
 RadioPage::Keep RadioPage::toggle_keep(int row) {
