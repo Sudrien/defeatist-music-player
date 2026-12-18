@@ -840,6 +840,13 @@ int main(void)
               "an empty partition was written: [%s]", b);
         s.partition = NULL;
 
+        /* 9054: a crossfade's seconds, stopped too, and none at 0. */
+        s.xfade = 5;
+        CHECK(mpdproto_status(&s, b, sizeof(b)) && strstr(b, "state: stop\nxfade: 5\n"),
+              "no xfade: 5 after the state: [%s]", b);
+        s.xfade = 0;
+        CHECK(mpdproto_status(&s, b, sizeof(b)) && !strstr(b, "xfade"), "xfade at 0: [%s]", b);
+
         /* Playing, everything known. MPD's field order, and nextsong
          * last, which is where MPD puts it. */
         memset(&s, 0, sizeof(s));

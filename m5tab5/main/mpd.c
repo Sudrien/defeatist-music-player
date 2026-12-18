@@ -223,6 +223,7 @@ typedef struct {
     bool        can_seek;
     bool        updating;       /* a reindex is running */
     bool        rg;             /* 5161: ReplayGain on */
+    uint8_t     xfade;          /* 9054: crossfade seconds, 0 off */
     bool        have_song;      /* song >= 0 */
     uint32_t    id;             /* the song id; 0 with no song */
     uint32_t    version;        /* the playlist version; starts at 1 */
@@ -785,6 +786,8 @@ static bool ask_act(const ctx_t *x, const ui_action_t a)
         ESP_LOGI(TAG, "client %d: %s -> %s %d at %d s", x->c->fd, x->verb, ui_action_name(kind), value, a.at_sec);
     else if (kind == UI_ACTION_REPLAYGAIN)
         ESP_LOGI(TAG, "client %d: %s -> replaygain %s", x->c->fd, x->verb, value ? "on" : "off");
+    else if (kind == UI_ACTION_CROSSFADE)                          /* 9054 */
+        ESP_LOGI(TAG, "client %d: %s -> crossfade %d s", x->c->fd, x->verb, value);
     else
         ESP_LOGI(TAG, "client %d: %s -> %s", x->c->fd, x->verb, ui_action_name(kind));
     /* uireq_press() does not block, so the wait for room that
@@ -907,7 +910,7 @@ static bool answered(mpd_cmd_kind_t k)
     case MPD_CMD_PLAYLISTADD: case MPD_CMD_PLAYLISTDELETE:            /* 5200 */
     case MPD_CMD_DELPARTITION: case MPD_CMD_MOVEOUTPUT:
     case MPD_CMD_LISTMOUNTS: case MPD_CMD_LISTNEIGHBORS:
-    case MPD_CMD_GETVOL: case MPD_CMD_PASSWORD: case MPD_CMD_CROSSFADE:   /* 5218 */
+    case MPD_CMD_GETVOL: case MPD_CMD_PASSWORD: case MPD_CMD_CROSSFADE:   /* 5218; 9054 */
     case MPD_CMD_ENABLEOUTPUT: case MPD_CMD_DISABLEOUTPUT: case MPD_CMD_TOGGLEOUTPUT:   /* 5219 */
     case MPD_CMD_SWAP: case MPD_CMD_SWAPID:   /* 5220 */
     case MPD_CMD_FINDADD: case MPD_CMD_SEARCHADD: case MPD_CMD_SEARCHADDPL:   /* 5221 */
@@ -4485,6 +4488,7 @@ static result_t run_cmd(conn_t *c, const mpd_cmd_t *cmd, int idx)
                          ? (s_update_job ? s_update_job : 1u) : 0u,
             .error = NULL,
             .partition = MPD_PARTITION,                     /* 5180 */
+            .xfade = v->xfade,                              /* 9054 */
         };
         const size_t n = mpdproto_status(&st, s_body, MPD_BODY_MAX);
         if (!n) {
@@ -4872,16 +4876,15 @@ static result_t run_cmd(conn_t *c, const mpd_cmd_t *cmd, int idx)
         return RES_ERR;
 
     case MPD_CMD_CROSSFADE: {
-        /* Tracks are not overlapped: one decoder feeds one output.
-         * `crossfade 0` asks for what already is, and is OK; anything
-         * else is refused rather than accepted and ignored, because
-         * `status` carries no `xfade` line and a client's setting would
-         * silently not stick. */
+        /* 9054: the panel's Crossfade, which 5218 predates. MPD takes
+         * any number of seconds; this has whole ones to
+         * SETTINGS_CROSSFADE_MAX, so more is that, as MPD clamps
+         * `volume`, and `status`'s `xfade` says what it became. The
+         * album switch has no verb in MPD and stays the panel's. */
         unsigned long secs;
         if (!arg_unsigned(&x, a0, UINT32_MAX, &secs)) return RES_ERR;
-        if (secs == 0) return RES_OK;
-        ack(c, MPD_ACK_UNKNOWN, idx, cmd->verb, "crossfade is not supported by this player");
-        return RES_ERR;
+        if (secs > SETTINGS_CROSSFADE_MAX) secs = SETTINGS_CROSSFADE_MAX;
+        return ask(&x, UI_ACTION_CROSSFADE, (int)secs) ? RES_OK : RES_ERR;
     }
 
     default:
@@ -5530,6 +5533,7 @@ void mpd_publish(const ui_state_t *st, const char *path, bool streaming)
     }
     n->updating = medialib_busy();
     n->rg = settings_rg_enabled();                  /* 5161 */
+    n->xfade = settings_crossfade_sec();            /* 9054 */
     /*
      * A station's Title is what is on the air, not the station's name:
      * MPD puts the ICY title in Title and the station in Name, and a
@@ -5709,6 +5713,7 @@ void mpd_publish(const ui_state_t *st, const char *path, bool streaming)
                            (n->rg ? 16 : 0)),     /* 5161: MPD raises options for it */
         .updating = n->updating,
         .elapsed_ms = n->elapsed_ms,
+        .xfade = n->xfade,                              /* 9054 */
     };
     const uint32_t ev = mpdidle_changes(&s_track, &iv, esp_timer_get_time(),
                                         tags_changed, db_changed);

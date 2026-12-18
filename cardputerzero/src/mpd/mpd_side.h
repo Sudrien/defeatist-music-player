@@ -33,6 +33,7 @@ typedef enum {
     MPDSIDE_NONE, MPDSIDE_TOGGLE, MPDSIDE_PLAY, MPDSIDE_PAUSE, MPDSIDE_NEXT, MPDSIDE_PREV,
     MPDSIDE_SEEK,           /* value: seconds */
     MPDSIDE_VOLUME, MPDSIDE_REPLAYGAIN, MPDSIDE_ORDER,
+    MPDSIDE_CROSSFADE,      /* value: seconds */
     MPDSIDE_PLAY_ID,        /* id, from `value` seconds */
     MPDSIDE_OPEN,           /* path: a station's URL, and its name in `name` */
     MPDSIDE_ADD,            /* path, at value, or at the end: -1 */
@@ -65,6 +66,7 @@ typedef struct {
     uint32_t pos_sec, len_sec;
     int volume, order;
     bool replaygain;
+    int crossfade;          /* seconds, 0 off */
     int queue_at;           /* what is heard, in the list; -1 */
 } mpdside_state_t;
 /* Says too that what has been taken is done. */

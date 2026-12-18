@@ -827,6 +827,9 @@ size_t mpdproto_status(const mpd_status_t *s, char *out, size_t cap)
         }
     }
 
+    /* 9054: whatever the state, as MPD's handle_status has it. */
+    if (s->xfade > 0) w_num(&b, "xfade", s->xfade);
+
     if (s->updating_db) w_num(&b, "updating_db", (long long)s->updating_db);
     if (s->error && s->error[0]) w_kv(&b, "error", s->error);
     if (s->last_loaded && s->last_loaded[0]) w_kv(&b, "lastloadedplaylist", s->last_loaded);   /* 5257 */

@@ -752,6 +752,7 @@ void Shell::mpd_ask(const mpdside_ask_t& a) {
     case MPDSIDE_SEEK:       engine_.seek(static_cast<uint32_t>(std::max(0, a.value))); break;
     case MPDSIDE_VOLUME:     remote_press({REMOTE_CMD_VOLUME, a.value, 0, ""}); break;
     case MPDSIDE_REPLAYGAIN: engine_.set_replaygain(a.value); break;
+    case MPDSIDE_CROSSFADE:  engine_.set_crossfade(a.value); break;
     case MPDSIDE_ORDER:      engine_.set_order(static_cast<play_order_t>(a.value)); break;
     case MPDSIDE_PLAY_ID:    if (!recording()) engine_.edit(Edit::Play, a.id, a.value); break;
     case MPDSIDE_OPEN: {
@@ -821,6 +822,7 @@ void Shell::show_mpd() {
     r.volume = muted_ ? 0 : volume_;
     r.order = engine_.order();
     r.replaygain = engine_.replaygain();
+    r.crossfade = engine_.crossfade();
     r.queue_at = on && !s.live ? s.index : -1;
     mpdside_publish(&r);
 }

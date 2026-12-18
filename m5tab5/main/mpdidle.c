@@ -148,7 +148,7 @@ uint32_t mpdidle_changes(mpd_idle_track_t *t, const mpd_idle_view_t *now,
 
     if (now->version != p->version)   f |= MPD_IDLE_PLAYLIST;
     if (now->volume != p->volume)     f |= MPD_IDLE_MIXER;
-    if (now->modes != p->modes)       f |= MPD_IDLE_OPTIONS;
+    if (now->modes != p->modes || now->xfade != p->xfade) f |= MPD_IDLE_OPTIONS;
     if (now->updating != p->updating) f |= MPD_IDLE_UPDATE;
     if (db_changed)                   f |= MPD_IDLE_DATABASE;
 

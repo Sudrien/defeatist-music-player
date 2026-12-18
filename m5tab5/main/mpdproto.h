@@ -564,9 +564,10 @@ typedef enum {
  *
  * WHAT IS DELIBERATELY NOT REPORTED, because this device has none of it
  * and MPD's own status is documented as "as applicable":
- * `lastloadedplaylist` (0.24), `mixrampdb`, `mixrampdelay` and
- * `xfade`. An absent field is read as unknown; a field reporting 0 for a
- * feature that does not exist is a claim.
+ * `lastloadedplaylist` (0.24), `mixrampdb` and `mixrampdelay`. An absent
+ * field is read as unknown; a field reporting 0 for a feature that does
+ * not exist is a claim. `xfade` is MPD's own way: there while there is a
+ * crossfade, and absent at 0 (9054).
  *
  * ELAPSED AND DURATION ARE MILLISECONDS HERE and MPD emits them to three
  * decimals, but `remote_state_t` carries whole seconds (`pos_sec`,
@@ -596,6 +597,7 @@ typedef struct {
     unsigned    updating_db;        /* 0: omitted. medialib_busy()'s job id */
     const char *last_loaded;        /* 5257: `lastloadedplaylist`, 0.24; NULL or "" omitted */
     const char *error;              /* NULL or "": omitted */
+    int         xfade;              /* 9054: seconds; 0 omitted, as MPD */
     /* 5180: the partition's name, after `consume` as MPD 0.22 has it.
      * NULL or "": omitted, which is how a 0.20 server looked. */
     const char *partition;

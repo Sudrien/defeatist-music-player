@@ -166,6 +166,7 @@ typedef struct {
     uint8_t  modes;
     bool     updating;      /* a reindex is running */
     int32_t  elapsed_ms;    /* <0 unknown */
+    uint8_t  xfade;         /* 9054: seconds; `options`, as MPD raises it */
 } mpd_idle_view_t;
 
 /*

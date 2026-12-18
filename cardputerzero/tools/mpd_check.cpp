@@ -50,6 +50,7 @@ static void pass() {
             mpdside_done(a.seq, MPDSIDE_GONE, 0);
         }
         if (a.kind == MPDSIDE_VOLUME) s_state.volume = a.value;
+        if (a.kind == MPDSIDE_CROSSFADE) s_state.crossfade = a.value;
     }
     mpdside_publish(&s_state);
 }
@@ -187,6 +188,20 @@ static void leaving(const fs::path& list) {
     CHECK(until([] { return !mpdside_running(); }) && !Client().ok, "still there when off");
 }
 
+/* `crossfade` sets Settings' Crossfade, to 12 s at most, and `status` says
+ * what it is, as MPD does: an xfade line while there is one. */
+static void crossfade() {
+    Client c;
+    CHECK(has(c.answer(), "OK MPD"), "not greeted");
+    CHECK(c.say("crossfade 5") == "OK\n", "crossfade 5");
+    CHECK(s_state.crossfade == 5, "set to %d", s_state.crossfade);
+    CHECK(has(c.say("status"), "\nxfade: 5\n"), "status has no xfade: 5");
+    CHECK(c.say("crossfade 30") == "OK\n" && s_state.crossfade == 12, "30 is %d", s_state.crossfade);
+    CHECK(c.say("crossfade 0") == "OK\n" && s_state.crossfade == 0, "0 is %d", s_state.crossfade);
+    CHECK(!has(c.say("status"), "xfade"), "an xfade line with none");
+    CHECK(has(c.say("crossfade x"), "ACK"), "crossfade x taken");
+}
+
 int main(int argc, char** argv) {
     if (argc != 3) return 2;
     compat_log_level = ESP_LOG_NONE;
@@ -220,6 +235,7 @@ int main(int argc, char** argv) {
         const fs::path list = home / ".config/defeatist/mpd_addresses";
         who(list);
         library(home);
+        crossfade();
         leaving(list);
     }
     fs::remove_all(home);

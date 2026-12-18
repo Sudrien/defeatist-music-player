@@ -265,6 +265,8 @@ int main(void)
         CHECK(mpdidle_changes(&t, &v, now += 100000, false, false) == MPD_IDLE_MIXER, "volume");
         v.modes = 2;
         CHECK(mpdidle_changes(&t, &v, now += 100000, false, false) == MPD_IDLE_OPTIONS, "modes");
+        v.xfade = 3;            /* 9054 */
+        CHECK(mpdidle_changes(&t, &v, now += 100000, false, false) == MPD_IDLE_OPTIONS, "crossfade");
         v.updating = true;
         CHECK(mpdidle_changes(&t, &v, now += 100000, false, false) == MPD_IDLE_UPDATE,
               "a reindex starting is update");

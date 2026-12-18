@@ -2511,3 +2511,34 @@ pages; on an MPD app's question, the card, an exit, a short Esc as no, and the
 question still there after a hold let go early. The six languages fit. ctest under
 ASan; the arm64 package builds. *Not checked:* a board; the browser's question and
 Bluetooth's, which go the same way as MPD's.
+
+### 9051-9053 -- cardputerzero/: crossfade
+
+The Tab5's crossfade, in the CardputerZero's ring rather than between two
+rings: when the next track's first block comes, `wpos_` goes back over the end
+of the one before (decoded seconds ahead) and `push()` mixes into it, equal
+power. 9052 adds the rate-change dip, which is not a mix: the outgoing track
+down over half the setting, already in the ring, and the incoming up over the
+other half as it is pushed. 9053 adds `xfade_match()`'s level trim with
+ReplayGain off. Each patch's message has its limits; these entries were left
+out of them and are here.
+
+### 9054 -- MPD's crossfade, both players
+
+5218 refused `crossfade` other than 0, because there was no crossfade then.
+There has been one since 5269, and the browser page set it; MPD did not.
+
+- `crossfade N` asks for `UI_ACTION_CROSSFADE`, the browser page's, clamped to
+  `SETTINGS_CROSSFADE_MAX` as MPD clamps `volume`. MPD takes any seconds; what
+  it became is in `status`.
+- `status` has `xfade: N` while it is not 0, whatever the state, and none at 0,
+  as MPD's `handle_status`. The idle view carries it, so a change raises
+  `options`, as MPD's does.
+- The album switch has no MPD verb and stays the panel's.
+- The CardputerZero builds the same `mpd.c`: `mpd_side.c` takes the press as
+  `MPDSIDE_CROSSFADE` and answers `settings_crossfade_sec()` from what the
+  screen publishes.
+
+*Checked:* texttest mpdproto and mpdidle; the CardputerZero's `mpd_check`
+(5, 30 as 12, 0 and no line, a word refused) and ctest. *Not checked:* an
+`idf.py build` (no IDF here; `mpd.c` built for the PC), a board, an MPD app.

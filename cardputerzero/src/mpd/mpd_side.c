@@ -38,6 +38,7 @@ static approve_pending_t s_pend;
 static char s_addresses[4096];
 static bool s_up, s_again, s_then;          /* s_then: the drive is to be gone through next */
 static bool s_rg;
+static int s_xfade;          /* seconds; Settings' Crossfade */
 static int s_order = PLAY_ORDER_ALL, s_queue_at = -1;
 static station_t s_station;                 /* what plays */
 
@@ -72,6 +73,7 @@ bool hotspot_ip(char *out, size_t n) { (void)out; (void)n; return false; }
 bool wifi_ntp_synced(void) { return time(NULL) > 1700000000; }      /* the board has been told, if it is not the past */
 int64_t settings_now(void) { return (int64_t)time(NULL); }
 bool settings_rg_enabled(void) { return s_rg; }
+uint8_t settings_crossfade_sec(void) { return (uint8_t)s_xfade; }
 play_order_t browser_order(void) { return (play_order_t)s_order; }
 const char *ui_action_name(ui_action_kind_t k)
 {
@@ -283,6 +285,7 @@ bool mpdside_take(mpdside_ask_t *a)
     case UI_ACTION_SEEK_SEC:   a->kind = MPDSIDE_SEEK; break;
     case UI_ACTION_VOLUME:     a->kind = MPDSIDE_VOLUME; break;
     case UI_ACTION_REPLAYGAIN: a->kind = MPDSIDE_REPLAYGAIN; break;
+    case UI_ACTION_CROSSFADE:  a->kind = MPDSIDE_CROSSFADE; break;
     case UI_ACTION_ORDER:      a->kind = MPDSIDE_ORDER; break;
     case UI_ACTION_PLAY_ID:
         a->kind = MPDSIDE_PLAY_ID;
@@ -337,6 +340,7 @@ void mpdside_publish(const mpdside_state_t *s)
 {
     static char shown[4096];
     s_rg = s->replaygain;
+    s_xfade = s->crossfade;
     s_order = s->order;
     s_queue_at = s->queue_at;
     if (s->station) {

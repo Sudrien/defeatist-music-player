@@ -544,8 +544,12 @@ behaviour, and all of it is outside mpd.c:
   and file size over bitrate is refused); other tags (composer,
   performer, the sort tags, MusicBrainz ids) are still not kept.
 
+`crossfade N` sets the player's crossfade, to 12 s at most, and `status` has
+`xfade` while there is one (9054). The player's switch for crossfading within
+an album has no MPD verb, and stays on the device.
+
 Refused on purpose, each with its reason: turning the one output off,
-crossfade and MixRamp other than off, a second partition, mounting,
+MixRamp other than off, a second partition, mounting,
 `prio`/`prioid` (the player's random has no use for them), `rangeid`,
 `addtagid`/`cleartagid` (MPD's own answer for a local file), `kill`,
 `config` (local clients only, and every client is TCP), `sticker` (no
