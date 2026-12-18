@@ -6,7 +6,7 @@ La plupart des lecteurs multimédias pour le M5Stack Tab5 vous demandent d'abord
 
 Le but de ce projet est de tirer tout le potentiel de ce matériel sans le modifier. Pas de soudure, pas d'accessoire qu'on ne puisse retirer ensuite. Tous les formats qu'un ESP32-P4 v1.3 peut raisonnablement gérer sans connaître de secrets.
 
-> Ceci est une traduction automatique ; la version de référence est l'anglaise, [README.md](README.md). Pour les étiquettes courtes de l'écran, voir [ABBREVIATIONS.fr.md](../ABBREVIATIONS.fr.md).
+> Ceci est une traduction automatique ; la version de référence est l'anglaise, [README.md](README.md). Pour les étiquettes courtes de l'écran, voir [ABBREVIATIONS.fr.md](ABBREVIATIONS.fr.md).
 
 ![](../screenshots/IMG_20261001_151110_126.jpg)
 
@@ -49,7 +49,7 @@ Le but de ce projet est de tirer tout le potentiel de ce matériel sans le modif
 - Morceau suivant
 - Mise en veille de l'écran
 - Glisser pour se déplacer dans le morceau. Dans tous les formats de la liste ci-dessus.
-- Le bouton d'ordre de lecture fait défiler ONE / ALL / RPT / EAT / RND / RPT1 — ce que fait chacun, et toutes les autres étiquettes courtes de l'écran, est dans [ABBREVIATIONS.fr.md](../ABBREVIATIONS.fr.md).
+- Le bouton d'ordre de lecture fait défiler ONE / ALL / RPT / EAT / RND / RPT1 — ce que fait chacun, et toutes les autres étiquettes courtes de l'écran, est dans [ABBREVIATIONS.fr.md](ABBREVIATIONS.fr.md).
 - Forme d'onde du volume sur la barre de progression. Je trouvais ça cool.
 - Prise en charge de l'USB Audio Class (UAC) — ce dongle « ajouter un casque Bluetooth à ma PS5 » marche ici aussi. Port USB-A uniquement.
 - La pause coupe l'alimentation de l'ampli.

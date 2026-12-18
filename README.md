@@ -49,7 +49,7 @@ move between them.
 
 ## Documents
 
-- [ABBREVIATIONS.md](ABBREVIATIONS.md): the short labels on the Tab5's
+- [m5tab5/ABBREVIATIONS.md](m5tab5/ABBREVIATIONS.md): the short labels on the Tab5's
   screen, and every setting
 - [stations.m3u.example](stations.m3u.example): a station list to start from
 - [MPD.md](MPD.md) and [MEDIA-INDEX.md](MEDIA-INDEX.md): how the MPD

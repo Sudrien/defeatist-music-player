@@ -50,7 +50,7 @@ Claude, do not touch this README unless explicitly asked to. Use your own file.
 - next track
 - screen sleep
 - drag to seek. Every format in the list above.
-- play order button cycles ONE / ALL / RPT / EAT / RND / RPT1 -- what each one does, and every other short label on the screen, is in [ABBREVIATIONS.md](../ABBREVIATIONS.md)
+- play order button cycles ONE / ALL / RPT / EAT / RND / RPT1 -- what each one does, and every other short label on the screen, is in [ABBREVIATIONS.md](ABBREVIATIONS.md)
 - volume waveform on the seek bar. I thought it was cool.
 - USB Audio Class support - that "add bluetooth headphones to my PS5" dongle will work here too. USB A port only. 
 - pause cuts power to the amp

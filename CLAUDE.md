@@ -16,8 +16,8 @@ components/, cmake/, tools/, texttest/, i18n/, test_audio_files/,
 test_art_files/, partitions.csv, sdkconfig.defaults and
 dependencies.lock. Paths below that name those -- `main/...`,
 `make -C texttest`, `./tools/fetch_vendored.sh` -- are relative to it, and
-`idf.py` runs there, and its README.md (and the six translations) is
-there too. The top-level README.md is the project's front page, over both
+`idf.py` runs there, and its README.md and ABBREVIATIONS.md (each with
+six translations) are there too. The top-level README.md is the project's front page, over both
 players; the other documents, screenshots/ and stations.m3u.example stay
 at the top. ARCHITECTURE.md's history keeps
 the paths as they were when it was written.
@@ -239,7 +239,7 @@ build of the player on this branch.
 has merged and is deleted; patches go to main, numbered in the 8000
 series, and no branches are made.
 
-**`ABBREVIATIONS.md` lists every short label and setting the screen
+**`m5tab5/ABBREVIATIONS.md` lists every short label and setting the screen
 shows.** A patch that adds, renames or removes one changes that file in
 the same patch.
 

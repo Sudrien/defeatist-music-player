@@ -6,7 +6,7 @@
 
 本项目的目标，是在不改动硬件的前提下榨干这台设备的潜力。不焊接，不加任何无法事后拆除的配件。凡是 ESP32-P4 v1.3 在不依赖秘技的情况下能合理处理的格式，都支持。
 
-> 本译文为机器翻译，以英文版 [README.md](README.md) 为准。屏幕上的短标签请对照 [ABBREVIATIONS.zh-CN.md](../ABBREVIATIONS.zh-CN.md)。
+> 本译文为机器翻译，以英文版 [README.md](README.md) 为准。屏幕上的短标签请对照 [ABBREVIATIONS.zh-CN.md](ABBREVIATIONS.zh-CN.md)。
 
 ![](../screenshots/IMG_20261001_151110_126.jpg)
 
@@ -49,7 +49,7 @@
 - 下一曲
 - 屏幕休眠
 - 拖动定位。上面列表里的所有格式都行。
-- 播放顺序按钮循环 ONE / ALL / RPT / EAT / RND / RPT1——每个的含义，以及屏幕上其他所有短标签，见 [ABBREVIATIONS.zh-CN.md](../ABBREVIATIONS.zh-CN.md)。
+- 播放顺序按钮循环 ONE / ALL / RPT / EAT / RND / RPT1——每个的含义，以及屏幕上其他所有短标签，见 [ABBREVIATIONS.zh-CN.md](ABBREVIATIONS.zh-CN.md)。
 - 进度条上的音量波形。我觉得挺酷。
 - USB Audio Class（UAC）支持——那种"给我的 PS5 加蓝牙耳机"的转接头在这里也能用。仅限 USB-A 口。
 - 暂停时切断功放供电。
