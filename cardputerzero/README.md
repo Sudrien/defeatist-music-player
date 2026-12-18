@@ -4,7 +4,7 @@ The player for M5Stack's CardputerZero: the Tab5's decoder and playlist,
 unchanged, with an engine, an output and a screen of its own. It plays
 folders, podcasts and internet radio. Not yet tried on a board.
 
-![Playing](screenshot/playing.png) ![A station](screenshot/listening.png) ![Files](screenshot/files.png) ![Names that start alike](screenshot/alike.png) ![Recording](screenshot/record.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![Podcast](screenshot/podcast.png) ![Speed and effects](screenshot/fx.png) ![Bluetooth](screenshot/bluetooth.png) ![In Japanese](screenshot/japanese.png)
+![Playing](screenshot/playing.png) ![A station](screenshot/listening.png) ![Files](screenshot/files.png) ![Names that start alike](screenshot/alike.png) ![Recording](screenshot/record.png) ![Settings](screenshot/settings.png) ![Radio](screenshot/stations.png) ![Podcast](screenshot/podcast.png) ![Speed and effects](screenshot/fx.png) ![Bluetooth](screenshot/bluetooth.png) ![Hotspot](screenshot/hotspot.png) ![In Japanese](screenshot/japanese.png)
 
 *Pictures from the PC build, whose battery and network are made up.*
 
@@ -156,6 +156,25 @@ Some systems have bluez-alsa running beside PipeWire, and a device connects to
 either. The app plays to the one that has it, and nothing need be turned off. If
 it says that the bluealsa service keeps the sound, the app may not talk to it:
 `sudo adduser $USER audio`, and log in again.
+
+## Hotspot
+
+Settings, *Hotspot*, makes the player a Wi-Fi network of its own, for a phone
+to open the page in a browser or an MPD app where there is no other network: a
+car, a field. Its name is the Tab5's, `Defeatist-` and four of its own; its
+password is under it, made once and kept, and Enter twice on it makes another.
+Then *Address*, `10.42.0.1`, is where the phone finds the player, and the page
+and MPD ask about it as on any network.
+
+It is NetworkManager's, which most systems have (`nmcli general` answers). While
+it is on, the network the player was on is left, as most Wi-Fi cannot be both:
+files play, radio and podcasts have no internet. It lasts only while the player
+runs. However it ends, NetworkManager forgets it and goes back to that network
+by itself, and nothing of it is left for the next start of the system. On at
+the player's exit, it comes back on at its next start.
+
+If it says *not started* with "Not authorized", the system's polkit does not let
+the player change the network; a user at the device usually may.
 
 ## Podcasts
 

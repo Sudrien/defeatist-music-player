@@ -48,6 +48,8 @@
 #include "audio_play.h"
 #include "audio_record.h"
 #include "bluetooth_page.h"
+#include "hotspot.h"
+#include "hotspot_page.h"
 #include "browser_page.h"
 #include "folder.h"
 #include "fx_page.h"
@@ -175,6 +177,8 @@ private:
     mutable BrowserPage browser_{remote_};
     mpd::Server mpd_;
     mutable MpdPage mpd_page_{mpd_};
+    platform::Hotspot hotspot_;
+    mutable HotspotPage hotspot_page_{hotspot_};
     struct MpdWait { mpdside_kind_t kind; uint32_t seq; std::vector<std::shared_ptr<engine::PlayerEngine::Edited>> edits; };
     std::deque<MpdWait> mpd_waits_;         /* changes of the list, under way */
     bool mpd_taken_ = false;                /* something is done that is not shown yet, */

@@ -28,10 +28,12 @@ en:
     "A port, then Enter:": ~
     # ui/radio_page.cpp
     "A station's name, then Enter:": ~
-    # ui/browser_page.cpp, ui/mpd_page.cpp
+    # ui/browser_page.cpp, ui/hotspot_page.cpp, ui/mpd_page.cpp
     "Address": ~
     # ui/mpd_page.cpp
     "Addresses allowed": ~
+    # ui/hotspot_page.cpp
+    "Again, for a new password": ~
     # ui/shell.cpp
     "Again, to delete it": ~
     # ui/browser_page.cpp, ui/mpd_page.cpp
@@ -92,6 +94,8 @@ en:
     "High cut": ~
     # ui/shell.cpp
     "Hold ESC for 3s to exit.": ~
+    # ui/hotspot_page.cpp, ui/shell.cpp
+    "Hotspot": ~
     # ui/shell.cpp
     "It could not be kept": ~
     # ui/shell.cpp
@@ -128,6 +132,8 @@ en:
     "Made for": ~
     # ui/record_page.cpp
     "Microphone on the jack": ~
+    # ui/hotspot_page.cpp
+    "Name": ~
     # ui/podcast_page.cpp
     "No answer. Is there a network?": ~
     # ui/shell.cpp
@@ -144,6 +150,8 @@ en:
     "Nothing playing": ~
     # ui/shell.cpp
     "Output": ~
+    # ui/hotspot_page.cpp
+    "Password": ~
     # ui/shell.cpp
     "Play": ~
     # ui/fx_page.cpp
@@ -178,6 +186,8 @@ en:
     "That address is not a podcast's feed.": ~
     # ui/bluetooth_page.cpp
     "The PIN that %s shows or was sold with, then Enter:": ~
+    # ui/hotspot_page.cpp
+    "The Wi-Fi network is left while it is on.": ~
     # ui/podcast_page.cpp
     "The address of its feed, then Enter:": ~
     # ui/shell.cpp
@@ -282,6 +292,10 @@ en:
     "mute, quieter, louder": ~
     # ui/radio_page.cpp
     "news": ~
+    # ui/hotspot_page.cpp
+    "no NetworkManager": ~
+    # ui/hotspot_page.cpp
+    "no Wi-Fi": ~
     # ui/podcast_page.cpp
     "no answer: is there a network?": ~
     # ui/bluetooth_page.cpp
@@ -294,13 +308,15 @@ en:
     "not for a station": ~
     # ui/shell.cpp
     "not ready yet": ~
+    # ui/hotspot_page.cpp
+    "not started": ~
     # ui/bluetooth_page.cpp
     "not there": ~
     # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/fx_page.cpp
     "off": ~
     # ui/radio_page.cpp
     "oldies": ~
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/hotspot_page.cpp
     "on": ~
     # ui/shell.cpp
     "one track": ~
@@ -354,6 +370,8 @@ en:
     "shuffle": ~
     # ui/shell.cpp
     "star what plays; keep a row": ~
+    # ui/hotspot_page.cpp
+    "starting": ~
     # ui/record_page.cpp
     "stereo": ~
     # ui/shell.cpp
@@ -368,6 +386,8 @@ en:
     "the port is in use": ~
     # ui/browser_page.cpp
     "the port is not allowed": ~
+    # ui/hotspot_page.cpp
+    "this Wi-Fi cannot": ~
     # ui/shell.cpp
     "up, down, left, right": ~
     # ui/shell.cpp

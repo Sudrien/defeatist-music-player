@@ -189,6 +189,7 @@ add_library(defeatist_player STATIC
     src/platform/bluealsa.cpp
     src/platform/bluetooth.cpp
     src/platform/fat_date.c
+    src/platform/hotspot.cpp
 )
 target_include_directories(defeatist_player PRIVATE "${feckless_SOURCE_DIR}/components/feckless_image_handler/include")
 target_include_directories(defeatist_player PUBLIC src/app src/engine src/net src/platform)
@@ -280,6 +281,7 @@ if(DEFEATIST_APP)
         src/ui/browser_page.cpp
         src/ui/fonts.cpp
         src/ui/fx_page.cpp
+        src/ui/hotspot_page.cpp
         src/ui/level_bar.cpp
         src/ui/list_view.cpp
         src/ui/mpd_page.cpp
@@ -385,6 +387,13 @@ target_link_libraries(bluetooth_check PRIVATE defeatist_player)
 find_program(DBUS_DAEMON dbus-daemon)
 if(DBUS_DAEMON)
     add_test(NAME bluetooth COMMAND bluetooth_check "${DBUS_DAEMON}")
+endif()
+
+add_executable(hotspot_check tools/hotspot_check.cpp)
+target_compile_options(hotspot_check PRIVATE -Wall -Wextra)
+target_link_libraries(hotspot_check PRIVATE defeatist_player)
+if(DBUS_DAEMON)
+    add_test(NAME hotspot COMMAND hotspot_check "${DBUS_DAEMON}")
 endif()
 
 add_executable(decode_check tools/decode_check.c)

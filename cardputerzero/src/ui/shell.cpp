@@ -36,7 +36,7 @@ namespace {
 
 
 /* The rows of Settings. */
-enum : int { kVolumeRow, kSleepRow, kOrderRow, kGainRow, kFadeRow, kFadeAlbumRow, kOutputRow, kBluetoothRow, kBrowserRow, kMpdRow, kSpinRow, kLanguageRow };
+enum : int { kVolumeRow, kSleepRow, kOrderRow, kGainRow, kFadeRow, kFadeAlbumRow, kOutputRow, kBluetoothRow, kBrowserRow, kMpdRow, kHotspotRow, kSpinRow, kLanguageRow };
 
 /* The keys' centres under the screen, in its pixels (the sibling apps'). */
 constexpr std::array<int, 6> kKeyX = {54, 109, 162, 213, 266, 310};
@@ -186,6 +186,7 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform
     for (size_t i = 0; i < settings.fx.size() && i < engine::Effects::Count; i++) engine_.effects().set(static_cast<int>(i), settings.fx[i] - '0');
     remote_.set(settings.remote, settings.remote_port);
     mpd_.set(settings.mpd, settings.mpd_port);
+    hotspot_page_.load(settings.hotspot, settings.hotspot_password);
     mpd_.look(true);
 
     const std::string dir = settings.folder;
@@ -255,6 +256,8 @@ void Shell::collect(app::Settings& s) const {
     s.remote_port = remote_.wanted_port();
     s.mpd = mpd_.wanted();
     s.mpd_port = mpd_.wanted_port();
+    s.hotspot = hotspot_page_.on();
+    s.hotspot_password = hotspot_page_.password();
 }
 
 /* ------------------------------------------------------------------ */
@@ -331,6 +334,7 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
         v.push_back({_("Bluetooth"), bluetooth_.summary(), false, false, Row::Opens});
         v.push_back({_("Web browser"), browser_.summary(), false, false, Row::Opens});
         v.push_back({same("MPD"), mpd_page_.summary(), false, false, Row::Opens});
+        v.push_back({_("Hotspot"), hotspot_page_.summary(), false, false, Row::Opens});
         v.push_back({_("Turning cover"), playback_->spinning() ? _("on") : _("off"), false, false, n(playback_->spinning())});
         v.push_back({_("Language"), language_ < 0 ? _("as the system") : i18n_lang_name(static_cast<i18n_lang_t>(language_)), false, false,
                      Row::between(language_, -1, I18N_LANG_COUNT - 1)});
@@ -542,6 +546,7 @@ void Shell::tick() {
     remote_.look();
     show_remote();
     mpd_.look(ticks_ % 4 == 0);
+    hotspot_page_.look();
     if (!mpd_taken_) show_mpd();
     if (ticks_ % 4 == 0) look_at_drives();
     refresh_now(s);
@@ -886,7 +891,8 @@ void Shell::eat() {
 
 SettingsPage* Shell::settings_page() const {
     if (tab_ != SettingsTab) return nullptr;
-    return browser_.inside() ? static_cast<SettingsPage*>(&browser_) : mpd_page_.inside() ? &mpd_page_ : nullptr;
+    return browser_.inside() ? static_cast<SettingsPage*>(&browser_) : mpd_page_.inside() ? static_cast<SettingsPage*>(&mpd_page_)
+         : hotspot_page_.inside() ? &hotspot_page_ : nullptr;
 }
 
 SettingsPage* Shell::asking() const {
@@ -1038,7 +1044,7 @@ void Shell::page_up() {
     if (tab_ == SettingsTab) {
         SettingsPage* p = settings_page();
         row = p ? p->up() : bluetooth_.up();
-        if (!inside()) row = p == &browser_ ? kBrowserRow : p ? kMpdRow : kBluetoothRow;
+        if (!inside()) row = p == &browser_ ? kBrowserRow : p == &hotspot_page_ ? kHotspotRow : p ? kMpdRow : kBluetoothRow;
     } else {
         row = tab_ == Radio ? radio_.up() : podcast_.up();
     }
@@ -1121,8 +1127,9 @@ void Shell::change(int by, bool round) {
         refresh_page(engine_.status());
         list_->select(0);
         refresh_title();
-    } else if (i == kBrowserRow || i == kMpdRow) {
+    } else if (i == kBrowserRow || i == kMpdRow || i == kHotspotRow) {
         if (i == kMpdRow) mpd_page_.open();
+        else if (i == kHotspotRow) hotspot_page_.open();
         else browser_.open();
         refresh_page(engine_.status());
         list_->select(0);

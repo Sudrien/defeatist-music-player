@@ -2542,3 +2542,40 @@ There has been one since 5269, and the browser page set it; MPD did not.
 *Checked:* texttest mpdproto and mpdidle; the CardputerZero's `mpd_check`
 (5, 30 as 12, 0 and no line, a word refused) and ctest. *Not checked:* an
 `idf.py build` (no IDF here; `mpd.c` built for the PC), a board, an MPD app.
+
+### 9055 -- cardputerzero/: a hotspot, by NetworkManager
+
+The Tab5's hotspot (u-defeatist-0049) on a system that owns the radio:
+`platform/hotspot.cpp` asks NetworkManager over the system bus, as
+`bluetooth.cpp` asks BlueZ, on a thread and a bus connection of its own.
+
+- **What becomes of Wi-Fi when the player is gone is NetworkManager's.** The
+  profile is made with `AddAndActivateConnection2` and the options
+  `persist: volatile` (never written down, gone when it ends) and
+  `bind-activation: dbus-client` (it ends when the connection that asked
+  leaves the bus). Esc, a crash, a kill and a flat battery all end it, and
+  NetworkManager goes back to its own network. There is no undo for the app to
+  run, and nothing for the next boot.
+- **That connection is held for the program's life**, the hotspot's thread's,
+  not opened per call: a connection that closed would take the hotspot with
+  it.
+- **WPA2 and a password on the screen**, where the Tab5 is open and asks about
+  each phone: NetworkManager's access point gives no say over who joins. The
+  page's and MPD's asking still stand. The password is eight of 31 letters
+  and digits with none like another, `getrandom()`'s, kept in the settings.
+- **`connection.permissions` is this user**, which is what polkit is asked
+  about (`settings.modify.own` rather than `.system`). A refusal is shown as
+  NetworkManager words it.
+- `ipv4.method shared`: NetworkManager's DHCP and DNS, at 10.42.0.1. `lan.cpp`
+  reads the interface, so phones there are on the player's own network.
+- Ended by the system (another network chosen, the radio off) it says *not
+  started* and tries again in 10 s while wanted, as `hotspot.c` does.
+- The name is `portalweb_ap_name()` of the Wi-Fi's address, the Tab5's.
+
+*Checked:* `hotspot_check`, against a NetworkManager of its own on a private
+bus: what is asked for, field by field; up and its address; another password
+ends and starts it; ended by the system; off; on again at once; ended with the
+program; refused; a Wi-Fi that cannot be an access point; no NetworkManager.
+A picture, `screenshot/hotspot.png`, from `screenshots.sh` with the same mock.
+ctest. *Not checked:* a board, a real NetworkManager, its polkit, a phone
+joining; the arm64 build.

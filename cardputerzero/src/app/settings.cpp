@@ -40,6 +40,8 @@ void Settings::load() {
         else if (k == "remote") remote = v == "1";
         else if (k == "fx") fx = v;
         else if (k == "mpd") mpd = v == "1";
+        else if (k == "hotspot") hotspot = v == "1";
+        else if (k == "hotspot_password") hotspot_password = v;
         else if (k == "remote_port" || k == "mpd_port") {
             if (const int p = std::atoi(v.c_str()); p > 0 && p < 65536) (k == "mpd_port" ? mpd_port : remote_port) = p;
         }
@@ -58,7 +60,7 @@ bool Settings::save() const {
             const std::string k = line.substr(0, line.find('='));
             if (k != "volume" && k != "order" && k != "replaygain" && k != "language" && k != "folder" && k != "track" &&
                 k != "station" && k != "station_name" && k != "remote" && k != "remote_port" && k != "mpd" && k != "mpd_port" && k != "fx" && k != "spin" &&
-                k != "crossfade" && k != "crossfade_album") kept.push_back(line);
+                k != "crossfade" && k != "crossfade_album" && k != "hotspot" && k != "hotspot_password") kept.push_back(line);
         }
     }
     FILE* f = std::fopen(tmp.c_str(), "w");
@@ -68,6 +70,8 @@ bool Settings::save() const {
                  remote_port, mpd, mpd_port);
     std::fprintf(f, "spin=%d\ncrossfade=%d\ncrossfade_album=%d\n", spin, crossfade, crossfade_album);
     if (!fx.empty()) std::fprintf(f, "fx=%s\n", fx.c_str());
+    std::fprintf(f, "hotspot=%d\n", hotspot);
+    if (!hotspot_password.empty() && hotspot_password.find('\n') == std::string::npos) std::fprintf(f, "hotspot_password=%s\n", hotspot_password.c_str());
     if (!language.empty()) std::fprintf(f, "language=%s\n", language.c_str());
     /* A name with a line break in it cannot be a line. */
     if (folder.find('\n') == std::string::npos) std::fprintf(f, "folder=%s\n", folder.c_str());

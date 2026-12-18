@@ -28,6 +28,8 @@ struct Settings {
     int remote_port = 8443; /* src: chosen; below 1024 is root's */
     bool mpd = false;       /* the server for MPD's apps */
     int mpd_port = 6600;    /* MPD's */
+    bool hotspot = false;   /* the player as its own Wi-Fi network */
+    std::string hotspot_password;   /* empty: one is made */
 
     std::string fx;         /* effects.h's steps, "22202000200"; empty: flat */
 

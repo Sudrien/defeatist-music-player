@@ -12,8 +12,8 @@ app=$(cd "${1:-$here/build/pc}" && pwd)/defeatist
 out=${2:-$here/screenshot}
 files=$here/../m5tab5/test_audio_files
 t=$(mktemp -d)
-server= bus= bluez=
-trap 'kill $server $bus $bluez 2>/dev/null; rm -rf "$t"' EXIT
+server= bus= bluez= nm=
+trap 'kill $server $bus $bluez $nm 2>/dev/null; rm -rf "$t"' EXIT
 mkdir -p "$out" "$t/Music/Albums/Seven Seconds Up"
 a="$t/Music/Albums/Seven Seconds Up"
 cp "$files/06 ogg-vorbis.ogg" "$a/02 A Name a Good Deal Longer than the Screen Is Wide.ogg"
@@ -84,6 +84,9 @@ bus=$!
 while [ ! -S "$t/bus" ]; do sleep 0.1; done
 "${app%/*}/bluetooth_check" --serve &
 bluez=$!
+# And a NetworkManager, of hotspot_check's.
+"${app%/*}/hotspot_check" --serve &
+nm=$!
 mkdir -p "$t/Podcasts/The Handrail"
 printf 'url %s/feed\nThe Handrail\n' "$DEFEATIST_DIRECTORY" > "$t/Podcasts/The Handrail/.podcast"
 
@@ -110,6 +113,7 @@ shot search   3500 '6x\nattic'
 FAKECARD_TONE=1 shot record 7000 '7\w\n'
 shot settings 4500 "$album\\nv8xcc"
 shot bluetooth 9900 '8xxxxx\nx\n\w\w\wxxxxxx\n\w'
+shot hotspot  9000 '8xxxxxxxxxx\n\n'
 shot fx       7000 "$album\\n39cxcxcxxcc"
 shot help     2000 'h'
 lang=ja_JP.UTF-8 shot japanese 4500 "$album\\n8xc"

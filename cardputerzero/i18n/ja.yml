@@ -28,10 +28,12 @@ ja:
     "A port, then Enter:": "ポートを入力して Enter："
     # ui/radio_page.cpp
     "A station's name, then Enter:": "局の名前を入力して Enter："
-    # ui/browser_page.cpp, ui/mpd_page.cpp
+    # ui/browser_page.cpp, ui/hotspot_page.cpp, ui/mpd_page.cpp
     "Address": "アドレス"
     # ui/mpd_page.cpp
     "Addresses allowed": "許可したアドレス"
+    # ui/hotspot_page.cpp
+    "Again, for a new password": "もう一度で新しいパスワード"
     # ui/shell.cpp
     "Again, to delete it": "もう一度押すと削除します"
     # ui/browser_page.cpp, ui/mpd_page.cpp
@@ -92,6 +94,8 @@ ja:
     "High cut": "高域カット"
     # ui/shell.cpp
     "Hold ESC for 3s to exit.": "Esc を 3 秒長押しで終了"
+    # ui/hotspot_page.cpp, ui/shell.cpp
+    "Hotspot": "ホットスポット"
     # ui/shell.cpp
     "It could not be kept": "保存できませんでした"
     # ui/shell.cpp
@@ -128,6 +132,8 @@ ja:
     "Made for": "本来の回転数"
     # ui/record_page.cpp
     "Microphone on the jack": "ジャックのマイク"
+    # ui/hotspot_page.cpp
+    "Name": "名前"
     # ui/podcast_page.cpp
     "No answer. Is there a network?": "応答がありません。ネットワークにつながっていますか？"
     # ui/shell.cpp
@@ -144,6 +150,8 @@ ja:
     "Nothing playing": "再生していません"
     # ui/shell.cpp
     "Output": "出力"
+    # ui/hotspot_page.cpp
+    "Password": "パスワード"
     # ui/shell.cpp
     "Play": "再生順"
     # ui/fx_page.cpp
@@ -178,6 +186,8 @@ ja:
     "That address is not a podcast's feed.": "そのアドレスはポッドキャストのフィードではありません。"
     # ui/bluetooth_page.cpp
     "The PIN that %s shows or was sold with, then Enter:": "%s に表示された、または付属の PIN を入れて Enter："
+    # ui/hotspot_page.cpp
+    "The Wi-Fi network is left while it is on.": "オンの間は Wi-Fi ネットワークから切断されます。"
     # ui/podcast_page.cpp
     "The address of its feed, then Enter:": "フィードのアドレスを入力して Enter："
     # ui/shell.cpp
@@ -282,6 +292,10 @@ ja:
     "mute, quieter, louder": "消音、音量を下げる、上げる"
     # ui/radio_page.cpp
     "news": "ニュース"
+    # ui/hotspot_page.cpp
+    "no NetworkManager": "NetworkManager なし"
+    # ui/hotspot_page.cpp
+    "no Wi-Fi": "Wi-Fi なし"
     # ui/podcast_page.cpp
     "no answer: is there a network?": "応答なし。ネットワークは？"
     # ui/bluetooth_page.cpp
@@ -294,13 +308,15 @@ ja:
     "not for a station": "放送局では使えません"
     # ui/shell.cpp
     "not ready yet": "準備中"
+    # ui/hotspot_page.cpp
+    "not started": "開始できず"
     # ui/bluetooth_page.cpp
     "not there": "なし"
     # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/fx_page.cpp
     "off": "オフ"
     # ui/radio_page.cpp
     "oldies": "オールディーズ"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/hotspot_page.cpp
     "on": "オン"
     # ui/shell.cpp
     "one track": "1 曲だけ"
@@ -354,6 +370,8 @@ ja:
     "shuffle": "シャッフル"
     # ui/shell.cpp
     "star what plays; keep a row": "再生中に星、行を保存"
+    # ui/hotspot_page.cpp
+    "starting": "開始中"
     # ui/record_page.cpp
     "stereo": "ステレオ"
     # ui/shell.cpp
@@ -368,6 +386,8 @@ ja:
     "the port is in use": "ポートは使用中です"
     # ui/browser_page.cpp
     "the port is not allowed": "ポートは許可されていません"
+    # ui/hotspot_page.cpp
+    "this Wi-Fi cannot": "この Wi-Fi は不可"
     # ui/shell.cpp
     "up, down, left, right": "上、下、左、右"
     # ui/shell.cpp

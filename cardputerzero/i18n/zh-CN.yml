@@ -28,10 +28,12 @@ zh-CN:
     "A port, then Enter:": "输入端口，然后按 Enter："
     # ui/radio_page.cpp
     "A station's name, then Enter:": "电台名称，然后按 Enter："
-    # ui/browser_page.cpp, ui/mpd_page.cpp
+    # ui/browser_page.cpp, ui/hotspot_page.cpp, ui/mpd_page.cpp
     "Address": "地址"
     # ui/mpd_page.cpp
     "Addresses allowed": "已允许的地址"
+    # ui/hotspot_page.cpp
+    "Again, for a new password": "再按一次换新密码"
     # ui/shell.cpp
     "Again, to delete it": "再按一次即可删除"
     # ui/browser_page.cpp, ui/mpd_page.cpp
@@ -92,6 +94,8 @@ zh-CN:
     "High cut": "高频切除"
     # ui/shell.cpp
     "Hold ESC for 3s to exit.": "按住 Esc 3 秒退出"
+    # ui/hotspot_page.cpp, ui/shell.cpp
+    "Hotspot": "共享网络"
     # ui/shell.cpp
     "It could not be kept": "无法保存"
     # ui/shell.cpp
@@ -128,6 +132,8 @@ zh-CN:
     "Made for": "原转速"
     # ui/record_page.cpp
     "Microphone on the jack": "耳机孔麦克风"
+    # ui/hotspot_page.cpp
+    "Name": "名称"
     # ui/podcast_page.cpp
     "No answer. Is there a network?": "没有响应。网络连接了吗？"
     # ui/shell.cpp
@@ -144,6 +150,8 @@ zh-CN:
     "Nothing playing": "未在播放"
     # ui/shell.cpp
     "Output": "输出"
+    # ui/hotspot_page.cpp
+    "Password": "密码"
     # ui/shell.cpp
     "Play": "播放顺序"
     # ui/fx_page.cpp
@@ -178,6 +186,8 @@ zh-CN:
     "That address is not a podcast's feed.": "该地址不是播客订阅源。"
     # ui/bluetooth_page.cpp
     "The PIN that %s shows or was sold with, then Enter:": "输入 %s 显示或附带的 PIN，然后按 Enter："
+    # ui/hotspot_page.cpp
+    "The Wi-Fi network is left while it is on.": "开启期间会断开原来的 Wi-Fi 网络。"
     # ui/podcast_page.cpp
     "The address of its feed, then Enter:": "订阅源地址，然后按 Enter："
     # ui/shell.cpp
@@ -282,6 +292,10 @@ zh-CN:
     "mute, quieter, louder": "静音、减小、增大音量"
     # ui/radio_page.cpp
     "news": "新闻"
+    # ui/hotspot_page.cpp
+    "no NetworkManager": "无 NetworkManager"
+    # ui/hotspot_page.cpp
+    "no Wi-Fi": "无 Wi-Fi"
     # ui/podcast_page.cpp
     "no answer: is there a network?": "无响应：有网络吗？"
     # ui/bluetooth_page.cpp
@@ -294,13 +308,15 @@ zh-CN:
     "not for a station": "电台不可用"
     # ui/shell.cpp
     "not ready yet": "尚未就绪"
+    # ui/hotspot_page.cpp
+    "not started": "未能开启"
     # ui/bluetooth_page.cpp
     "not there": "没有"
     # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/fx_page.cpp
     "off": "关"
     # ui/radio_page.cpp
     "oldies": "老歌"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/hotspot_page.cpp
     "on": "开"
     # ui/shell.cpp
     "one track": "单曲"
@@ -354,6 +370,8 @@ zh-CN:
     "shuffle": "随机"
     # ui/shell.cpp
     "star what plays; keep a row": "给当前曲目加星；保留该行"
+    # ui/hotspot_page.cpp
+    "starting": "正在开启"
     # ui/record_page.cpp
     "stereo": "立体声"
     # ui/shell.cpp
@@ -368,6 +386,8 @@ zh-CN:
     "the port is in use": "端口已被占用"
     # ui/browser_page.cpp
     "the port is not allowed": "端口不允许使用"
+    # ui/hotspot_page.cpp
+    "this Wi-Fi cannot": "此 Wi-Fi 不支持"
     # ui/shell.cpp
     "up, down, left, right": "上、下、左、右"
     # ui/shell.cpp

@@ -28,10 +28,12 @@ es:
     "A port, then Enter:": "Un puerto y Enter:"
     # ui/radio_page.cpp
     "A station's name, then Enter:": "Nombre de la emisora, luego Enter:"
-    # ui/browser_page.cpp, ui/mpd_page.cpp
+    # ui/browser_page.cpp, ui/hotspot_page.cpp, ui/mpd_page.cpp
     "Address": "Dirección"
     # ui/mpd_page.cpp
     "Addresses allowed": "Direcciones permitidas"
+    # ui/hotspot_page.cpp
+    "Again, for a new password": "Otra vez, para una contraseña nueva"
     # ui/shell.cpp
     "Again, to delete it": "Otra vez para borrarlo"
     # ui/browser_page.cpp, ui/mpd_page.cpp
@@ -92,6 +94,8 @@ es:
     "High cut": "Corte de agudos"
     # ui/shell.cpp
     "Hold ESC for 3s to exit.": "Mantén Esc 3 s para salir"
+    # ui/hotspot_page.cpp, ui/shell.cpp
+    "Hotspot": "Punto de acceso"
     # ui/shell.cpp
     "It could not be kept": "No se pudo guardar"
     # ui/shell.cpp
@@ -128,6 +132,8 @@ es:
     "Made for": "Hecho para"
     # ui/record_page.cpp
     "Microphone on the jack": "Micrófono de la toma"
+    # ui/hotspot_page.cpp
+    "Name": "Nombre"
     # ui/podcast_page.cpp
     "No answer. Is there a network?": "Sin respuesta. ¿Hay red?"
     # ui/shell.cpp
@@ -144,6 +150,8 @@ es:
     "Nothing playing": "No suena nada"
     # ui/shell.cpp
     "Output": "Salida"
+    # ui/hotspot_page.cpp
+    "Password": "Contraseña"
     # ui/shell.cpp
     "Play": "Orden"
     # ui/fx_page.cpp
@@ -178,6 +186,8 @@ es:
     "That address is not a podcast's feed.": "Esa dirección no es el feed de un pódcast."
     # ui/bluetooth_page.cpp
     "The PIN that %s shows or was sold with, then Enter:": "El PIN que muestra %s o con el que se vendió, y luego Intro:"
+    # ui/hotspot_page.cpp
+    "The Wi-Fi network is left while it is on.": "Se deja la red Wi-Fi mientras está activo."
     # ui/podcast_page.cpp
     "The address of its feed, then Enter:": "La dirección de su feed, luego Enter:"
     # ui/shell.cpp
@@ -282,6 +292,10 @@ es:
     "mute, quieter, louder": "silencio, más bajo, más alto"
     # ui/radio_page.cpp
     "news": "noticias"
+    # ui/hotspot_page.cpp
+    "no NetworkManager": "sin NetworkManager"
+    # ui/hotspot_page.cpp
+    "no Wi-Fi": "sin Wi-Fi"
     # ui/podcast_page.cpp
     "no answer: is there a network?": "sin respuesta: ¿hay red?"
     # ui/bluetooth_page.cpp
@@ -294,13 +308,15 @@ es:
     "not for a station": "no en una emisora"
     # ui/shell.cpp
     "not ready yet": "aún no está lista"
+    # ui/hotspot_page.cpp
+    "not started": "no iniciado"
     # ui/bluetooth_page.cpp
     "not there": "no hay"
     # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/fx_page.cpp
     "off": "no"
     # ui/radio_page.cpp
     "oldies": "clásicos de antes"
-    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/mpd_page.cpp
+    # ui/bluetooth_page.cpp, ui/browser_page.cpp, ui/hotspot_page.cpp
     "on": "sí"
     # ui/shell.cpp
     "one track": "una pista"
@@ -354,6 +370,8 @@ es:
     "shuffle": "aleatorio"
     # ui/shell.cpp
     "star what plays; keep a row": "estrella a lo que suena; guardar fila"
+    # ui/hotspot_page.cpp
+    "starting": "iniciando"
     # ui/record_page.cpp
     "stereo": "estéreo"
     # ui/shell.cpp
@@ -368,6 +386,8 @@ es:
     "the port is in use": "el puerto está en uso"
     # ui/browser_page.cpp
     "the port is not allowed": "puerto no permitido"
+    # ui/hotspot_page.cpp
+    "this Wi-Fi cannot": "este Wi-Fi no puede"
     # ui/shell.cpp
     "up, down, left, right": "arriba, abajo, izquierda, derecha"
     # ui/shell.cpp
