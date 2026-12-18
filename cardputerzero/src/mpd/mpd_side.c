@@ -13,7 +13,7 @@
 #include "browser.h"
 #include "cuedir.h"
 #include "decoder.h"
-#include "hotspot.h"
+#include "../../../m5tab5/main/hotspot.h"       /* src/platform has one too */
 #include "m3uline.h"
 #include "medialib.h"
 #include "mpd.h"
