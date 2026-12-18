@@ -2119,7 +2119,7 @@ void browser_draw(void)
 
 browser_result_t browser_touch(bool down, int x, int y)
 {
-    browser_result_t res = { BROWSER_NONE, NULL, -1 };
+    browser_result_t res = { BROWSER_NONE, NULL, -1, NULL };
     const bool tapped = down && !s_was_down;
     s_was_down = down;
 
