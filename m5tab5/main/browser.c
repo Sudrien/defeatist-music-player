@@ -37,6 +37,7 @@
 #include "hotspot.h"          /* u-defeatist-0053 */
 #include "poddl.h"            /* 8020 */
 #include "podpath.h"          /* 8020 */
+#include "stationform.h"      /* 9058 */
 
 static const char *TAG = "tab5_browser";
 
@@ -327,6 +328,30 @@ void browser_set_order(play_order_t o)
     s_dirty = true;
 }
 bool browser_is_open(void) { return s_open; }
+
+/*
+ * 9058: the station form, over the whole chooser while it is open. The
+ * radio menu's "Type a station's address..." row opens it; Cancel and
+ * Save close it, and Save hands the pair on as BROWSER_SAVE_STATION.
+ * The pair is copied out of the form, so the result's pointers outlive
+ * the next stationform_begin().
+ */
+static stationform_t s_sf;
+static bool s_sf_open;
+static char s_sf_url[STATION_URL_MAX];
+static char s_sf_name[STATION_NAME_MAX];
+
+static void sf_open(void)
+{
+    memset(&s_sf, 0, sizeof s_sf);
+    stationform_fit(&s_sf, 0, 0, gfx_w(), gfx_h());
+    s_sf.bg = C_BG; s_sf.row = C_ROW; s_sf.field = C_TAB_OFF; s_sf.key = C_BTN; s_sf.text = C_TEXT;
+    s_sf.dim = C_DIM; s_sf.edge = C_RULE; s_sf.go = C_HAVE; s_sf.bad = C_ACCENT; s_sf.on = C_HAVE;
+    stationform_begin(&s_sf);
+    s_sf_open = true;
+    s_dirty = true;
+    ESP_LOGI(TAG, "add a station: the form");
+}
 
 static int rows_visible(void)
 {
@@ -1277,6 +1302,7 @@ void browser_open(const char *start)
 void browser_close(void)
 {
     s_open = false;
+    s_sf_open = false;                  /* 9058 */
     entries_free();
 }
 
@@ -1756,6 +1782,11 @@ void browser_draw(void)
 
     const int w = gfx_w(), h = gfx_h();
     gfx_fill_rect(0, 0, w, h, C_BG);
+    if (s_sf_open) {                    /* 9058 */
+        stationform_draw(&s_sf);
+        gfx_blit(0, h);
+        return;
+    }
 
     /*
      * Four tabs (8008: PODCAST, beside RADIO), and the arithmetic is
@@ -2093,6 +2124,31 @@ browser_result_t browser_touch(bool down, int x, int y)
     s_was_down = down;
 
     if (!s_open) return res;
+
+    /* 9058: the station form has the whole screen while it is open. */
+    if (s_sf_open) {
+        if (!tapped) return res;
+        switch (stationform_tap(&s_sf, x, y)) {
+        case STATIONFORM_NONE:
+            return res;
+        case STATIONFORM_CLOSE:
+            ESP_LOGI(TAG, "add a station: cancelled");
+            s_sf_open = false;
+            break;
+        case STATIONFORM_SAVE:
+            snprintf(s_sf_url, sizeof s_sf_url, "%s", s_sf.url);
+            snprintf(s_sf_name, sizeof s_sf_name, "%s", s_sf.name);
+            s_sf_open = false;
+            res.kind = BROWSER_SAVE_STATION;
+            res.path = s_sf_url;
+            res.name = s_sf_name;
+            break;
+        case STATIONFORM_REDRAW:
+            break;
+        }
+        s_dirty = true;
+        return res;
+    }
 
     const int w = gfx_w(), h = gfx_h();
     const int rows = rows_visible();
@@ -2448,9 +2504,13 @@ browser_result_t browser_touch(bool down, int x, int y)
          * radiobrowser.h's business -- this asks whether it is a fetch
          * and passes the number on.
          */
+        if (i == RADIOBROWSER_MENU_TYPE) {     /* 9058: drawn here, not a request */
+            sf_open();
+            return res;
+        }
         if (!radiobrowser_menu_kind(i, NULL, NULL)) {
-            /* Three rows are not fetches, and they are three different
-             * actions. radiobrowser.h names them so this does not
+            /* Four rows are not fetches; the form is above, and these
+             * are three different actions. radiobrowser.h names them so this does not
              * hard-code which number is which. */
             res.kind = (i == RADIOBROWSER_MENU_ADD) ? BROWSER_ADD_STATION
                      : (i == RADIOBROWSER_MENU_FAV) ? BROWSER_LOAD_FAVORITES

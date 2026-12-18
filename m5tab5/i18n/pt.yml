@@ -60,12 +60,16 @@ pt:
     "A Wi-Fi password is 8 to 63 characters, or 64 hex digits.": "Uma senha de Wi-Fi tem de 8 a 63 caracteres, ou 64 dígitos hexadecimais."
     # remote.html
     "A key and a secret are letters, digits and punctuation, with no spaces.": "A chave e o segredo são letras, números e pontuação, sem espaços."
+    # stationform.c
+    "A name for the list, or none for the address's host.": "Um nome para a lista, ou nenhum para o host do endereço."
     # netform.c, portal.c, remote.c
     "A network name is 1 to 32 characters.": "Um nome de rede tem de 1 a 32 caracteres."
     # fonts.c
     "A podcast is\ndownloading; asked\nagain after it.": "Um podcast está\nbaixando; perguntará\ndepois."
     # panel.c
     "A sign-in page opens with the form.": "Abre uma página de login com o formulário."
+    # stationform.c
+    "A station's name cannot start with #.": "O nome de uma rádio não pode começar com #."
     # sleeppage.c
     "A tap anywhere brings it back, and does not press anything.": "Um toque em qualquer lugar a traz de volta, sem apertar nada."
     # remote.html
@@ -86,6 +90,8 @@ pt:
     "Add a network": "Adicionar rede"
     # panel.c
     "Add a radio station to the card.": "Adicione uma rádio ao cartão."
+    # stationform.c
+    "Add a station": "Adicionar uma rádio"
     # radiobrowser.h
     "Add a station by phone…": "Adicionar rádio pelo celular…"
     # remote.html
@@ -98,6 +104,8 @@ pt:
     "Added to %s on the card. The name is optional — without one the station is listed by its address.": "Adicionada a %s no cartão. O nome é opcional: sem ele, a rádio aparece pelo endereço."
     # remote.html
     "Adding…": "Adicionando…"
+    # stationform.c
+    "Address": "Endereço"
     # sleeppage.c
     "After this long with nothing playing, recording or touched. Not while music plays.": "Depois desse tempo sem tocar, gravar nem ser tocado. Nunca com música tocando."
     # sleeppage.c
@@ -162,7 +170,7 @@ pt:
     "CHRG %d%%": "CARR %d%%"
     # panel.c, sleeppage.c
     "CLOSE": "FECHAR"
-    # netform.c, ui.c
+    # netform.c, stationform.c, ui.c
     "Cancel": "Cancelar"
     # remote.html
     "Cancel and delete": "Cancelar e apagar"
@@ -352,7 +360,7 @@ pt:
     "Move up": "Subir"
     # ui.c
     "NO BATT": "SEM BAT"
-    # portal.c, remote.html
+    # portal.c, stationform.c, remote.html
     "Name": "Nome"
     # panel.c
     "Needed for internet radio and the clock.": "Necessário para a rádio pela internet e o relógio."
@@ -432,6 +440,8 @@ pt:
     "On the player, tap Allow if it shows this code. Close its settings or file list first if one is open.": "No player, toque em Permitir se ele mostrar este código. Se os ajustes ou a lista de arquivos estiverem abertos, feche-os antes."
     # panel.c
     "One folder counts as one album.": "Uma pasta conta como um álbum."
+    # stationform.c
+    "Only an http:// or https:// address, with no spaces.": "Só um endereço http:// ou https://, sem espaços."
     # panel.c
     "Open %s": "Abra %s"
     # panel.c
@@ -558,6 +568,8 @@ pt:
     "Same Wi-Fi as the player. %u:%02u left": "Mesmo Wi-Fi do player. Faltam %u:%02u"
     # panel.c
     "Same album": "Mesmo álbum"
+    # stationform.c
+    "Save": "Salvar"
     # panel.c
     "Saved %.32s.": "%.32s salva."
     # remote.html
@@ -716,6 +728,8 @@ pt:
     "The station went away.": "A rádio sumiu."
     # bench.c
     "The stream stopped before it started.": "O stream parou antes de começar."
+    # stationform.c
+    "The stream's address. Without http://, it is https://.": "O endereço do stream. Sem http://, é https://."
     # panel.c
     "Then it shows the address to open.": "Depois mostra o endereço a abrir."
     # panel.c
@@ -748,6 +762,8 @@ pt:
     "Turn Wi-Fi on first.": "Ligue o Wi-Fi antes."
     # player.c
     "Turning off to protect the battery. Charge it before use.": "Desligando para proteger\na bateria. Carregue-a\nantes de usar."
+    # radiobrowser.h
+    "Type a station's address…": "Digitar o endereço de uma rádio…"
     # netform.c
     "Type the network's name, then its password.": "Digite o nome da rede e depois a senha."
     # browser.c
@@ -928,7 +944,7 @@ pt:
     "sector": "setor"
     # player.c
     "slide or tap to cancel": "deslize ou toque: cancela"
-    # netform.c
+    # netform.c, stationform.c
     "space": "espaço"
     # panel.c
     "speaker": "alto-falante"
@@ -950,6 +966,8 @@ pt:
     "stopped: the volume went away": "parado: o volume sumiu"
     # player.c
     "that": "essa"
+    # player.c
+    "the card may be absent or full, or the list full": "o cartão pode estar ausente ou cheio, ou a lista cheia"
     # player.c
     "the card would not take the write": "o cartão não aceitou\na gravação"
     # player.c

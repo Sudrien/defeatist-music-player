@@ -60,12 +60,16 @@ ja:
     "A Wi-Fi password is 8 to 63 characters, or 64 hex digits.": "Wi-Fiのパスワードは8～63文字、または16進数64桁です。"
     # remote.html
     "A key and a secret are letters, digits and punctuation, with no spaces.": "キーとシークレットは英字・数字・記号のみで、空白は含みません。"
+    # stationform.c
+    "A name for the list, or none for the address's host.": "リストでの名前。空欄ならアドレスのホスト名。"
     # netform.c, portal.c, remote.c
     "A network name is 1 to 32 characters.": "ネットワーク名は1～32文字です。"
     # fonts.c
     "A podcast is\ndownloading; asked\nagain after it.": "ポッドキャストを\nダウンロード中。\n終了後に再確認。"
     # panel.c
     "A sign-in page opens with the form.": "フォーム付きの画面が開く。"
+    # stationform.c
+    "A station's name cannot start with #.": "局名は # で始められません。"
     # sleeppage.c
     "A tap anywhere brings it back, and does not press anything.": "どこかをタップすると戻る。ボタンは押されない。"
     # remote.html
@@ -86,6 +90,8 @@ ja:
     "Add a network": "ネットワーク追加"
     # panel.c
     "Add a radio station to the card.": "カードに局を追加。"
+    # stationform.c
+    "Add a station": "局を追加"
     # radiobrowser.h
     "Add a station by phone…": "スマホで局を追加…"
     # remote.html
@@ -98,6 +104,8 @@ ja:
     "Added to %s on the card. The name is optional — without one the station is listed by its address.": "カードの %s に追加されます。名前は省略できます。省略すると局はアドレスで表示されます。"
     # remote.html
     "Adding…": "追加中…"
+    # stationform.c
+    "Address": "アドレス"
     # sleeppage.c
     "After this long with nothing playing, recording or touched. Not while music plays.": "再生・録音・タッチがない状態がこの時間続いたとき。音楽の再生中は切れない。"
     # sleeppage.c
@@ -162,7 +170,7 @@ ja:
     "CHRG %d%%": "充電 %d%%"
     # panel.c, sleeppage.c
     "CLOSE": "閉じる"
-    # netform.c, ui.c
+    # netform.c, stationform.c, ui.c
     "Cancel": "キャンセル"
     # remote.html
     "Cancel and delete": "キャンセルして削除"
@@ -352,7 +360,7 @@ ja:
     "Move up": "上へ移動"
     # ui.c
     "NO BATT": "電池なし"
-    # portal.c, remote.html
+    # portal.c, stationform.c, remote.html
     "Name": "名前"
     # panel.c
     "Needed for internet radio and the clock.": "ネットラジオと時計に必要。"
@@ -432,6 +440,8 @@ ja:
     "On the player, tap Allow if it shows this code. Close its settings or file list first if one is open.": "プレーヤーにこのコードが表示されたら「許可」をタップしてください。設定やファイル一覧が開いている場合は、先に閉じてください。"
     # panel.c
     "One folder counts as one album.": "1つのフォルダを1枚のアルバムとみなす。"
+    # stationform.c
+    "Only an http:// or https:// address, with no spaces.": "http:// か https:// のアドレスのみ（空白なし）。"
     # panel.c
     "Open %s": "%s を開く"
     # panel.c
@@ -558,6 +568,8 @@ ja:
     "Same Wi-Fi as the player. %u:%02u left": "本機と同じWi-Fi。残り %u:%02u"
     # panel.c
     "Same album": "同じアルバム"
+    # stationform.c
+    "Save": "保存"
     # panel.c
     "Saved %.32s.": "%.32s を保存。"
     # remote.html
@@ -716,6 +728,8 @@ ja:
     "The station went away.": "局が消えた。"
     # bench.c
     "The stream stopped before it started.": "開始前にストリームが止まった。"
+    # stationform.c
+    "The stream's address. Without http://, it is https://.": "ストリームのアドレス。http:// がなければ https:// になります。"
     # panel.c
     "Then it shows the address to open.": "その後、開くアドレスが出る。"
     # panel.c
@@ -748,6 +762,8 @@ ja:
     "Turn Wi-Fi on first.": "先にWi-Fiをオン。"
     # player.c
     "Turning off to protect the battery. Charge it before use.": "電池を守るため電源を切る。\n使う前に充電を。"
+    # radiobrowser.h
+    "Type a station's address…": "局のアドレスを入力…"
     # netform.c
     "Type the network's name, then its password.": "ネットワーク名、次にパスワードを入力。"
     # browser.c
@@ -928,7 +944,7 @@ ja:
     "sector": "セクタ"
     # player.c
     "slide or tap to cancel": "スライドかタップで中止"
-    # netform.c
+    # netform.c, stationform.c
     "space": "スペース"
     # panel.c
     "speaker": "スピーカー"
@@ -950,6 +966,8 @@ ja:
     "stopped: the volume went away": "停止：ボリュームが外れた"
     # player.c
     "that": "その局"
+    # player.c
+    "the card may be absent or full, or the list full": "カードがないか満杯、またはリストが満杯です"
     # player.c
     "the card would not take the write": "カードが書き込みを拒否"
     # player.c

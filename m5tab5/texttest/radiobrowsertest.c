@@ -443,8 +443,22 @@ int main(void)
          * of the block would be called a fetch. Asserted because the
          * guard cannot say this about itself.
          */
+        /* 9058: the station form on the screen, a fourth action row. */
+        CHECK(radiobrowser_menu_label(RADIOBROWSER_MENU_TYPE)[0] != '\0',
+              "the type-a-station row has a label");
+        CHECK(!radiobrowser_menu_kind(RADIOBROWSER_MENU_TYPE, NULL, NULL),
+              "the type-a-station row is not a fetch");
+        CHECK(strcmp(radiobrowser_menu_label(RADIOBROWSER_MENU_TYPE),
+                     radiobrowser_menu_label(RADIOBROWSER_MENU_ADD)) != 0 &&
+              strcmp(radiobrowser_menu_label(RADIOBROWSER_MENU_TYPE),
+                     radiobrowser_menu_label(RADIOBROWSER_MENU_CARD)) != 0 &&
+              strcmp(radiobrowser_menu_label(RADIOBROWSER_MENU_TYPE),
+                     radiobrowser_menu_label(RADIOBROWSER_MENU_FAV)) != 0,
+              "the type-a-station row shares a label with another action row");
+
         CHECK(RADIOBROWSER_MENU_FAV == RADIOBROWSER_MENU_ADD + 1 &&
-              RADIOBROWSER_MENU_ADD == RADIOBROWSER_MENU_CARD + 1,
+              RADIOBROWSER_MENU_ADD == RADIOBROWSER_MENU_TYPE + 1 &&
+              RADIOBROWSER_MENU_TYPE == RADIOBROWSER_MENU_CARD + 1,
               "the action rows are not contiguous from row 0");
 
         /* Every row above the actions is a fetch, and no row below is.

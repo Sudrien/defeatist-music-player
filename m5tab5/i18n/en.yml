@@ -60,12 +60,16 @@ en:
     "A Wi-Fi password is 8 to 63 characters, or 64 hex digits.": ~
     # remote.html
     "A key and a secret are letters, digits and punctuation, with no spaces.": ~
+    # stationform.c
+    "A name for the list, or none for the address's host.": ~
     # netform.c, portal.c, remote.c
     "A network name is 1 to 32 characters.": ~
     # fonts.c
     "A podcast is\ndownloading; asked\nagain after it.": ~
     # panel.c
     "A sign-in page opens with the form.": ~
+    # stationform.c
+    "A station's name cannot start with #.": ~
     # sleeppage.c
     "A tap anywhere brings it back, and does not press anything.": ~
     # remote.html
@@ -86,6 +90,8 @@ en:
     "Add a network": ~
     # panel.c
     "Add a radio station to the card.": ~
+    # stationform.c
+    "Add a station": ~
     # radiobrowser.h
     "Add a station by phone…": ~
     # remote.html
@@ -98,6 +104,8 @@ en:
     "Added to %s on the card. The name is optional — without one the station is listed by its address.": ~
     # remote.html
     "Adding…": ~
+    # stationform.c
+    "Address": ~
     # sleeppage.c
     "After this long with nothing playing, recording or touched. Not while music plays.": ~
     # sleeppage.c
@@ -162,7 +170,7 @@ en:
     "CHRG %d%%": ~
     # panel.c, sleeppage.c
     "CLOSE": ~
-    # netform.c, ui.c
+    # netform.c, stationform.c, ui.c
     "Cancel": ~
     # remote.html
     "Cancel and delete": ~
@@ -352,7 +360,7 @@ en:
     "Move up": ~
     # ui.c
     "NO BATT": ~
-    # portal.c, remote.html
+    # portal.c, stationform.c, remote.html
     "Name": ~
     # panel.c
     "Needed for internet radio and the clock.": ~
@@ -432,6 +440,8 @@ en:
     "On the player, tap Allow if it shows this code. Close its settings or file list first if one is open.": ~
     # panel.c
     "One folder counts as one album.": ~
+    # stationform.c
+    "Only an http:// or https:// address, with no spaces.": ~
     # panel.c
     "Open %s": ~
     # panel.c
@@ -558,6 +568,8 @@ en:
     "Same Wi-Fi as the player. %u:%02u left": ~
     # panel.c
     "Same album": ~
+    # stationform.c
+    "Save": ~
     # panel.c
     "Saved %.32s.": ~
     # remote.html
@@ -716,6 +728,8 @@ en:
     "The station went away.": ~
     # bench.c
     "The stream stopped before it started.": ~
+    # stationform.c
+    "The stream's address. Without http://, it is https://.": ~
     # panel.c
     "Then it shows the address to open.": ~
     # panel.c
@@ -748,6 +762,8 @@ en:
     "Turn Wi-Fi on first.": ~
     # player.c
     "Turning off to protect the battery. Charge it before use.": "Turning off to protect\nthe battery. Charge it\nbefore use."
+    # radiobrowser.h
+    "Type a station's address…": ~
     # netform.c
     "Type the network's name, then its password.": ~
     # browser.c
@@ -928,7 +944,7 @@ en:
     "sector": ~
     # player.c
     "slide or tap to cancel": ~
-    # netform.c
+    # netform.c, stationform.c
     "space": ~
     # panel.c
     "speaker": ~
@@ -950,6 +966,8 @@ en:
     "stopped: the volume went away": ~
     # player.c
     "that": ~
+    # player.c
+    "the card may be absent or full, or the list full": ~
     # player.c
     "the card would not take the write": "the card would not take\nthe write"
     # player.c

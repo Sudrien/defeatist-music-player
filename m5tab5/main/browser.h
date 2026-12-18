@@ -86,6 +86,18 @@ typedef enum {
     BROWSER_ADD_STATION,
 
     /*
+     * 9058: a station typed on the chooser's own form (stationform.c),
+     * to be added to stations.m3u: `path` is its address and `name` its
+     * name, which may be empty. Both have passed stationlist.h's rules.
+     *
+     * Requested rather than performed: stations_append() opens the card,
+     * which ui_task must not. The chooser goes back to the radio menu,
+     * and the list with the station in it arrives through
+     * browser_stations_reloaded() when the player has written it.
+     */
+    BROWSER_SAVE_STATION,
+
+    /*
      * The radio menu's "Starred stations" row: load favorites.m3u and
      * show it as the station list.
      *
@@ -126,6 +138,8 @@ typedef struct {
     const char *path;       /* owned by browser.c, valid until the next call */
     int index;              /* BROWSER_PLAY_STREAM, _FETCH_STATIONS and
                              * _TOGGLE_FAVORITE; -1 otherwise */
+    const char *name;       /* 9058: BROWSER_SAVE_STATION's; owned by
+                             * browser.c, valid until the next call */
 } browser_result_t;
 
 /*

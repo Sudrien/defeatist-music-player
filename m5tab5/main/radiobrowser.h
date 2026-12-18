@@ -495,7 +495,7 @@ static inline bool radiobrowser_search_url(char *url, size_t url_size,
  * starred ones, with the other two lists that live on the card rather
  * than out on the network. Then the two charts, then the pinned tags.
  *
- * ROWS 0, 1 AND 2 ARE ALL ACTIONS, NOT FETCHES, which is why
+ * ROWS 0 TO 3 ARE ALL ACTIONS, NOT FETCHES, which is why
  * radiobrowser_menu_kind() answers false for them and the caller
  * switches on the row instead. The alternative -- a kind meaning "not a
  * fetch" -- would put a directory request and a web server behind the
@@ -509,28 +509,31 @@ static inline bool radiobrowser_search_url(char *url, size_t url_size,
  * fetch and the directory would be asked for a tag named after a
  * button.
  */
-#define RADIOBROWSER_MENU_ROWS  (RADIOBROWSER_TAG_COUNT + 5)
+#define RADIOBROWSER_MENU_ROWS  (RADIOBROWSER_TAG_COUNT + 6)
 
 /* The card's own list. */
 #define RADIOBROWSER_MENU_CARD  (0)
+/* 9058: the station form on this screen, stationform.c. */
+#define RADIOBROWSER_MENU_TYPE  (1)
 /* The station form, served by portal.c in PORTAL_MODE_STATION. */
-#define RADIOBROWSER_MENU_ADD   (1)
+#define RADIOBROWSER_MENU_ADD   (2)
 /* The starred ones, from favorites.m3u on the same volume. */
-#define RADIOBROWSER_MENU_FAV   (2)
+#define RADIOBROWSER_MENU_FAV   (3)
 
 /* The first tag row. The two charts sit between the actions and the
  * tags, so this is MENU_FAV + 1 + 2. Named because it was a bare 4 in
  * two places and they have to move together. */
-#define RADIOBROWSER_MENU_TAG0  (5)
+#define RADIOBROWSER_MENU_TAG0  (6)
 
 static inline const char *radiobrowser_menu_label(int row)
 {
     static const char *const tags[RADIOBROWSER_TAG_COUNT] = RADIOBROWSER_TAGS;
     if (row == RADIOBROWSER_MENU_CARD) return N_("stations.m3u on the card");
+    if (row == RADIOBROWSER_MENU_TYPE) return N_("Type a station's address…");
     if (row == RADIOBROWSER_MENU_ADD)  return N_("Add a station by phone…");
     if (row == RADIOBROWSER_MENU_FAV)  return N_("Starred stations");
-    if (row == 3) return N_("Most voted");
-    if (row == 4) return N_("Most listened");
+    if (row == RADIOBROWSER_MENU_FAV + 1) return N_("Most voted");
+    if (row == RADIOBROWSER_MENU_FAV + 2) return N_("Most listened");
     if (row >= RADIOBROWSER_MENU_TAG0 && row < RADIOBROWSER_MENU_ROWS) {
         return tags[row - RADIOBROWSER_MENU_TAG0];
     }
@@ -538,9 +541,9 @@ static inline const char *radiobrowser_menu_label(int row)
 }
 
 /*
- * What row `row` fetches. False for rows 0, 1 and 2, which are not
- * fetches at all -- the card, which the caller reloads, the station
- * form, which the caller opens, and the starred list, which is read off
+ * What row `row` fetches. False for rows 0 to 3, which are not
+ * fetches at all -- the card, which the caller reloads, the two station
+ * forms, which the caller opens, and the starred list, which is read off
  * the same volume.
  *
  * `value` is left pointing at the table rather than copied, which is
@@ -553,8 +556,8 @@ static inline bool radiobrowser_menu_kind(int row, radiobrowser_kind_t *kind,
     static const char *const tags[RADIOBROWSER_TAG_COUNT] = RADIOBROWSER_TAGS;
     if (row <= RADIOBROWSER_MENU_FAV || row >= RADIOBROWSER_MENU_ROWS) return false;
     if (value) *value = NULL;
-    if (row == 3) { if (kind) *kind = RADIOBROWSER_TOPVOTE;  return true; }
-    if (row == 4) { if (kind) *kind = RADIOBROWSER_TOPCLICK; return true; }
+    if (row == RADIOBROWSER_MENU_FAV + 1) { if (kind) *kind = RADIOBROWSER_TOPVOTE;  return true; }
+    if (row == RADIOBROWSER_MENU_FAV + 2) { if (kind) *kind = RADIOBROWSER_TOPCLICK; return true; }
     if (kind)  *kind  = RADIOBROWSER_BYTAG;
     if (value) *value = tags[row - RADIOBROWSER_MENU_TAG0];
     return true;

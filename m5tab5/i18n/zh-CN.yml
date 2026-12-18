@@ -60,12 +60,16 @@ zh-CN:
     "A Wi-Fi password is 8 to 63 characters, or 64 hex digits.": "Wi-Fi 密码为 8 到 63 个字符，或 64 位十六进制数字。"
     # remote.html
     "A key and a secret are letters, digits and punctuation, with no spaces.": "密钥和密文由字母、数字和标点组成，不含空格。"
+    # stationform.c
+    "A name for the list, or none for the address's host.": "列表中的名称，留空则用地址的主机名。"
     # netform.c, portal.c, remote.c
     "A network name is 1 to 32 characters.": "网络名称为 1 到 32 个字符。"
     # fonts.c
     "A podcast is\ndownloading; asked\nagain after it.": "播客正在下载，\n完成后再询问。"
     # panel.c
     "A sign-in page opens with the form.": "会打开带表单的登录页。"
+    # stationform.c
+    "A station's name cannot start with #.": "电台名称不能以 # 开头。"
     # sleeppage.c
     "A tap anywhere brings it back, and does not press anything.": "轻点任意处就能恢复，不会误按。"
     # remote.html
@@ -86,6 +90,8 @@ zh-CN:
     "Add a network": "添加网络"
     # panel.c
     "Add a radio station to the card.": "向卡中添加电台。"
+    # stationform.c
+    "Add a station": "添加电台"
     # radiobrowser.h
     "Add a station by phone…": "用手机添加电台…"
     # remote.html
@@ -98,6 +104,8 @@ zh-CN:
     "Added to %s on the card. The name is optional — without one the station is listed by its address.": "添加到卡上的 %s。名称可不填——不填时以地址列出该电台。"
     # remote.html
     "Adding…": "正在添加…"
+    # stationform.c
+    "Address": "地址"
     # sleeppage.c
     "After this long with nothing playing, recording or touched. Not while music plays.": "在无播放、无录音、无触摸达到该时长后。播放音乐时不会关机。"
     # sleeppage.c
@@ -162,7 +170,7 @@ zh-CN:
     "CHRG %d%%": "充电 %d%%"
     # panel.c, sleeppage.c
     "CLOSE": "关闭"
-    # netform.c, ui.c
+    # netform.c, stationform.c, ui.c
     "Cancel": "取消"
     # remote.html
     "Cancel and delete": "取消并删除"
@@ -352,7 +360,7 @@ zh-CN:
     "Move up": "上移"
     # ui.c
     "NO BATT": "无电池"
-    # portal.c, remote.html
+    # portal.c, stationform.c, remote.html
     "Name": "名称"
     # panel.c
     "Needed for internet radio and the clock.": "网络电台和时钟需要它。"
@@ -432,6 +440,8 @@ zh-CN:
     "On the player, tap Allow if it shows this code. Close its settings or file list first if one is open.": "如果播放器显示此代码，请在播放器上点“允许”。若其设置或文件列表已打开，请先关闭。"
     # panel.c
     "One folder counts as one album.": "一个文件夹算作一张专辑。"
+    # stationform.c
+    "Only an http:// or https:// address, with no spaces.": "只接受 http:// 或 https:// 地址，不含空格。"
     # panel.c
     "Open %s": "打开 %s"
     # panel.c
@@ -558,6 +568,8 @@ zh-CN:
     "Same Wi-Fi as the player. %u:%02u left": "与本机同一 Wi-Fi。剩余 %u:%02u"
     # panel.c
     "Same album": "同一专辑"
+    # stationform.c
+    "Save": "保存"
     # panel.c
     "Saved %.32s.": "已保存 %.32s。"
     # remote.html
@@ -716,6 +728,8 @@ zh-CN:
     "The station went away.": "电台已不可用。"
     # bench.c
     "The stream stopped before it started.": "音频流未开始就停止了。"
+    # stationform.c
+    "The stream's address. Without http://, it is https://.": "流地址。没有 http:// 时为 https://。"
     # panel.c
     "Then it shows the address to open.": "之后会显示要打开的地址。"
     # panel.c
@@ -748,6 +762,8 @@ zh-CN:
     "Turn Wi-Fi on first.": "请先打开 Wi-Fi。"
     # player.c
     "Turning off to protect the battery. Charge it before use.": "正在关机以保护电池。\n使用前请充电。"
+    # radiobrowser.h
+    "Type a station's address…": "输入电台地址…"
     # netform.c
     "Type the network's name, then its password.": "输入网络名称，再输入密码。"
     # browser.c
@@ -928,7 +944,7 @@ zh-CN:
     "sector": "扇区"
     # player.c
     "slide or tap to cancel": "滑动或轻点以取消"
-    # netform.c
+    # netform.c, stationform.c
     "space": "空格"
     # panel.c
     "speaker": "扬声器"
@@ -950,6 +966,8 @@ zh-CN:
     "stopped: the volume went away": "已停止：卷已移除"
     # player.c
     "that": "该电台"
+    # player.c
+    "the card may be absent or full, or the list full": "存储卡可能不在或已满，或列表已满"
     # player.c
     "the card would not take the write": "卡拒绝写入"
     # player.c

@@ -3808,6 +3808,14 @@ static volatile int      s_fetch_row = -1;
 static volatile bool     s_load_favorites;
 static volatile int      s_fav_row = -1;
 
+/* 9058: a station typed on the chooser's form, to append to
+ * stations.m3u. Copied before the flag is raised, as the star's path
+ * is; one outstanding, and a second Save while the first is in flight
+ * is dropped, which the form's closing makes all but impossible. */
+static char              s_add_url[STATION_URL_MAX];
+static char              s_add_name[STATION_NAME_MAX];
+static volatile bool     s_add_pending;
+
 /* The local star the chooser asked for, same one-outstanding rule. The
  * path is copied before the flag is raised, and the flag is what the
  * player task reads first. s_stars_epoch tells ui_task it landed. */
@@ -8339,6 +8347,21 @@ static void service_star_toggle(void)
     s_stars_epoch++;
 }
 
+/* 9058: the chooser's typed station, on the player task. */
+static void service_station_add(void)
+{
+    if (!s_add_pending) return;
+    if (stations_append(s_add_name, s_add_url)) {
+        ESP_LOGI(TAG, "station added on the screen: %.63s <%.200s>",
+                 s_add_name[0] ? s_add_name : "(unnamed)", s_add_url);
+        favorites_load();           /* load_station_files()'s pair */
+    } else {
+        notice_post(N_("Could not save"), N_("the card may be absent or full, or the list full"));
+    }
+    s_add_pending = false;
+    s_stations_epoch++;
+}
+
 static void service_favorite_toggle(void)
 {
     const int index = s_fav_row;
@@ -9390,6 +9413,15 @@ static void ui_task(void *arg)
                     snprintf(s_star_path, sizeof(s_star_path), "%s", r.path);
                     s_star_dir = (r.index == 1);
                     s_star_pending = true;
+                }
+                break;
+
+            case BROWSER_SAVE_STATION:
+                /* 9058: requested, like the star -- it writes the card. */
+                if (!s_add_pending && r.path) {
+                    snprintf(s_add_url, sizeof(s_add_url), "%s", r.path);
+                    snprintf(s_add_name, sizeof(s_add_name), "%s", r.name ? r.name : "");
+                    s_add_pending = true;
                 }
                 break;
 
@@ -11321,6 +11353,7 @@ static track_end_t play_file(const char *path)
         service_station_fetch();
         service_favorites_load();
         service_favorite_toggle();
+        service_station_add();          /* 9058 */
         service_star_toggle();
         service_notices();
 
@@ -12272,6 +12305,7 @@ static track_end_t play_file(const char *path)
                          * the same reason: this is the only loop running
                          * while paused. */
                         service_favorite_toggle();
+                        service_station_add();          /* 9058 */
                         service_star_toggle();
                         service_notices();
                         /* 6169: and the repaint, which 6157 left out. The
@@ -12500,6 +12534,7 @@ static track_end_t play_file(const char *path)
              * the chooser waited for play to resume. Both return at
              * once when nothing is asked. */
             service_favorite_toggle();
+            service_station_add();          /* 9058 */
             service_star_toggle();
             /* And the cards. A recording starts from paused, so its
              * countdown -- and the "recorded to" card after it -- were
@@ -14576,6 +14611,7 @@ static track_end_t play_stream(const char *url, const char *name)
             service_station_fetch();
             service_favorites_load();
             service_favorite_toggle();
+            service_station_add();          /* 9058 */
             service_star_toggle();
             service_notices();
         }
@@ -14735,6 +14771,7 @@ static track_end_t play_stream(const char *url, const char *name)
                             service_station_fetch();
                             service_favorites_load();
                             service_favorite_toggle();
+                            service_station_add();          /* 9058 */
                             service_star_toggle();
                             service_notices();
                         }
@@ -15749,6 +15786,7 @@ static void player_loop(void)
             service_station_fetch();
             service_favorites_load();
             service_favorite_toggle();
+            service_station_add();          /* 9058 */
             service_star_toggle();
             service_notices();
 
