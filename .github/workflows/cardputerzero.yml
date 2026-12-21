@@ -161,8 +161,7 @@ jobs:
           subject-path: ${{ needs.package.outputs.file }}
 
       # Whichever workflow is first makes the release, and the other adds
-      # to it. A tag with a suffix is a prerelease; main.yml does not say,
-      # which leaves this as it is.
+      # to it. A tag with a suffix is a prerelease, in both.
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.REF }}

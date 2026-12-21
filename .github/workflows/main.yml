@@ -151,6 +151,7 @@ jobs:
         with:
           tag_name: ${{ steps.ver.outputs.name }}
           name: ${{ steps.ver.outputs.name }}
+          prerelease: ${{ contains(steps.ver.outputs.name, '-') }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
