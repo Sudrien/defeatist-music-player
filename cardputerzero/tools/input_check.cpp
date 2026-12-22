@@ -77,6 +77,17 @@ uint32_t press(const std::string& name, int code) {
     return seen[0].first;
 }
 
+/* Down for 1.1 s; how often it was pressed. */
+int hold(const std::string& name, int code) {
+    seen.clear();
+    send(name, code, 1);
+    run(1100);
+    send(name, code, 0);
+    run(100);
+    CHECK(!seen.empty() && !seen.back().second, "its release");
+    return static_cast<int>(seen.size()) - 1;
+}
+
 int keypads() {
     int n = 0;
     for (auto* i = lv_indev_get_next(nullptr); i; i = lv_indev_get_next(i)) n++;
@@ -158,7 +169,24 @@ int main() {
     send("event0", KEY_LEFTSHIFT, 1);
     CHECK(press("event0", KEY_A) == 'A' && press("event0", KEY_3) == '#', "with Shift");
     send("event0", KEY_LEFTSHIFT, 0);
+    /* Shift let go of first: the key lets go as what it was. */
+    seen.clear();
+    send("event0", KEY_LEFTSHIFT, 1);
+    send("event0", KEY_A, 1);
+    run(100);
+    send("event0", KEY_LEFTSHIFT, 0);
+    send("event0", KEY_A, 0);
+    run(100);
+    CHECK(seen.size() == 2 && seen[1].first == 'A' && !seen[1].second, "Shift let go of first");
+
+    /* Held: the board sends a press and a release, and nothing between. */
+    CHECK(hold("event0", KEY_BACKSPACE) >= 6, "Backspace goes on while typing");
+    CHECK(hold("event0", KEY_X) == 1, "a letter typed does not");
     platform::set_text_entry(false);
+    CHECK(hold("event0", KEY_X) >= 6, "a list goes on");
+    CHECK(hold("event0", KEY_BRIGHTNESSUP) >= 6, "the brightness goes on");
+    CHECK(hold("event0", KEY_BACKSPACE) == 1, "Backspace elsewhere does not");
+    CHECK(hold("event0", KEY_VOLUMEUP) == 1, "nor the volume");
 
     /* Unplugged with a key down: released, once. */
     seen.clear();

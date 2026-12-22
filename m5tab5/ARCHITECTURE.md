@@ -2592,3 +2592,18 @@ an empty package of that name in its place.
 *Checked:* the arm64 package builds, with both in Depends, and passes
 `check-deb.sh`; the stand-in builds, and apt takes it. *Not checked:* the
 workflow on GitHub; the fallback drawn; a board.
+
+### 10002 -- cardputerzero/: held keys go on
+
+A list, Backspace and the brightness were to go on while held, and did not on
+the board: they waited for the keyboard's own repeats, and M5Stack's overlays
+do not set `keypad,autorepeat` (m5stack-linux-dtoverlays,
+`scripts/kbd-serial/README.md`), so there are none. `linux_input.cpp` makes
+them on a timer, after 500 ms and then every 50, the launcher's numbers, and
+leaves out a USB keyboard's own. The keys are the same ones.
+
+A key lets go as what it pressed as, though Shift was let go of first: Errant
+Moving Map's 0119. Until then it was held as far as the app knew.
+
+*Checked:* `input_check`, longer; without the change its four new checks fail.
+The arm64 package builds. *Not checked:* a board.

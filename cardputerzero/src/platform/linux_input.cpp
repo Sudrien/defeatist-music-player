@@ -47,6 +47,11 @@ GlobalKeyListener global_key_listener = nullptr;
 void* global_key_listener_user_data = nullptr;
 
 constexpr uint32_t kLongPressMs = 3000;   /* hold ESC to exit */
+constexpr uint32_t kRepeatDelayMs = 500;
+constexpr uint32_t kRepeatEveryMs = 50;   /* both the launcher's */
+
+bool hold_repeats = false;
+uint32_t repeated_at = 0;
 
 #if !USE_DESKTOP
 struct EvdevKeypad {
@@ -55,6 +60,10 @@ struct EvdevKeypad {
     bool usb{false};
     bool built_in{false};     /* the board's, on I2C */
     bool gone{false};         /* unplugged: for watch_devices to delete */
+    /* A key lets go as what it pressed as, though Shift, or whether text is
+     * typed, may have changed in between. */
+    uint16_t down_code{0};
+    uint32_t down_key{0};
     lv_indev_state_t state{LV_INDEV_STATE_RELEASED};
     uint32_t key{0};
     bool router_event_pending{false};
@@ -116,8 +125,12 @@ void dispatch_nav_key(uint32_t key) {
 }
 
 /* Held, these go on stepping: the brightness, as on the launcher's pages,
- * and a list. Not the volume, which would be at the top in half a second. */
+ * and a list. Not the volume, which would be at the top in half a second.
+ * Where text is typed, Backspace alone. The board's keyboard sends no repeats
+ * of its own (its overlay does not set keypad,autorepeat), so the timer makes
+ * them, and a USB keyboard's are left out. */
 bool repeats(uint32_t key) {
+    if (text_entry) return key == LV_KEY_BACKSPACE;
     return key == kKeyBrightnessDown || key == kKeyBrightnessUp ||
            key == LV_KEY_UP || key == LV_KEY_DOWN || key == 'f' || key == 'x' ||
            key == 'l' || key == 'm';
@@ -128,7 +141,22 @@ bool emit_global_key(uint32_t key, bool long_pressed) {
            global_key_listener(key, describe_key(key), long_pressed, global_key_listener_user_data);
 }
 
+void send_repeat() {
+    if (!pressed_key || !hold_repeats || lv_tick_elaps(press_started_at) < kRepeatDelayMs ||
+        lv_tick_elaps(repeated_at) < kRepeatEveryMs) {
+        return;
+    }
+    /* The page may have changed under the key. */
+    if (!repeats(pressed_key)) {
+        hold_repeats = false;
+        return;
+    }
+    repeated_at = lv_tick_get();
+    emit_global_key(pressed_key, false);
+}
+
 void long_press_timer_cb(lv_timer_t*) {
+    send_repeat();
     if (!pressed_key || long_press_sent || lv_tick_elaps(press_started_at) < kLongPressMs) {
         return;
     }
@@ -141,7 +169,7 @@ void long_press_timer_cb(lv_timer_t*) {
 
 void ensure_long_press_timer() {
     if (!long_press_timer) {
-        long_press_timer = lv_timer_create(long_press_timer_cb, 40, nullptr);
+        long_press_timer = lv_timer_create(long_press_timer_cb, 25, nullptr);
     }
     if (long_press_timer) {
         lv_timer_resume(long_press_timer);
@@ -155,14 +183,13 @@ void route_key_state(uint32_t key, bool pressed) {
         pressed_key = key;
         press_started_at = lv_tick_get();
         long_press_sent = false;
+        hold_repeats = repeats(key);
+        repeated_at = press_started_at;
         pressed_key_consumed = emit_global_key(key, false);
         ensure_long_press_timer();
         if (!pressed_key_consumed) {
             dispatch_nav_key(key);
         }
-    }
-    else if (pressed && (text_entry ? key == LV_KEY_BACKSPACE : repeats(key))) {
-        emit_global_key(key, false);
     }
     else if (!pressed && last_key_pressed && pressed_key == key) {
         if (key_release_listener) {
@@ -415,7 +442,7 @@ void evdev_read_cb(lv_indev_t* indev, lv_indev_data_t* data) {
     input_event input{};
     ssize_t got;
     while ((got = read(keypad->fd, &input, sizeof(input))) == sizeof(input)) {
-        if (input.type != EV_KEY) {
+        if (input.type != EV_KEY || input.value == 2) {   /* a repeat: send_repeat() makes them */
             continue;
         }
 
@@ -426,10 +453,16 @@ void evdev_read_cb(lv_indev_t* indev, lv_indev_data_t* data) {
         const uint32_t media = keypad->usb ? map_usb_media_key(input.code) : 0;
         const uint32_t mark = text_entry && keypad->built_in ? sym_key(input.code) : 0;
         const uint32_t text = mark ? mark : text_entry ? text_key(input.code, shift_down) : 0;
-        const auto key = media ? media : text ? text : map_evdev_key(input.code);
-        const bool again = text_entry ? key == LV_KEY_BACKSPACE : repeats(key);
-        if (!key || (input.value == 2 && !again)) {
+        auto key = media ? media : text ? text : map_evdev_key(input.code);
+        if (input.value == 0 && input.code == keypad->down_code) {
+            key = keypad->down_key;
+        }
+        if (!key) {
             continue;
+        }
+        if (input.value == 1) {
+            keypad->down_code = input.code;
+            keypad->down_key = key;
         }
 
         keypad->key = key;
