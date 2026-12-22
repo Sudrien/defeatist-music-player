@@ -121,7 +121,9 @@ jobs:
           if-no-files-found: error
 
   # The board's system, if not the board: that apt finds everything in
-  # Depends, and that the programs start with what it found.
+  # Depends, and that the programs start with what it found. All but
+  # applaunch, the board's launcher, which M5Stack releases and Debian has
+  # not: an empty package stands in for it.
   install:
     needs: package
     runs-on: ubuntu-24.04-arm
@@ -136,7 +138,12 @@ jobs:
           DEB: ${{ needs.package.outputs.file }}
         run: |
           apt-get update -qq
-          apt-get install -y -qq --no-install-recommends "./$DEB"
+          mkdir -p applaunch/DEBIAN
+          printf '%s\n' 'Package: applaunch' 'Version: 0' 'Architecture: all' \
+            'Maintainer: none <none@localhost>' 'Description: stands in for the launcher' \
+            > applaunch/DEBIAN/control
+          dpkg-deb --build applaunch applaunch.deb
+          apt-get install -y -qq --no-install-recommends ./applaunch.deb "./$DEB"
           defeatist-music-player --version
           defeatist-music-player-play --version
 

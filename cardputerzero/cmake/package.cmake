@@ -38,14 +38,14 @@ set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Music player for the CardputerZero")
 set(CPACK_DEBIAN_PACKAGE_SECTION sound)
 set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/Sudrien/defeatist-music-player")
 # Written out, since the build machine is not a Debian 13 to ask. libasound
-# is opened at run time. Noto is the board's own font, and DejaVu has what
-# it has not: Persian, Arabic, Hebrew.
+# is opened at run time. Noto has Chinese and Japanese, and so has
+# AlibabaPuHuiTi, which no Debian package has: the launcher's, applaunch,
+# does. DejaVu has what they have not: Persian, Arabic, Hebrew.
 string(JOIN ", " CPACK_DEBIAN_PACKAGE_DEPENDS
     libc6 libstdc++6 libgcc-s1
     "libavcodec61 | libavcodec-extra61" libavutil59
     libavformat61 libswscale8
     "libcurl4t64 | libcurl4" ca-certificates "libssl3t64 | libssl3" libsystemd0
     "libasound2t64 | libasound2" libfreetype6 "libpng16-16t64 | libpng16-16" zlib1g
-    fonts-dejavu-core)
-set(CPACK_DEBIAN_PACKAGE_RECOMMENDS fonts-noto-cjk)
+    fonts-dejavu-core fonts-noto-cjk applaunch)
 include(CPack)

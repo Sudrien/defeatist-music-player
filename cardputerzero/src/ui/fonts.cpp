@@ -29,6 +29,8 @@ const lv_font_t* font(int size) {
     /* Last, as it has other pictures at some of the symbols' codes. */
     own.fallback = from_file("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", size);
     auto* f = const_cast<lv_font_t*>(from_file("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", size));
+    /* The launcher's own (package applaunch), where there is no Noto. */
+    if (!f) f = const_cast<lv_font_t*>(from_file("/usr/share/APPLaunch/share/font/AlibabaPuHuiTi-3-55-Regular.ttf", size));
     if (f) f->fallback = &own;
     return made[size] = f ? f : &own;
 }

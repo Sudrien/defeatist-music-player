@@ -2579,3 +2579,16 @@ program; refused; a Wi-Fi that cannot be an access point; no NetworkManager.
 A picture, `screenshot/hotspot.png`, from `screenshots.sh` with the same mock.
 ctest. *Not checked:* a board, a real NetworkManager, its polkit, a phone
 joining; the arm64 build.
+
+### 10001 -- cardputerzero/: Noto Sans CJK and AlibabaPuHuiTi, depended on
+
+The package recommended `fonts-noto-cjk`, which `apt` may leave out. It
+depends on it now, and on `applaunch`, the launcher, as no Debian package has
+AlibabaPuHuiTi. `fonts.cpp` draws in that where there is no Noto.
+
+Debian has no `applaunch`, so the workflow's install job, on Debian 13, puts
+an empty package of that name in its place.
+
+*Checked:* the arm64 package builds, with both in Depends, and passes
+`check-deb.sh`; the stand-in builds, and apt takes it. *Not checked:* the
+workflow on GitHub; the fallback drawn; a board.
