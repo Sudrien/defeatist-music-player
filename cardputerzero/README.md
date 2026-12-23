@@ -47,6 +47,11 @@ While a file plays its cover turns slowly, as a record's label does: faster or
 slower with the speed on 9, and paused it stays as it stopped. Its corners go
 under the words beside it. Settings, *Turning cover*, has it still.
 
+A film or a concert in an MP4 plays its sound. If it has several audio tracks,
+Settings, *Audio track*, has them by language: *auto* is the file's own choice,
+and not a commentary. Another is for that file alone, and is kept beside it in
+its `.rgcache`, so the Tab5 has it too. AC-3, DTS and surround are not played.
+
 Files are measured ahead: the one that plays, the next, and one the cursor has
 been on for a second. That gives each its ReplayGain too, up or down to
 -18 LUFS, from its first sample if it was measured in time, and gradually if

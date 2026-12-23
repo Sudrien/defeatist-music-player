@@ -57,6 +57,13 @@ enum class PlayState { Stopped, Playing, Paused };
 /* A station, while nothing of it is heard. */
 enum class LiveState { Heard, Connecting, Buffering, Reconnecting };
 
+/* Of a file with several audio tracks (audiotrack.h). */
+struct AudioTracks {
+    std::vector<audiotrack_t> list;
+    uint32_t now = 0;           /* the one that plays */
+    uint32_t chosen = 0;        /* by the listener, for this file; 0: nobody has */
+};
+
 struct PlayerStatus {
     PlayState state = PlayState::Stopped;
     std::string path;           /* what is heard; the last one, at the list's end */
@@ -66,6 +73,7 @@ struct PlayerStatus {
     uint64_t pos_ms = 0;
     uint32_t len_sec = 0;       /* 0: not known */
     uint32_t rate = 0;
+    std::shared_ptr<const AudioTracks> audio;       /* null unless there is a choice */
     uint32_t tracks = 0;        /* tracks begun, as heard: moves when one does */
     uint32_t underruns = 0;     /* times the ring ran dry inside a track */
     std::string error;          /* the last file, or station, that would not play */
@@ -107,6 +115,10 @@ public:
     void next();
     void prev();
     void seek(uint32_t sec);
+    /* The audio track of `path`, if that is what is heard: its number, or 0
+     * for the file's own choice. From the second it is at, and from then on:
+     * it is kept in the file's sidecar (replaygain.h). */
+    void set_audio_track(const std::string& path, uint32_t id);
     void stop();
     void set_paused(bool paused);
     bool paused() const { return !playing_; }
@@ -169,7 +181,7 @@ private:
         bool mono;
     };
     struct Command {
-        enum Kind { Open, Station, Index, Next, Prev, Seek, Stop, List } kind;
+        enum Kind { Open, Station, Index, Next, Prev, Seek, Stop, List, Audio } kind;
         std::string path;
         int value;
         std::string name = {};
@@ -188,7 +200,9 @@ private:
     void change_list(const Command& c);
     void jump(const std::string& path, int index);
     void jump_to(uint32_t sec, const std::string& path);
-    void seek_heard(uint32_t sec);
+    void seek_heard(uint32_t sec, bool again = false);
+    decoder_t* open_decoder(const std::string& path);
+    void choose_audio(const std::string& path, uint32_t id);
     bool heard(Segment* out, bool* more) const;
     bool locate(const Segment& s);
     void decode_block();
@@ -220,6 +234,7 @@ private:
     std::vector<int16_t> pend_; /* stereo, waiting for room */
     size_t pend_pos_ = 0;
     int64_t prev_at_us_ = 0;
+    std::map<std::string, uint32_t> chosen_;    /* where no sidecar can be written */
     bool live_ = false;         /* a station is being decoded */
     bool parked_ = false;       /* or was, and is paused */
     std::string live_url_, live_name_;
@@ -248,6 +263,7 @@ private:
     std::atomic<int> peak_{0};
     std::vector<uint16_t> blocks_;      /* the peak of each kBlock of the ring */
     std::map<std::string, double> gains_;
+    std::map<std::string, std::shared_ptr<const AudioTracks>> audio_;   /* of what is in the ring */
     double track_gain_ = 1;     /* what is heard has now */
     uint64_t gain_at_ = UINT64_MAX;     /* the segment it is for */
     uint32_t tracks_ = 0;

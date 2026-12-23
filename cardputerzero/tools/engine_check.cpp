@@ -597,6 +597,70 @@ static void effects(const fs::path& scratch) {
     CHECK(until([&] { return e.status().count == 3 && e.status().index == 1 && heard(e) == "1.wav"; }), "the list: %d, %s", e.status().index, heard(e).c_str());
 }
 
+/* Which second of gen.py's minute the left channel is, by its pitch. */
+static double second(const Pcm& v) {
+    size_t first = 0, last = 0;
+    int cycles = -1;
+    bool low = false;
+    for (size_t i = 0; i < v.size(); i += 2) {
+        if (v[i] < -330) low = true;
+        if (v[i] > 330 && low) {
+            low = false;
+            if (cycles++ < 0) first = i;
+            last = i;
+        }
+    }
+    return cycles > 0 ? 24 * std::log2(cycles * 44100.0 / (static_cast<double>(last - first) / 2) / 220) : -1;
+}
+
+/* A film's audio tracks: file 57's Japanese is the minute from 0:00, its
+ * English from 0:10, its commentary from 0:20. */
+static void audio_tracks(const fs::path& scratch, const fs::path& files) {
+    const fs::path d = folder(scratch, "tracks"), film = d / "film.mp4";
+    fs::copy_file(files / "57 mp4-film-tracks.mp4", film);
+    fs::copy_file(files / "13 flac-short-3s.flac", d / "zz.flac");
+    const auto at = [](PlayerEngine& e) { return take(e, 44100 * 2 / 5, 44100, false); };
+    const auto near = [](double is, double want) { return std::fabs(is - want) < 0.6; };
+    {
+        PlayerEngine e;
+        begin(e, film);
+        CHECK(until([&] { return e.status().audio; }), "no choice is offered");
+        const auto a = e.status().audio;
+        CHECK(a->list.size() == 3 && a->now == 4 && a->chosen == 0, "%zu tracks, %u, %u", a->list.size(), a->now, a->chosen);
+        CHECK(near(second(at(e)), 0), "it is not the Japanese");
+        take(e, 44100 * 3, 44100, false);
+        const uint64_t was = e.status().pos_ms;
+        e.set_audio_track("another.mp4", 5);
+        e.set_audio_track(film.string(), 2);        /* AC-3: not offered */
+        e.set_audio_track(film.string(), 5);
+        CHECK(until([&] { return e.settled() && e.wants_output(); }) && e.status().audio->now == 5 && e.status().audio->chosen == 5, "not changed");
+        CHECK(e.status().pos_ms <= was && e.status().pos_ms + 1100 > was, "from %u to %u ms", unsigned(was), unsigned(e.status().pos_ms));
+        const double from = static_cast<double>(e.status().pos_ms) / 1000;
+        take(e, 4410, 44100, false);
+        const double is = second(at(e));
+        CHECK(near(is, 10 + std::floor(from + 0.2)), "at %.2f s it is %.1f", from, is);
+        e.seek(7);
+        CHECK(until([&] { return e.settled() && e.status().pos_ms > 6900 && e.wants_output(); }), "no seek");
+        take(e, 4410, 44100, false);
+        CHECK(near(second(at(e)), 17), "a seek leaves the track");
+        take(e, 1000000, 44100, false);
+        CHECK(!e.status().audio, "a choice for a file with none");
+        e.set_audio_track(film.string(), 3);
+        CHECK(until([&] { return e.settled(); }), "not over");
+    }
+    PlayerEngine e;                     /* another time: kept, and given up */
+    begin(e, film);
+    CHECK(near(second(at(e)), 10), "it is not kept");
+    e.set_audio_track(film.string(), 0);
+    CHECK(until([&] { return e.settled() && e.wants_output(); }) && e.status().audio->now == 4 && !e.status().audio->chosen, "not given up");
+    fs::remove(d / ".film.mp4.rgcache");
+    fs::create_directory(d / ".film.mp4.rgcache");      /* as on a drive that is read-only */
+    e.set_audio_track(film.string(), 3);
+    CHECK(until([&] { return e.settled() && e.wants_output(); }) && e.status().audio->now == 3, "not where it cannot be written");
+    e.open(film.string());
+    CHECK(until([&] { return e.settled() && e.wants_output(); }) && e.status().audio && e.status().audio->now == 3, "and not remembered");
+}
+
 int main(int argc, char** argv) {
     if (argc != 3) return 2;
     compat_log_level = ESP_LOG_NONE;
@@ -617,6 +681,7 @@ int main(int argc, char** argv) {
     volume(scratch);
     edits(scratch);
     effects(scratch);
+    audio_tracks(scratch, files);
     if (s_fail) std::printf("%d FAILED\n", s_fail);
     else std::printf("all passed\n");
     return s_fail != 0;

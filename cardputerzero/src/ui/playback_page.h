@@ -39,6 +39,7 @@ public:
     void set_spinning(bool on) { spinning_ = on; }
     bool spinning() const { return spinning_; }
     void set_wave(const std::vector<uint8_t>& levels);
+    void forget_wave() { wave_.clear(); }
 
     /* What the engine does not say. */
     struct Around {

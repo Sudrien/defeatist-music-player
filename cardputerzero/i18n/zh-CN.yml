@@ -54,6 +54,8 @@ zh-CN:
     "Asking for its feed": "正在获取订阅源"
     # ui/radio_page.cpp
     "Asking radio-browser.info": "正在询问 radio-browser.info"
+    # ui/shell.cpp
+    "Audio track": "音轨"
     # ui/fx_page.cpp
     "Bass": "低音"
     # ui/bluetooth_page.cpp, ui/shell.cpp
@@ -236,6 +238,8 @@ zh-CN:
     "Volume": "音量"
     # ui/browser_page.cpp, ui/shell.cpp
     "Web browser": "浏览器控制"
+    # ui/shell.cpp
+    "What plays has no other audio track.": "正在播放的文件没有其他音轨。"
     # ui/fx_page.cpp
     "Width": "宽度"
     # ui/playback_page.cpp
@@ -250,6 +254,8 @@ zh-CN:
     "ambient": "氛围"
     # ui/shell.cpp
     "as the system": "跟随系统"
+    # ui/shell.cpp
+    "auto: %s": "自动：%s"
     # ui/shell.cpp
     "built in": "内置"
     # ui/browser_page.cpp, ui/shell.cpp

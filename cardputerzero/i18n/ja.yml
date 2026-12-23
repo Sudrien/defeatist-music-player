@@ -54,6 +54,8 @@ ja:
     "Asking for its feed": "フィードを取得中"
     # ui/radio_page.cpp
     "Asking radio-browser.info": "radio-browser.info に問い合わせ中"
+    # ui/shell.cpp
+    "Audio track": "音声"
     # ui/fx_page.cpp
     "Bass": "低音"
     # ui/bluetooth_page.cpp, ui/shell.cpp
@@ -236,6 +238,8 @@ ja:
     "Volume": "音量"
     # ui/browser_page.cpp, ui/shell.cpp
     "Web browser": "ブラウザ操作"
+    # ui/shell.cpp
+    "What plays has no other audio track.": "再生中のファイルに、ほかの音声はありません。"
     # ui/fx_page.cpp
     "Width": "広がり"
     # ui/playback_page.cpp
@@ -250,6 +254,8 @@ ja:
     "ambient": "アンビエント"
     # ui/shell.cpp
     "as the system": "システムと同じ"
+    # ui/shell.cpp
+    "auto: %s": "自動: %s"
     # ui/shell.cpp
     "built in": "内蔵"
     # ui/browser_page.cpp, ui/shell.cpp

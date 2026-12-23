@@ -154,6 +154,11 @@ std::shared_ptr<PlayerEngine::Edited> PlayerEngine::edit(Edit what, uint32_t id,
 void PlayerEngine::next() { send({Command::Next, {}, 0}); }
 void PlayerEngine::prev() { send({Command::Prev, {}, 0}); }
 void PlayerEngine::seek(uint32_t sec) { send({Command::Seek, {}, static_cast<int>(std::min<uint32_t>(sec, INT32_MAX))}); }
+void PlayerEngine::set_audio_track(const std::string& path, uint32_t id) {
+    Command c{Command::Audio, path, 0};
+    c.id = id;
+    send(std::move(c));
+}
 void PlayerEngine::stop() { send({Command::Stop, {}, 0}); }
 
 void PlayerEngine::set_paused(bool paused) {
@@ -217,6 +222,7 @@ PlayerStatus PlayerEngine::status() const {
         s.rate = g.rate;
         s.pos_ms = g.base_ms + (rpos_ - g.start) * 1000 / g.rate;
         if (segs_.back().path != g.path) s.ahead = segs_.back().path;
+        if (const auto a = audio_.find(g.path); a != audio_.end()) s.audio = a->second;
     } else if (active_) {       /* opened, and nothing decoded yet */
         s.path = opening_;
         s.index = opening_index_;
@@ -430,10 +436,54 @@ void PlayerEngine::close_decoder() {
     live_ = parked_ = false;
 }
 
+/* With the audio track chosen for it, where it is a kind that has several. */
+decoder_t* PlayerEngine::open_decoder(const std::string& path) {
+    const std::string ext = path.size() < 4 ? "" : path.substr(path.size() - 4);
+    if (strcasecmp(ext.c_str(), ".mp4") != 0 && strcasecmp(ext.c_str(), ".m4a") != 0) return decoder_open(path.c_str());
+    uint32_t want = 0;
+    if (const auto c = chosen_.find(path); c != chosen_.end()) want = c->second;
+    else if (const auto rg = std::make_unique<replaygain_t>(); replaygain_load(path.c_str(), rg.get())) want = rg->audio_track.id;
+    decoder_t* d = decoder_open_track(path.c_str(), nullptr, want);
+    const audiotrack_t* list = nullptr;
+    auto a = std::make_shared<AudioTracks>();
+    const int n = d ? decoder_audio_tracks(d, &list, &a->now, nullptr) : 0;
+    if (n > 1) a->list.assign(list, list + n);
+    if (a->now == want) a->chosen = want;
+    std::lock_guard<std::mutex> l(ring_mutex_);
+    for (auto i = audio_.begin(); i != audio_.end();) {
+        const bool here = std::any_of(segs_.begin(), segs_.end(), [&](const Segment& g) { return g.path == i->first; });
+        i = here && i->first != path ? std::next(i) : audio_.erase(i);
+    }
+    if (n > 1) audio_[path] = std::move(a);
+    return d;
+}
+
+/* Keep it, and go on in that track from the second this one is at. */
+void PlayerEngine::choose_audio(const std::string& path, uint32_t id) {
+    Segment h;
+    bool more = false;
+    if (live_ || parked_ || !heard(&h, &more) || h.path != path) return;
+    const PlayerStatus s = status();
+    if (!s.audio || s.audio->chosen == id) return;
+    const auto t = std::find_if(s.audio->list.begin(), s.audio->list.end(), [id](const audiotrack_t& a) { return a.id == id; });
+    if (id && t == s.audio->list.end()) return;
+    const auto rg = std::make_unique<replaygain_t>();
+    replaygain_load(path.c_str(), rg.get());
+    replaygain_choose_track(rg.get(), id, id ? t->lang : "");
+    if (replaygain_write(path.c_str(), rg.get()) == ESP_OK) chosen_.erase(path);
+    else chosen_[path] = id;
+    /* Its loudness was the other track's. */
+    {
+        std::lock_guard<std::mutex> l(ring_mutex_);
+        gains_.erase(path);
+    }
+    seek_heard(static_cast<uint32_t>(s.pos_ms / 1000), true);
+}
+
 /* Open a track to be decoded next, after what is queued. */
 bool PlayerEngine::start(const std::string& path, int index) {
     close_decoder();
-    dec_ = decoder_open(path.c_str());
+    dec_ = open_decoder(path);
     if (!dec_) {
         ESP_LOGW(TAG, "%s will not open", path.c_str());
         std::lock_guard<std::mutex> l(ring_mutex_);
@@ -640,15 +690,16 @@ void PlayerEngine::change_list(const Command& c) {
     else advance();
 }
 
-void PlayerEngine::seek_heard(uint32_t sec) {
+void PlayerEngine::seek_heard(uint32_t sec, bool again) {
     Segment h;
     bool more = false;
     if (live_ || parked_ || !heard(&h, &more)) return;
 
     /* The decoder may be a track further on; then the one heard is opened
-     * again, and what it was doing is given up only if the seek works. */
-    const bool ours = dec_ && !more && dec_path_ == h.path;
-    decoder_t* d = ours ? dec_ : decoder_open(h.path.c_str());
+     * again, and what it was doing is given up only if the seek works.
+     * `again`: opened anew in any case, for another of its audio tracks. */
+    const bool ours = !again && dec_ && !more && dec_path_ == h.path;
+    decoder_t* d = ours ? dec_ : open_decoder(h.path);
     if (!d) return;
     if (h.len_sec && sec >= h.len_sec) sec = h.len_sec - 1;
     uint32_t cs = 0;
@@ -671,6 +722,7 @@ void PlayerEngine::seek_heard(uint32_t sec) {
     dec_begins_ = false;
     dec_new_ = true;
     std::lock_guard<std::mutex> l(ring_mutex_);
+    if (again) h.gain = 1;
     active_ = true;
     /* Known at once, not when the first block has been decoded. */
     segs_.push_back({wpos_, h.rate, dec_base_ms_, h.path, h.index, h.len_sec, false, h.gain, h.mono});
@@ -766,6 +818,7 @@ void PlayerEngine::handle(const Command& c) {
     case Command::Seek:
         seek_heard(static_cast<uint32_t>(c.value));
         break;
+    case Command::Audio: choose_audio(c.path, c.id); break;
     case Command::Stop:
         drop_queued();
         close_decoder();

@@ -40,6 +40,8 @@ public:
     void want(std::vector<std::string> paths);
     /* Whether `path` has been looked at, and what was found. */
     bool find(const std::string& path, Measured& out) const;
+    /* It has another audio track now: what was found is not of it. */
+    void forget(const std::string& path);
 
 private:
     void run();
@@ -50,6 +52,8 @@ private:
     std::condition_variable cv_;
     std::vector<std::string> wanted_;
     std::map<std::string, Measured> found_;
+    std::string at_;                /* being looked at */
+    bool stale_ = false;            /* and forgotten since that began */
     bool quit_ = false;
     std::thread thread_;
 };

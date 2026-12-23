@@ -177,6 +177,30 @@ int main(int argc, char** argv) {
     CHECK(fat_date_added("rw,uid=0,tz=UTC,flush", 300) == 0 && fat_date_added("rw,time_offset=-300", 0) == 18000 &&
           fat_date_added("rw,flush", 300) == 18000 && fat_date_added("", -60) == -3600, "what Linux adds");
 
+    /* Another audio track of a film: what was measured goes, and the text
+     * and the choice stay; then it is measured of that one. */
+    {
+        const fs::path film = dir / "57 mp4-film-tracks.mp4";
+        fs::copy_file(files / film.filename(), film);
+        record(film);
+        CHECK(!rg->audio_track.present && rg->format.sec == 10, "a film: %u s", rg->format.sec);
+        CHECK(!replaygain_choose_track(rg.get(), 0, ""), "no choice is a change");
+        rg->tags.present = true;
+        std::strcpy(rg->tags.title, "A Film");
+        CHECK(replaygain_choose_track(rg.get(), 5, "eng") && !replaygain_choose_track(rg.get(), 5, "eng"), "a choice, once");
+        replaygain_write(film.c_str(), rg.get());
+        CHECK(replaygain_load(film.c_str(), rg.get()) && rg->audio_track.id == 5 && std::string(rg->audio_track.lang) == "eng" &&
+              std::string(rg->tags.title) == "A Film", "the choice is not kept");
+        CHECK(!rg->loudness.present && !rg->waveform.present && !rg->fade.present && !rg->format.present, "the other track's is");
+        record(film);
+        CHECK(rg->audio_track.id == 5 && rg->loudness.present && rg->waveform.present, "measured, and the choice lost");
+        app::Measurer q;
+        q.want({film});
+        CHECK(until([&] { return q.find(film, m); }), "no answer");
+        q.forget(film);
+        CHECK(until([&] { return q.find(film, m); }), "no answer again");
+    }
+
     /* Where nothing can be written there is an answer all the same. */
     if (geteuid() != 0) {
         fs::remove(dir / ".1 loud.wav.rgcache");

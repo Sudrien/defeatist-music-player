@@ -36,7 +36,13 @@ namespace {
 
 
 /* The rows of Settings. */
-enum : int { kVolumeRow, kSleepRow, kOrderRow, kGainRow, kFadeRow, kFadeAlbumRow, kOutputRow, kBluetoothRow, kBrowserRow, kMpdRow, kHotspotRow, kSpinRow, kLanguageRow };
+enum : int { kVolumeRow, kSleepRow, kOrderRow, kGainRow, kFadeRow, kFadeAlbumRow, kTrackRow, kOutputRow, kBluetoothRow, kBrowserRow, kMpdRow, kHotspotRow, kSpinRow, kLanguageRow };
+
+/* Its place among the choices: 0 is the file's own, then the tracks. */
+int audio_at(const engine::AudioTracks& a) {
+    for (size_t i = 0; i < a.list.size(); i++) if (a.list[i].id == a.chosen) return static_cast<int>(i) + 1;
+    return 0;
+}
 
 /* The keys' centres under the screen, in its pixels (the sibling apps'). */
 constexpr std::array<int, 6> kKeyX = {54, 109, 162, 213, 266, 310};
@@ -330,6 +336,16 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
         v.push_back({_("Crossfade"), engine_.crossfade() ? fade : _("off"), false, false,
                      Row::between(engine_.crossfade(), 0, engine::PlayerEngine::kCrossfadeMax)});
         v.push_back({_("Same album"), engine_.crossfade_album() ? _("on") : _("off"), false, false, n(engine_.crossfade_album())});
+        if (const auto& a = s.audio) {
+            const int n = static_cast<int>(a->list.size()), at = audio_at(*a);
+            char b[AUDIOTRACK_LABEL_MAX], of[AUDIOTRACK_LABEL_MAX + 32];
+            const auto now = std::find_if(a->list.begin(), a->list.end(), [&](const audiotrack_t& t) { return t.id == a->now; });
+            audiotrack_label(a->list.data(), n, static_cast<int>(now - a->list.begin()), b, sizeof b);
+            std::snprintf(of, sizeof of, at ? "%s" : _("auto: %s"), b);
+            v.push_back({_("Audio track"), of, false, false, Row::between(at, 0, n)});
+        } else {
+            v.push_back({_("Audio track"), "-", false, false, Row::Plain});
+        }
         v.push_back({_("Output"), kind, false, false, Row::between(o.at, 0, o.outputs - 1)});
         v.push_back({_("Bluetooth"), bluetooth_.summary(), false, false, Row::Opens});
         v.push_back({_("Web browser"), browser_.summary(), false, false, Row::Opens});
@@ -516,6 +532,19 @@ void Shell::look_at_levels(const engine::PlayerStatus& s) {
         rested_at_ = lv_tick_get();
     } else if (lv_tick_elaps(rested_at_) >= 1000) {
         add(on);
+    }
+
+    /* Another audio track of the same file: measured anew. */
+    const uint32_t track = s.audio ? s.audio->now : 0;
+    if (track && track != heard_track_ && s.path == heard_file_) {
+        measurer_.forget(s.path);
+        engine_.set_track_gain(s.path, 0);
+        if (playback_->path() == s.path) playback_->forget_wave();
+        remote_wave_.clear();
+    }
+    if (track || s.path != heard_file_) {
+        heard_file_ = s.path;
+        heard_track_ = track;
     }
 
     app::Measured m;
@@ -1118,6 +1147,11 @@ void Shell::change(int by, bool round) {
         engine_.set_crossfade(to(engine_.crossfade(), engine::PlayerEngine::kCrossfadeMax + 1));
     } else if (i == kFadeAlbumRow) {
         engine_.set_crossfade_album(to(engine_.crossfade_album(), 2));
+    } else if (i == kTrackRow) {        /* of what plays; kept with that file */
+        const auto s = engine_.status();
+        if (!s.audio) toast(_("What plays has no other audio track."), 1800);
+        else if (const int at = to(audio_at(*s.audio), static_cast<int>(s.audio->list.size()) + 1); at != audio_at(*s.audio))
+            engine_.set_audio_track(s.path, at ? s.audio->list[static_cast<size_t>(at - 1)].id : 0);
     } else if (i == kOutputRow) {
         const platform::OutputInfo o = output_.info();
         if (o.outputs > 1) output_.step_output(to(o.at, o.outputs) - o.at);

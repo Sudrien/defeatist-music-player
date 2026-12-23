@@ -54,6 +54,8 @@ es:
     "Asking for its feed": "Pidiendo su feed"
     # ui/radio_page.cpp
     "Asking radio-browser.info": "Consultando radio-browser.info"
+    # ui/shell.cpp
+    "Audio track": "Pista de audio"
     # ui/fx_page.cpp
     "Bass": "Graves"
     # ui/bluetooth_page.cpp, ui/shell.cpp
@@ -236,6 +238,8 @@ es:
     "Volume": "Volumen"
     # ui/browser_page.cpp, ui/shell.cpp
     "Web browser": "Navegador web"
+    # ui/shell.cpp
+    "What plays has no other audio track.": "Lo que suena no tiene otra pista de audio."
     # ui/fx_page.cpp
     "Width": "Anchura"
     # ui/playback_page.cpp
@@ -250,6 +254,8 @@ es:
     "ambient": "ambient"
     # ui/shell.cpp
     "as the system": "la del sistema"
+    # ui/shell.cpp
+    "auto: %s": "auto: %s"
     # ui/shell.cpp
     "built in": "integrada"
     # ui/browser_page.cpp, ui/shell.cpp

@@ -2673,3 +2673,23 @@ when it writes, which loses the choice and nothing else. A number that the
 file does not have is as none.
 
 *Checked:* with 10006. *Not checked:* an ESP-IDF build.
+
+### 10006 -- cardputerzero/: Settings, Audio track
+
+A row of Settings, after *Same album*: *auto*, with the track that is, and then
+each audio track that the file playing has. Changing it opens the file again
+at the second it was at, which is up to a second heard twice. For anything
+with one track it is a dash.
+
+The choice is in the file's sidecar (10005). Where that cannot be written, on
+a read-only drive, it lasts until the app ends, and ReplayGain is still
+measured of the file's own choice. The measuring process does not write over a
+choice made while it ran, and what it found of the other track is forgotten.
+
+`tools/screenshots.sh` counts one row more to Hotspot, and three to Bluetooth,
+which was two behind already.
+
+*Checked:* `engine_check` and `measure_check`, longer: which track sounds, by
+its pitch, after a choice, a seek, a restart and giving it up; `ctest`; the
+row, in the PC build's screenshots. The six translations are not yet read by
+a native speaker. *Not checked:* a board.

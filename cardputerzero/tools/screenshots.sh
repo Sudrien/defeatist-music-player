@@ -112,8 +112,8 @@ shot listening 22000 '6xxxxxxxx\n\n'
 shot search   3500 '6x\nattic'
 FAKECARD_TONE=1 shot record 7000 '7\w\n'
 shot settings 4500 "$album\\nv8xcc"
-shot bluetooth 9900 '8xxxxx\nx\n\w\w\wxxxxxx\n\w'
-shot hotspot  9000 '8xxxxxxxxxx\n\n'
+shot bluetooth 9900 '8xxxxxxxx\nx\n\w\w\wxxxxxx\n\w'
+shot hotspot  9000 '8xxxxxxxxxxx\n\n'
 shot fx       7000 "$album\\n39cxcxcxxcc"
 shot help     2000 'h'
 lang=ja_JP.UTF-8 shot japanese 4500 "$album\\n8xc"

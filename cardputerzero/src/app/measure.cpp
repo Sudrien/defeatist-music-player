@@ -119,12 +119,13 @@ int measure_main(const char* path) {
 #endif
     compat_log_level = ESP_LOG_NONE;
 
-    decoder_t* d = decoder_open(path);
+    const auto r = std::make_unique<replaygain_t>();
+    replaygain_load(path, r.get());                 /* what is there already stays */
+    const uint32_t track = r->audio_track.id;
+    decoder_t* d = decoder_open_track(path, nullptr, track);
     if (!d) return 1;
     char real[1024];
     const char* file = cuedir_file_of(path, real, sizeof real);
-    const auto r = std::make_unique<replaygain_t>();
-    replaygain_load(path, r.get());                 /* what is there already stays */
     uint32_t sec = decoder_duration_sec(d);
     take_index(d, file, *r, sec);
     const auto l = std::make_unique<loudness_t>();
@@ -175,6 +176,8 @@ int measure_main(const char* path) {
         r->waveform.columns = columns;
         std::memcpy(r->waveform.level, env, static_cast<size_t>(columns));
     }
+    /* Another audio track was chosen meanwhile: this is not of that one. */
+    if (const auto now = std::make_unique<replaygain_t>(); replaygain_load(path, now.get()) ? now->audio_track.id != track : track != 0) return 1;
     replaygain_write(path, r.get());                /* or not, on a read-only drive */
 
     const Measured m = of(*r);
@@ -212,9 +215,18 @@ bool Measurer::find(const std::string& path, Measured& out) const {
     return true;
 }
 
+void Measurer::forget(const std::string& path) {
+    {
+        std::lock_guard<std::mutex> l(m_);
+        found_.erase(path);
+        if (at_ == path) stale_ = true;
+    }
+    cv_.notify_all();
+}
+
 bool Measurer::still_wanted(const std::string& path) const {
     std::lock_guard<std::mutex> l(m_);
-    return !quit_ && std::find(wanted_.begin(), wanted_.end(), path) != wanted_.end();
+    return !quit_ && !stale_ && std::find(wanted_.begin(), wanted_.end(), path) != wanted_.end();
 }
 
 void Measurer::run() {
@@ -226,6 +238,8 @@ void Measurer::run() {
             continue;
         }
         const std::string path = *next;
+        at_ = path;
+        stale_ = false;
         l.unlock();
         Measured m;
         const auto r = std::make_unique<replaygain_t>();
@@ -233,7 +247,8 @@ void Measurer::run() {
         if (done) m = of(*r);
         else done = measure(path, m);
         l.lock();
-        if (!done) continue;                        /* ended: no longer wanted */
+        at_.clear();
+        if (!done || stale_) continue;              /* ended: no longer wanted; or forgotten */
         if (found_.size() >= kRemembered) found_.clear();
         found_[path] = std::move(m);
     }
