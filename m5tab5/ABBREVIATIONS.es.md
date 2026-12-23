@@ -128,6 +128,7 @@ Qué está en marcha, y el idioma de la pantalla.
 
 | Ajuste | Valores | Notas |
 |---|---|---|
+| Pista de audio | `AUTO` / cada pista de audio del archivo | Solo aparece mientras suena un archivo con varias: los idiomas de una película, un comentario. Toca para cambiar; el archivo sigue donde estaba. Solo para ese archivo, y se guarda en su `.rgcache`. `AUTO` es la que el archivo prefiere, con su nombre detrás. Encendido cuando la elegiste tú. |
 | ReplayGain | sí / no | Nivela las pistas entre sí. Apagarlo detiene el ajuste, no la medición. |
 | Crossfade | no, o segundos | Deslizador. |
 | Mismo álbum | sí / no | Hacer crossfade también entre pistas de un mismo álbum. Apagado deja en paz las uniones del álbum. Una carpeta cuenta como un álbum. |

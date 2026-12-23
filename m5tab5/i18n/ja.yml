@@ -135,6 +135,8 @@ ja:
     # remote.html
     "Asking Podcast Index…": "Podcast Index に問い合わせ中…"
     # panel.c
+    "Audio track": "音声"
+    # panel.c
     "Auto: USB, jack, mono. Off: no record.": "自動：USB、端子、モノラル。オフ：録音しない。"
     # ui.c
     "BASS": "低音"
@@ -744,6 +746,8 @@ ja:
     "There is no download to do that to.": "対象のダウンロードがありません。"
     # remote.html
     "This browser has not been allowed on the player yet.": "このブラウザはまだプレーヤーで許可されていません。"
+    # panel.c
+    "This file only, and kept with it. Auto is the track the file itself puts first.": "このファイルだけの設定で、ファイルと一緒に保存されます。自動は、ファイルが標準としている音声です。"
     # bench.c
     "Timed out connecting.": "接続がタイムアウト。"
     # portal.c

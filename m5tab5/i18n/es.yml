@@ -135,6 +135,8 @@ es:
     # remote.html
     "Asking Podcast Index…": "Consultando Podcast Index…"
     # panel.c
+    "Audio track": "Pista de audio"
+    # panel.c
     "Auto: USB, jack, mono. Off: no record.": "Auto: USB, toma, mono. No: sin grabar."
     # ui.c
     "BASS": "GRAV"
@@ -744,6 +746,8 @@ es:
     "There is no download to do that to.": "No hay ninguna descarga a la que hacerle eso."
     # remote.html
     "This browser has not been allowed on the player yet.": "Este navegador aún no está permitido en el reproductor."
+    # panel.c
+    "This file only, and kept with it. Auto is the track the file itself puts first.": "Solo para este archivo, y se guarda con él. Auto es la pista que el propio archivo prefiere."
     # bench.c
     "Timed out connecting.": "Tiempo de conexión agotado."
     # portal.c

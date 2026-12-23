@@ -50,6 +50,7 @@ typedef struct {
     id3_tags_t  tags;           /* 192 bytes; stored inline, not pointed at */
 
     framewalk_t *walk;          /* PSRAM; ~1 KB */
+    bool        walk_gone;      /* 10007: what is in it is not to be used */
 } entry_t;
 
 static entry_t  s_e[MEDIACACHE_ENTRIES];
@@ -389,7 +390,7 @@ const framewalk_t *mediacache_walk(const char *path)
 {
     lock();
     entry_t *e = find(path);
-    if (!e || !e->walk) { unlock(); return NULL; }
+    if (!e || !e->walk || e->walk_gone) { unlock(); return NULL; }
     touch(e);
     const framewalk_t *w = e->walk;
     unlock();
@@ -403,7 +404,7 @@ bool mediacache_walk_copy(const char *path, framewalk_t *out)
 
     lock();
     entry_t *e = find(path);
-    if (!e || !e->walk) { unlock(); return false; }
+    if (!e || !e->walk || e->walk_gone) { unlock(); return false; }
     touch(e);
     memcpy(out, e->walk, sizeof(*out));
     unlock();
@@ -430,7 +431,16 @@ void mediacache_put_walk(const char *path, const framewalk_t *w)
         if (!e->walk) { unlock(); return; }
     }
     memcpy(e->walk, w, sizeof(*e->walk));
+    e->walk_gone = false;
     touch(e);
+    unlock();
+}
+
+void mediacache_drop_walk(const char *path)
+{
+    lock();
+    entry_t *e = find(path);
+    if (e) e->walk_gone = true;
     unlock();
 }
 

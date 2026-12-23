@@ -128,6 +128,7 @@ Cosa è in esecuzione, e la lingua dello schermo.
 
 | Impostazione | Valori | Note |
 |---|---|---|
+| Traccia audio | `AUTO` / ogni traccia audio del file | Appare solo mentre suona un file che ne ha più d'una: le lingue di un film, un commento. Tocca per cambiare; il file riprende da dov'era. Solo per quel file, e conservata nel suo `.rgcache`. `AUTO` è quella che il file preferisce, seguita dal suo nome. Acceso quando la scelta è tua. |
 | ReplayGain | sì / no | Livella i brani fra loro. Spento ferma la regolazione, non la misura. |
 | Dissolvenza | no, o secondi | Cursore. |
 | Stesso album | sì / no | Dissolvenza anche fra brani dello stesso album. Spento lascia stare i passaggi dell'album. Una cartella vale un album. |

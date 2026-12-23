@@ -135,6 +135,8 @@ zh-CN:
     # remote.html
     "Asking Podcast Index…": "正在询问 Podcast Index…"
     # panel.c
+    "Audio track": "音轨"
+    # panel.c
     "Auto: USB, jack, mono. Off: no record.": "自动：USB、插孔、单声道。关：不录音。"
     # ui.c
     "BASS": "低音"
@@ -744,6 +746,8 @@ zh-CN:
     "There is no download to do that to.": "没有可执行此操作的下载。"
     # remote.html
     "This browser has not been allowed on the player yet.": "此浏览器尚未在播放器上获得允许。"
+    # panel.c
+    "This file only, and kept with it. Auto is the track the file itself puts first.": "仅对此文件有效，并随文件保存。自动是文件自身默认的音轨。"
     # bench.c
     "Timed out connecting.": "连接超时。"
     # portal.c

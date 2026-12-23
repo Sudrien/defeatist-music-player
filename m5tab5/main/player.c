@@ -96,6 +96,7 @@
 #include "varispeed.h"         /* 6075 */
 #include "fx.h"                /* 6097 */
 #include "settings.h"
+#include "audiopick.h"         /* 10007 */
 #include "storage.h"
 #include "storage_io.h"
 #include "touch.h"
@@ -5918,6 +5919,120 @@ static char          s_rg_pending_path[512];
 static volatile bool s_rg_pending_ready;
 
 /*
+ * 10007: WHICH AUDIO TRACK, OF A FILE WITH SEVERAL.
+ *
+ * The decode loop notes what each file it opens has to offer. Two notes,
+ * because it can be a file ahead of the one being heard, and that one is
+ * what the panel shows: the one written over is never the heard one's.
+ *
+ * A choice goes the other way, as a path chosen does: ui_task writes it,
+ * the flag last, and asks for the file again; rg_apply_pick() takes it.
+ */
+typedef struct {
+    char         path[512];
+    volatile int n;             /* 0 while it is written; under 2, no choice */
+    uint32_t     now, chosen;
+    audiotrack_t t[AUDIOTRACK_MAX];
+} audio_note_t;
+
+static audio_note_t  s_audio_note[2];
+
+static char          s_pick_path[512];
+static uint32_t      s_pick_id;
+static char          s_pick_lang[4];
+static volatile bool s_pick_ready;
+
+static void audio_note(const char *path, const decoder_t *dec, uint32_t want)
+{
+    audio_note_t *a = &s_audio_note[0];
+    if (strcmp(a->path, path) != 0 &&
+        (strcmp(s_audio_note[1].path, path) == 0 ||
+         strcmp(a->path, s_shown_path) == 0)) a = &s_audio_note[1];
+
+    const audiotrack_t *t = NULL;
+    uint32_t now = 0;
+    const int n = decoder_audio_tracks(dec, &t, &now, NULL);
+    a->n = 0;
+    __sync_synchronize();
+    snprintf(a->path, sizeof(a->path), "%s", path);
+    a->now = now;
+    a->chosen = (want && want == now) ? want : 0;
+    if (n > 1) memcpy(a->t, t, (size_t)n * sizeof(a->t[0]));
+    __sync_synchronize();
+    a->n = n;
+}
+
+static const audio_note_t *audio_note_heard(void)
+{
+    if (s_streaming || !s_shown_path[0]) return NULL;
+    for (int i = 0; i < 2; i++) {
+        const audio_note_t *a = &s_audio_note[i];
+        if (a->n > 1 && strcmp(a->path, s_shown_path) == 0) return a;
+    }
+    return NULL;
+}
+
+bool audiopick_get(audiopick_t *out)
+{
+    const audio_note_t *a = audio_note_heard();
+    if (!a || !out) return false;
+    const int n = a->n;
+    for (int i = 0; i < n; i++) {
+        if (a->t[i].id != a->now) continue;
+        audiotrack_label(a->t, n, i, out->label, sizeof(out->label));
+        out->chosen = a->chosen != 0;
+        return true;
+    }
+    return false;
+}
+
+void audiopick_next(void)
+{
+    const audio_note_t *a = audio_note_heard();
+    /* One at a time: the last one's file has not been opened again yet. */
+    if (!a || s_pick_ready) return;
+    int at = -1;                                    /* the file's own */
+    for (int i = 0; i < a->n; i++) if (a->chosen == a->t[i].id) at = i;
+    const audiotrack_t *t = at + 1 < a->n ? &a->t[at + 1] : NULL;
+    static char heard[512];                         /* not on ui_task's stack */
+    snprintf(heard, sizeof(heard), "%s", s_shown_path);
+    snprintf(s_pick_path, sizeof(s_pick_path), "%s", heard);
+    s_pick_id = t ? t->id : 0;
+    snprintf(s_pick_lang, sizeof(s_pick_lang), "%s", t ? t->lang : "");
+    __sync_synchronize();
+    s_pick_ready = true;
+    ESP_LOGI(TAG, "audio track %" PRIu32 " for %s", s_pick_id, heard);
+
+    /* As request_seek_at() starts the heard track again, 6161. */
+    const int32_t target = (int32_t)s_pos_sec;
+    if (strcmp(heard, s_path) != 0) {
+        const int idx = playlist_index_of(heard);
+        if (idx >= 0) playlist_set_current(idx);
+    }
+    request_track_at(heard, target > 0 ? target : -1);
+    s_pos_hold_at = xTaskGetTickCount();                            /* 6169 */
+    s_pos_hold = target;
+}
+
+/* True once after a choice was filed, for play_file() to write it soon. */
+static bool s_pick_owed;
+
+/* Into the record just held, and out of the screen what was the other
+ * track's: its envelope. The rest goes with the record. */
+static void rg_apply_pick(const char *path)
+{
+    s_pick_owed = false;
+    if (!s_pick_ready || strcmp(s_pick_path, path) != 0) return;
+    if (replaygain_choose_track(&s_rg, s_pick_id, s_pick_lang)) {
+        s_rg_dirty = s_pick_owed = true;
+        mediacache_drop_walk(path);
+        if (strcmp(s_wave_shown, path) == 0) s_wave_shown[0] = '\0';
+        if (strcmp(s_walked_path, path) == 0) s_walked_path[0] = '\0';
+    }
+    s_pick_ready = false;
+}
+
+/*
  * Start holding `path`'s record. One read; everything the open is about
  * to want is in memory afterwards.
  */
@@ -5946,12 +6061,14 @@ static void rg_hold(const char *path)
         snprintf(s_rg_path, sizeof(s_rg_path), "%s", path);
         s_rg_dirty = false;
         ESP_LOGI(TAG, "sidecar: from the record still being written");
+        rg_apply_pick(path);                                        /* 10007 */
         return;
     }
 
     if (!replaygain_load(path, &s_rg)) memset(&s_rg, 0, sizeof(s_rg));
     snprintf(s_rg_path, sizeof(s_rg_path), "%s", path);
     s_rg_dirty = false;
+    rg_apply_pick(path);                                            /* 10007 */
 }
 
 /*
@@ -10539,7 +10656,8 @@ static track_end_t play_file(const char *path)
     }
 
     const int64_t t_open = esp_timer_get_time();
-    decoder_t *dec = decoder_open_indexed(path, have_ix ? &ix : NULL);
+    const uint32_t want_track = rg_holding(path) ? s_rg.audio_track.id : 0;
+    decoder_t *dec = decoder_open_track(path, have_ix ? &ix : NULL, want_track);
     const uint32_t open_ms = (uint32_t)((esp_timer_get_time() - t_open) / 1000);
     if (!dec) {
         storage_io_report("failed open");
@@ -10547,6 +10665,7 @@ static track_end_t play_file(const char *path)
     }
 
     ESP_LOGI(TAG, "open took %" PRIu32 " ms", open_ms);
+    audio_note(path, dec, want_track);                              /* 10007 */
     storage_io_report("open");
 
     /* 6179: where this cue track's start was found last time. */
@@ -11242,7 +11361,7 @@ static track_end_t play_file(const char *path)
      * scan and nothing else.
      */
     const bool ix_scanned = !have_ix && rg_take_index(dec, path);
-    bool rg_ckpt_owed = ix_scanned;
+    bool rg_ckpt_owed = ix_scanned || s_pick_owed;      /* 10007 */
     const bool len_from_header = (len_sec != 0) && !ix_scanned;
 
     if (!len_sec) len_sec = seed_len;

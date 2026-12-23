@@ -135,6 +135,8 @@ en:
     # remote.html
     "Asking Podcast Index…": ~
     # panel.c
+    "Audio track": ~
+    # panel.c
     "Auto: USB, jack, mono. Off: no record.": ~
     # ui.c
     "BASS": ~
@@ -744,6 +746,8 @@ en:
     "There is no download to do that to.": ~
     # remote.html
     "This browser has not been allowed on the player yet.": ~
+    # panel.c
+    "This file only, and kept with it. Auto is the track the file itself puts first.": ~
     # bench.c
     "Timed out connecting.": ~
     # portal.c

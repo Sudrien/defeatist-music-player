@@ -31,6 +31,7 @@
 #include "feckless_https.h"  /* 5121; 8073: the fingerprint */
 #include "remote.h"          /* 5117 */
 #include "approve.h"         /* 8003 */
+#include "audiopick.h"       /* 10007 */
 #include "mpd.h"             /* 5158 */
 #include "wifi.h"
 #include "wifistore.h"
@@ -714,11 +715,25 @@ static const char *const k_input_note[] = {
     N_("Headset, UAC: the jack, a USB mic."),
     N_("Auto: USB, jack, mono. Off: no record."),
 };
+/* 10007 */
+static const char *const k_track_note[] = {
+    N_("This file only, and kept with it. Auto is the track the file "
+       "itself puts first."),
+};
+#define TRACK_NOTE_LINES    note_rows(k_track_note, COUNT(k_track_note))
 #define RG_NOTE_LINES       note_rows(k_rg_note, COUNT(k_rg_note))
 #define ALBUM_NOTE_LINES    note_rows(k_album_note, COUNT(k_album_note))
 #define SPEED_NOTE_LINES    note_rows(k_speed_note, COUNT(k_speed_note))
 
-static int rg_y(void)     { return list_top(); }
+/* 10007: the audio track, above the rest and only while what plays has
+ * several. As it was last drawn, so that a touch is on what is shown. */
+static bool        s_pick_shown;
+static audiopick_t s_pick;
+
+static int rg_y(void)     { return list_top() + (!s_pick_shown ? 0
+                                   : AUDIO_SWITCH_H + AUDIO_NOTE_GAP
+                                   + TRACK_NOTE_LINES * AUDIO_NOTE_STEP
+                                   + AUDIO_GAP); }
 static int slider_y(void) { return rg_y() + AUDIO_SWITCH_H
                                    + AUDIO_NOTE_GAP
                                    + RG_NOTE_LINES * AUDIO_NOTE_STEP
@@ -750,6 +765,14 @@ static void input_switch_box(int *x, int *y, int *w, int *h)
 {
     *x = 0;
     *y = input_y();
+    *w = gfx_w();
+    *h = AUDIO_SWITCH_H;
+}
+
+static void track_box(int *x, int *y, int *w, int *h)
+{
+    *x = 0;
+    *y = list_top();
     *w = gfx_w();
     *h = AUDIO_SWITCH_H;
 }
@@ -1442,6 +1465,33 @@ static int draw_audio(void)
     const int w = gfx_w();
     int x, y, bw, bh;
 
+    /* --- Audio track (10007) ----------------------------------------- */
+    s_pick_shown = audiopick_get(&s_pick);
+    if (s_pick_shown) {
+        track_box(&x, &y, &bw, &bh);
+        gfx_fill_rect(x, y, bw, bh, C_ROW);
+        gfx_draw_text(24, y + (bh - GFX_GLYPH_H(NAME_SCALE)) / 2, _("Audio track"),
+                      NAME_SCALE, 300, C_TEXT);
+        /* Lit when it is the listener's choice. A title can be long. */
+        char label[AUDIOTRACK_LABEL_MAX + 32];
+        snprintf(label, sizeof(label), "%s%s%s", s_pick.chosen ? "" : _("AUTO"),
+                 s_pick.chosen ? "" : "  ", s_pick.label);
+        const int room = w - 24 - 24 - 300;
+        const int tw = gfx_text_w(label, NAME_SCALE);
+        const int ph = 56, py = y + (bh - ph) / 2;
+        int pw = tw + 48;
+        if (pw < 132) pw = 132;
+        if (pw > room) {
+            pw = room;
+            gfx_fill_rect(w - 24 - pw, py, pw, ph, s_pick.chosen ? C_ON : C_BTN);
+            gfx_draw_text(w - 24 - pw + 16, py + (ph - GFX_GLYPH_H(NAME_SCALE)) / 2,
+                          label, NAME_SCALE, pw - 32, s_pick.chosen ? C_BG : C_DIM);
+        } else {
+            draw_pill(w - 24 - pw, py, pw, ph, label, s_pick.chosen, NAME_SCALE);
+        }
+        draw_paras(y + bh + AUDIO_NOTE_GAP, k_track_note, COUNT(k_track_note), 99);
+    }
+
     /* --- ReplayGain ------------------------------------------------- */
     rg_switch_box(&x, &y, &bw, &bh);
     gfx_fill_rect(x, y, bw, bh, C_ROW);
@@ -2016,6 +2066,15 @@ bool panel_touch(bool down, int x, int y)
 
     if (s_tab == TAB_AUDIO) {
         int bx, by, bw, bh;
+
+        if (s_pick_shown) {                                 /* 10007 */
+            track_box(&bx, &by, &bw, &bh);
+            if (y >= by && y < by + bh) {
+                audiopick_next();
+                s_dirty = true;
+                return false;
+            }
+        }
 
         /* The whole row, not just the pill. A 132 px target beside 400 px
          * of dead label is the kind of thing that reads as the button

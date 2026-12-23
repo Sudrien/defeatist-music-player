@@ -128,6 +128,7 @@ O que está rodando, e o idioma da tela.
 
 | Ajuste | Valores | Observações |
 |---|---|---|
+| Faixa de áudio | `AUTO` / cada faixa de áudio do arquivo | Só aparece enquanto toca um arquivo com várias: os idiomas de um filme, um comentário. Toque para trocar; o arquivo continua de onde estava. Só para esse arquivo, e fica guardado no `.rgcache` dele. `AUTO` é a que o arquivo prefere, com o nome dela depois. Aceso quando a escolha é sua. |
 | ReplayGain | sim / não | Nivela as faixas entre si. Desligado para o ajuste, não a medição. |
 | Crossfade | não, ou segundos | Controle deslizante. |
 | Mesmo álbum | sim / não | Crossfade também entre faixas de um mesmo álbum. Desligado deixa as emendas do álbum como estão. Uma pasta conta como um álbum. |

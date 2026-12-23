@@ -141,6 +141,7 @@ What is running, and the screen's language.
 
 | Setting | Values | Notes |
 |---|---|---|
+| Audio track | `AUTO` / each audio track in the file | Shown only while a file with several plays: a film's languages, a commentary. Tap to cycle; the file goes on where it was. For that file alone, and kept in its `.rgcache`. `AUTO` is the file's own choice, named after it. Lit when it is yours. |
 | ReplayGain | on / off | Level tracks to each other. Off stops the adjustment, not the measuring. |
 | Crossfade | off, or seconds | Slider. |
 | Same album | on / off | Crossfade between tracks of one album too. Off leaves album joins alone. One folder counts as one album. |

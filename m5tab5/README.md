@@ -40,7 +40,7 @@ Claude, do not touch this README unless explicitly asked to. Use your own file.
   - SDHC & SDXC cards have been tested (even if the latter died after a week, not the software's fault). SDUC has not. Will Blu-ray size audio files play? Hell if I know.
 - Auto switching from headset to built in speaker on unplug and vice versa
   - The icon by the volume slider shows which one is actually playing - a speaker, headphones, or `UAC` when a USB audio device has the output. Tapping mutes and unmutes. 
-- Support for all (as far as I can tell) mp3 format variants. This thing has fallback library after fallback library. Flac, ogg, wav, the standards are in here. And WAV, G.711 WAV, IMA ADPCM, AIFF/AIFC, MP2, and Opus and MP3 inside MP4... and DSD: DSF and DFF at DSD64, DSD128 and DSD256, filtered down to 44.1 kHz PCM, 3x realtime or better even at DSD256 (DST-compressed DFF is refused, by name).
+- Support for all (as far as I can tell) mp3 format variants. This thing has fallback library after fallback library. Flac, ogg, wav, the standards are in here. And WAV, G.711 WAV, IMA ADPCM, AIFF/AIFC, MP2, and Opus and MP3 inside MP4 (a film's sound too, and which of its audio tracks, on the AUDIO tab)... and DSD: DSF and DFF at DSD64, DSD128 and DSD256, filtered down to 44.1 kHz PCM, 3x realtime or better even at DSD256 (DST-compressed DFF is refused, by name).
 - Album art display: whether the picture is in the file, or the album's cover.jpg / folder.jpg / front.jpg beside it
 - Battery status, in words at the end of the status line: `BATT 73%`, `CHRG 73%`, `CHARGED`, `NO BATT`
 - Wi-Fi on the status line: green connected, yellow connecting, grey off

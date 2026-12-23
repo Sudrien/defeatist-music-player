@@ -128,6 +128,7 @@ Ce qui tourne, et la langue de l'écran.
 
 | Réglage | Valeurs | Remarques |
 |---|---|---|
+| Piste audio | `AUTO` / chaque piste audio du fichier | Affiché seulement pendant la lecture d'un fichier qui en a plusieurs : les langues d'un film, un commentaire. Toucher pour changer ; le fichier reprend où il en était. Pour ce fichier seulement, et gardé dans son `.rgcache`. `AUTO` est celle que le fichier préfère, suivie de son nom. Allumé quand le choix est le vôtre. |
 | ReplayGain | oui / non | Met les pistes au même niveau. Désactivé arrête l'ajustement, pas la mesure. |
 | Fondu enchaîné | non, ou des secondes | Curseur. |
 | Même album | oui / non | Fondu enchaîné aussi entre les pistes d'un même album. Désactivé laisse les enchaînements de l'album intacts. Un dossier compte comme un album. |

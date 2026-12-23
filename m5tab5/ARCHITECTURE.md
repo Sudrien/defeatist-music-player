@@ -2693,3 +2693,31 @@ which was two behind already.
 its pitch, after a choice, a seek, a restart and giving it up; `ctest`; the
 row, in the PC build's screenshots. The six translations are not yet read by
 a native speaker. *Not checked:* a board.
+
+### 10007 -- the AUDIO tab's Audio track
+
+At the top of the AUDIO tab, and only while the file being heard has several
+audio tracks: tapped round, `AUTO` and then each track. The list is of what
+the file has (10004) and the choice is kept in its sidecar (10005).
+
+- **The heard file, not the decoder's.** The decode loop can be a file ahead,
+  so it leaves a note for each of the last two it opened, and never writes over
+  the one of the file on screen. The panel reads the note of that file.
+- **The change is a restart where it is**, by 6161's way: the choice is left
+  for the loop, the flag last, and the file is asked for at the second it is
+  at. `rg_hold()` files it in the record before anything reads the record, so
+  the gain, the wave and the open are all of the new track. It goes to the card
+  after the first block (`rg_checkpoint()`), not at the end.
+- **The wave is dropped from `mediacache` by a flag**, not freed: media_task
+  may be holding the pointer.
+- A track changed in the middle is not measured in that play, as after any
+  seek. The next whole play measures it.
+
+`main/uifont_tab.c` grows by the languages' own names in `audiotrack.h`.
+
+*Checked:* the choice's code, lifted out of player.c into a host program with
+its neighbours faked, under ASan: the round, the loop one and two files ahead, a
+station. The changed files compile at -O2 -Wall -Wextra against feckless-libs'
+own headers and stubs of ESP-IDF's, with no new warning. `texttest`, all of it.
+*Not checked:* an ESP-IDF build; a board. The two new strings and the
+ABBREVIATIONS rows, in six languages, are not yet read by a native speaker.

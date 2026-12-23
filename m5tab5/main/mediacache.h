@@ -177,6 +177,13 @@ bool mediacache_walk_copy(const char *path, framewalk_t *out);
 void mediacache_put_walk(const char *path, const framewalk_t *w);
 
 /*
+ * 10007: the path has another audio track now, and its envelope is not this
+ * one. Any task: the buffer stays, since media_task may be reading it, and
+ * the next put_walk() fills it again.
+ */
+void mediacache_drop_walk(const char *path);
+
+/*
  * Protect a path from eviction, and release the protection.
  *
  * The playing track and the one behind it are both pinned, so a prefetch
