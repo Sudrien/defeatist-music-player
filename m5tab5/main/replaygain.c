@@ -411,11 +411,24 @@ static bool parse_line(const char *line, uint32_t filesize, int64_t mtime,
         }
     }
 
+    const cJSON *tr = cJSON_GetObjectItemCaseSensitive(root, "audio_track");
+    if (cJSON_IsObject(tr)) {                                       /* 10005 */
+        const cJSON *id = cJSON_GetObjectItemCaseSensitive(tr, "id");
+        const cJSON *la = cJSON_GetObjectItemCaseSensitive(tr, "lang");
+        if (cJSON_IsNumber(id) && id->valuedouble >= 1 && id->valuedouble <= UINT32_MAX) {
+            out->audio_track.present = true;
+            out->audio_track.id = (uint32_t)id->valuedouble;
+            if (cJSON_IsString(la) && strlen(la->valuestring) < sizeof(out->audio_track.lang)) {
+                strcpy(out->audio_track.lang, la->valuestring);
+            }
+        }
+    }
+
     ok = out->waveform.present || out->loudness.present || out->art.ext[0] ||   /* 8056 */
          out->art.present || out->format.present ||
          out->tags.present || out->index.present ||
          out->attempts.present || out->fade.present ||
-         out->cue_start.present;
+         out->cue_start.present || out->audio_track.present;
 
 done:
     cJSON_Delete(root);
@@ -663,6 +676,14 @@ static esp_err_t append_record(const char *path, const replaygain_t *rg,
         }
     }
 
+    if (rg->audio_track.present) {                                  /* 10005 */
+        cJSON *tr = cJSON_AddObjectToObject(root, "audio_track");
+        if (tr) {
+            cJSON_AddNumberToObject(tr, "id", (double)rg->audio_track.id);
+            if (rg->audio_track.lang[0]) cJSON_AddStringToObject(tr, "lang", rg->audio_track.lang);
+        }
+    }
+
     char *line = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
     if (!line) return ESP_ERR_NO_MEM;
@@ -824,6 +845,25 @@ esp_err_t replaygain_save_loudness(const char *path, float integrated_lufs,
                  (double)integrated_lufs, (double)sample_peak_dbfs, blocks);
     }
     return err;
+}
+
+bool replaygain_choose_track(replaygain_t *rg, uint32_t id, const char *lang)
+{
+    if (!rg || (rg->audio_track.present ? rg->audio_track.id : 0) == id) return false;
+    memset(&rg->audio_track, 0, sizeof(rg->audio_track));
+    if (id) {
+        rg->audio_track.present = true;
+        rg->audio_track.id = id;
+        snprintf(rg->audio_track.lang, sizeof(rg->audio_track.lang), "%s", lang ? lang : "");
+    }
+    memset(&rg->waveform, 0, sizeof(rg->waveform));
+    memset(&rg->loudness, 0, sizeof(rg->loudness));
+    memset(&rg->format, 0, sizeof(rg->format));
+    memset(&rg->index, 0, sizeof(rg->index));
+    memset(&rg->attempts, 0, sizeof(rg->attempts));
+    memset(&rg->fade, 0, sizeof(rg->fade));
+    memset(&rg->cue_start, 0, sizeof(rg->cue_start));
+    return true;
 }
 
 float replaygain_gain_db(const replaygain_loudness_t *l)

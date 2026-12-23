@@ -331,6 +331,23 @@ typedef struct {
     uint64_t sample;
 } replaygain_cue_start_t;
 
+/*
+ * 10005: which audio track the listener chose, of a file with several.
+ * Absent is the file's own choice (audiotrack_auto()). `id` is what is
+ * gone by; the language is for whoever reads the file.
+ *
+ *    "audio_track":{"id":4,"lang":"jpn"}
+ *
+ * What was measured is of the track that was played, so it goes when this
+ * changes: replaygain_choose_track(). Not a format bump, for the reason the
+ * fade section gives.
+ */
+typedef struct {
+    bool     present;
+    uint32_t id;
+    char     lang[4];
+} replaygain_audio_track_t;
+
 typedef struct {
     uint32_t filesize;
     int64_t  mtime;
@@ -343,6 +360,7 @@ typedef struct {
     replaygain_attempts_t attempts;
     replaygain_fade_t     fade;
     replaygain_cue_start_t cue_start;   /* 6179 */
+    replaygain_audio_track_t audio_track;   /* 10005 */
 } replaygain_t;
 
 /*
@@ -438,6 +456,14 @@ esp_err_t replaygain_note_abandoned(const char *path);
  * the one that knows what should survive.
  */
 esp_err_t replaygain_write(const char *path, const replaygain_t *rg);
+
+/*
+ * 10005: file a choice of audio track in `rg`, 0 for none, and drop what was
+ * measured of another: loudness, wave, fade, seek table, length and format.
+ * The text and the picture are the file's, and stay. False, and nothing
+ * done, if that is the choice already.
+ */
+bool replaygain_choose_track(replaygain_t *rg, uint32_t id, const char *lang);
 
 /*
  * The gain to apply for a measured track, in dB.

@@ -25,6 +25,8 @@
 
 #include "esp_err.h"
 
+#include "audiotrack.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -195,6 +197,21 @@ decoder_t *decoder_open(const char *path);
  * bad. It is only ever an accelerator.
  */
 decoder_t *decoder_open_indexed(const char *path, const decoder_index_t *ix);
+
+/*
+ * 10005: the same, of a file with several audio tracks the one whose number
+ * is `track`; 0, or one that is not there, is the file's own choice.
+ */
+decoder_t *decoder_open_track(const char *path, const decoder_index_t *ix,
+                              uint32_t track);
+
+/*
+ * The audio tracks there are to choose from, which one this is, and which
+ * it would be by itself. 0 where the format has no such thing; 1 is no
+ * choice either. The list is the decoder's, until it is closed.
+ */
+int decoder_audio_tracks(const decoder_t *d, const audiotrack_t **list,
+                         uint32_t *now, uint32_t *by_itself);
 
 /*
  * 6179: where a cue track's start was found in the real file.

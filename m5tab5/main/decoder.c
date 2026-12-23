@@ -888,7 +888,7 @@ void decoder_register_codecs(void)
 }
 
 static esp_err_t esp_codec_open(decoder_t *d, const char *path, int fmt,
-                                const decoder_index_t *ix)
+                                const decoder_index_t *ix, uint32_t track)
 {
     decoder_register_codecs();
 
@@ -907,7 +907,8 @@ static esp_err_t esp_codec_open(decoder_t *d, const char *path, int fmt,
      * the fallback is the behaviour that shipped.
      */
     esp_audio_simple_dec_type_t type = k_formats[fmt].type;
-    if (type == ESP_AUDIO_SIMPLE_DEC_TYPE_M4A && mp4_probe(d->f, &d->mp4)) {
+    if (type == ESP_AUDIO_SIMPLE_DEC_TYPE_M4A &&
+        mp4_probe_track(d->f, &d->mp4, track)) {
         /*
          * ALAC IS THE OTHER THING IN AN M4A, AND IT CAN SEEK NOW.
          *
@@ -2259,16 +2260,35 @@ static esp_err_t ape_seek(decoder_t *d, uint32_t sec, uint32_t *landed_cs)
     return ESP_OK;
 }
 
-static decoder_t *open_file(const char *path, const decoder_index_t *ix);
-static decoder_t *cue_open(const char *vpath, const decoder_index_t *ix);
+static decoder_t *open_file(const char *path, const decoder_index_t *ix,
+                            uint32_t track);
+static decoder_t *cue_open(const char *vpath, const decoder_index_t *ix,
+                           uint32_t track);
 
 decoder_t *decoder_open_indexed(const char *path, const decoder_index_t *ix)
 {
-    if (cue_vpath_split(path, NULL)) return cue_open(path, ix);
-    return open_file(path, ix);
+    return decoder_open_track(path, ix, 0);
 }
 
-static decoder_t *open_file(const char *path, const decoder_index_t *ix)
+decoder_t *decoder_open_track(const char *path, const decoder_index_t *ix,
+                              uint32_t track)
+{
+    if (cue_vpath_split(path, NULL)) return cue_open(path, ix, track);
+    return open_file(path, ix, track);
+}
+
+int decoder_audio_tracks(const decoder_t *d, const audiotrack_t **list,
+                         uint32_t *now, uint32_t *by_itself)
+{
+    if (!d || !d->mp4.ok) return 0;
+    if (list) *list = d->mp4.tracks;
+    if (now) *now = d->mp4.track_id;
+    if (by_itself) *by_itself = d->mp4.auto_id;
+    return d->mp4.n_tracks;
+}
+
+static decoder_t *open_file(const char *path, const decoder_index_t *ix,
+                            uint32_t track)
 {
     const int fmt = format_index(path);
     if (fmt < 0) {
@@ -2301,7 +2321,7 @@ static decoder_t *open_file(const char *path, const decoder_index_t *ix)
     } else if (d->backend != BACKEND_ADPCM) {
         ret = (d->backend == BACKEND_MINIMP3)
             ? minimp3_open(d, path, ix)
-            : esp_codec_open(d, path, fmt, ix);
+            : esp_codec_open(d, path, fmt, ix, track);
     }
     if (ret != ESP_OK) {
         free(d);
@@ -2882,13 +2902,14 @@ bool mp3walk_table(const mp3walk_t *w, const uint32_t **offset, const uint32_t *
  * that keeps the file open across the boundary is later work.
  */
 
-static decoder_t *cue_open(const char *vpath, const decoder_index_t *ix)
+static decoder_t *cue_open(const char *vpath, const decoder_index_t *ix,
+                           uint32_t track)
 {
     /* Static: it is a kilobyte, and the decoder is opened by one task. */
     static cuetrack_t ct;
     if (!cuedir_track(vpath, STORAGE_IO_PLAYBACK, &ct)) return NULL;
 
-    decoder_t *d = open_file(ct.audio, ix);
+    decoder_t *d = open_file(ct.audio, ix, track);
     if (!d) return NULL;
     d->cue.on = true;
     d->cue.start_f = ct.start;

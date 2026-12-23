@@ -2653,3 +2653,23 @@ fragmented MP4; on the Tab5, a file over 2 GB, for the `long` in CLAUDE.md.
 and file 57's index cut at every seventh byte and changed at every third;
 `decode_check`, where 57 plays its Japanese track and seeks. *Not checked:* an
 ESP-IDF build; a board, of either kind.
+
+### 10005 -- which audio track, kept in the .rgcache
+
+`decoder_open_track()` takes the number of an audio track, and
+`decoder_audio_tracks()` lists those there are, with the one that plays and
+the one it would be by itself. The number is the file's own (`tkhd`), so it
+means the same on either player.
+
+The choice is a section of the sidecar, for that file alone:
+
+    "audio_track":{"id":4,"lang":"jpn"}
+
+No section is the file's own choice. `replaygain_choose_track()` files it, and
+drops what was measured of the track before: loudness, wave, fade, length,
+format, seek table. The tags and the cover stay. No format bump, as for the
+fade: an older firmware does not know the section and leaves it out
+when it writes, which loses the choice and nothing else. A number that the
+file does not have is as none.
+
+*Checked:* with 10006. *Not checked:* an ESP-IDF build.
