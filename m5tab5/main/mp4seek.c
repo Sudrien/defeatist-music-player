@@ -13,6 +13,7 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #include "esp_log.h"
 #ifdef ESP_PLATFORM
@@ -443,32 +444,16 @@ static bool build_tables(FILE *f, long stbl, long stbl_end, mp4_t *m,
  * not what was in the buffer, and a single format string is a lot less
  * flash than fourteen.
  */
-bool mp4_probe(FILE *f, mp4_t *m)
+static bool probe_trak(FILE *f, long trak, long trak_end, mp4_t *m)
 {
-    if (!f || !m) return false;
-
-    const long saved = ftell(f);
     memset(m, 0, sizeof(*m));
     bool ok = false;
     const char *why = NULL;
     char whybuf[56];
     bool enc = false;
+    long len;
 
 #define FAIL(r) do { why = (r); goto out; } while (0)
-
-    const long end = file_size(f);
-    if (end < 16) FAIL("file is too short to hold a box");
-
-    long len;
-    const long moov = find_box(f, 0, end, "moov", &len, 0);
-    if (moov < 0) FAIL("no moov box");
-    const long moov_end = moov + len;
-
-    /* One audio track, which is every .m4a. A file with several is a
-     * video container and the fallback path can have it. */
-    const long trak = find_box(f, moov, moov_end, "trak", &len, 0);
-    if (trak < 0) FAIL("no trak box in moov");
-    const long trak_end = trak + len;
 
     const long mdia = find_box(f, trak, trak_end, "mdia", &len, 0);
     if (mdia < 0) FAIL("no mdia box in trak");
@@ -663,7 +648,6 @@ have_config:
 
 out:
 #undef FAIL
-    if (saved >= 0) fseek(f, saved, SEEK_SET);
     if (ok) {
         m->ok = true;
         m->pos = -1;
@@ -686,6 +670,237 @@ out:
          * one field whose whole purpose is to outlive the failure. */
         m->encrypted = enc;
     }
+    return ok;
+}
+
+/*
+ * 10004: WHICH TRACK, IN A FILE WITH MORE THAN ONE.
+ *
+ * This read the first `trak` and gave up if it was not audio, so a film,
+ * whose first is nearly always the picture, went to the M4A parser, and
+ * where there is none (cardputerzero/) did not play. Now every audio
+ * track is looked at, and those this file can read are kept in m->tracks.
+ * audiotrack_auto() picks one of them, unless the caller names another.
+ */
+
+/* `needle` in `hay`, whatever the case; ASCII. */
+static bool has_word(const char *hay, const char *needle)
+{
+    const size_t n = strlen(needle);
+    for (; *hay; hay++) if (!strncasecmp(hay, needle, n)) return true;
+    return false;
+}
+
+/* A box's text, without a letter cut in half at the end. */
+static bool read_text(FILE *f, long at, long len, char *out, size_t cap)
+{
+    out[0] = '\0';
+    if (at < 0 || len <= 0) return false;
+    const size_t n = (size_t)len < cap - 1 ? (size_t)len : cap - 1;
+    if (!read_at(f, at, out, n)) { out[0] = '\0'; return false; }
+    out[n] = '\0';
+    if ((size_t)len > n) {
+        size_t e = n;
+        while (e > 0 && ((uint8_t)out[e - 1] & 0xC0) == 0x80) e--;
+        if (e > 0 && ((uint8_t)out[e - 1] & 0x80)) e--;
+        out[e] = '\0';
+    }
+    return out[0] != '\0';
+}
+
+/* The language, name and flags. True if the track is audio. */
+static bool describe(FILE *f, long trak, long trak_end, audiotrack_t *t)
+{
+    uint8_t b[24];
+    long len = 0, mlen = 0;
+    memset(t, 0, sizeof(*t));
+
+    const long mdia = find_box(f, trak, trak_end, "mdia", &mlen, 0);
+    if (mdia < 0) return false;
+    const long mdia_end = mdia + mlen;
+    long at = find_box(f, mdia, mdia_end, "hdlr", &len, 0);
+    if (at < 0 || len < 12 || !read_at(f, at, b, 12) ||
+        memcmp(b + 8, "soun", 4) != 0) return false;
+
+    /* ffmpeg's .mp4 has the title here. Elsewhere it is who wrote the file
+     * ("SoundHandler", "Core Media Audio"), and QuickTime's starts with
+     * its length. */
+    if (len > 24 && read_at(f, at + 24, b, 1)) {
+        const int by = b[0] < 0x20 ? 1 : 0;
+        read_text(f, at + 24 + by, len - 24 - by, t->name, sizeof(t->name));
+        if (has_word(t->name, "handler") || has_word(t->name, "core media")) {
+            memset(t->name, 0, sizeof(t->name));
+        }
+    }
+
+    /* Bit 0 of the flags: enabled. The number is after two times, which
+     * version 1 has in 64 bits. */
+    at = find_box(f, trak, trak_end, "tkhd", &len, 0);
+    if (at < 0 || len < 24 || !read_at(f, at, b, 24)) return false;
+    t->enabled = b[3] & 1;
+    t->id = be32(b + (b[0] == 1 ? 20 : 12));
+
+    /* Three letters in five bits each, from 0x60. "und" is not one, and
+     * QuickTime's own numbers, under 0x400, are not letters. */
+    at = find_box(f, mdia, mdia_end, "mdhd", &len, 0);
+    if (at >= 0 && len >= 22 && read_at(f, at, b, 1)) {
+        const long off = b[0] == 1 ? 32 : 20;
+        if (len >= off + 2 && read_at(f, at + off, b, 2)) {
+            const unsigned v = (unsigned)(b[0] << 8 | b[1]) & 0x7FFF;
+            bool good = v >= 0x400;
+            for (int i = 0; i < 3; i++) {
+                const unsigned c = (v >> (10 - 5 * i)) & 31;
+                if (c < 1 || c > 26) good = false;
+                t->lang[i] = (char)(0x60 + c);
+            }
+            if (!good || !strcmp(t->lang, "und")) memset(t->lang, 0, sizeof(t->lang));
+        }
+    }
+    if (!t->lang[0]) {                  /* or "ja-JP", where it is written out */
+        char tag[12];
+        at = find_box(f, mdia, mdia_end, "elng", &len, 0);
+        if (at >= 0 && read_text(f, at + 4, len - 4, tag, sizeof(tag))) {
+            tag[strcspn(tag, "-_")] = '\0';
+            const audiotrack_lang_t *l = audiotrack_lang(tag);
+            if (l) memcpy(t->lang, l->code, sizeof(t->lang));
+            else if (strlen(tag) == 3 && strcasecmp(tag, "und")) memcpy(t->lang, tag, 4);
+        }
+    }
+
+    /* The title, and whether it is beside the point: DASH's word for that
+     * if a `kind` has it, else the title's own. */
+    const long udta = find_box(f, trak, trak_end, "udta", &mlen, 0);
+    if (udta >= 0) {
+        const long udta_end = udta + mlen;
+        at = find_box(f, udta, udta_end, "name", &len, 0);
+        if (at >= 0 && len > 0 && read_at(f, at, b, 1) && b[0]) {
+            read_text(f, at, len, t->name, sizeof(t->name));
+        }
+        at = find_box(f, udta, udta_end, "kind", &len, 0);
+        if (at >= 0 && len > 4) {       /* a scheme, a 0, and the word */
+            char k[96];
+            const size_t n = (size_t)(len - 4) < sizeof(k) - 1 ? (size_t)(len - 4) : sizeof(k) - 1;
+            if (read_at(f, at + 4, k, n)) {
+                k[n] = '\0';
+                const size_t s = strlen(k) + 1;
+                if (s < n && (!strcmp(k + s, "commentary") ||
+                              !strcmp(k + s, "description"))) t->aside = true;
+            }
+        }
+    }
+    if (has_word(t->name, "commentary") ||
+        has_word(t->name, "audio description") ||
+        has_word(t->name, "descriptive")) t->aside = true;
+    return true;
+}
+
+/* Whether probe_trak() has a way to read it, short of its tables. */
+static bool readable(FILE *f, long trak, long trak_end, audiotrack_t *t, mp4_t *m)
+{
+    long len = 0;
+    long at = find_box(f, trak, trak_end, "mdia", &len, 0);
+    static const char *const down[] = { "minf", "stbl", "stsd" };
+    for (int i = 0; i < 3 && at >= 0; i++) at = find_box(f, at, at + len, down[i], &len, 0);
+    uint8_t b[36];
+    if (at < 0 || len < 8 + 36 || !read_at(f, at + 8, b, 36)) return false;
+    t->channels = b[8 + 17];
+    if (!memcmp(b + 4, "alac", 4)) return true;
+    if (!memcmp(b + 4, "Opus", 4)) return t->channels <= 2;
+    if (memcmp(b + 4, "mp4a", 4) != 0) return false;
+
+    /* AC-3 and DTS can be `mp4a` too; the esds says. */
+    const long entry = at + 8, entry_end = entry + (long)be32(b);
+    at = find_box(f, entry + 36, entry_end, "esds", &len, 0);
+    if (at < 0 || len < 8 || len > 512) return false;
+    uint8_t *desc = malloc((size_t)len);
+    if (!desc) return false;
+    m->mp3 = false;
+    m->channels = 0;
+    const bool ok = read_at(f, at, desc, (size_t)len) && parse_asc(desc, (size_t)len, m);
+    free(desc);
+    if (ok && m->channels) t->channels = m->channels;
+    return ok;
+}
+
+bool mp4_probe(FILE *f, mp4_t *m)
+{
+    return mp4_probe_track(f, m, 0);
+}
+
+bool mp4_probe_track(FILE *f, mp4_t *m, uint32_t want)
+{
+    if (!f || !m) return false;
+
+    const long saved = ftell(f);
+    memset(m, 0, sizeof(*m));
+    bool ok = false;
+
+    const long end = file_size(f);
+    long len = 0;
+    const long moov = end < 16 ? -1 : find_box(f, 0, end, "moov", &len, 0);
+    if (moov < 0) {
+        ESP_LOGI(TAG, "no moov box; leaving it to the M4A parser");
+        if (saved >= 0) fseek(f, saved, SEEK_SET);
+        return false;
+    }
+    const long moov_end = moov + len;
+
+    /* On the heap: the list is a few hundred bytes. */
+    struct found {
+        audiotrack_t t[AUDIOTRACK_MAX];
+        long at[AUDIOTRACK_MAX], end[AUDIOTRACK_MAX];
+        mp4_t scratch;
+    } *s = big_alloc(sizeof(*s));
+    if (s) memset(s, 0, sizeof(*s));
+    long first = -1, first_end = 0;     /* the one to fail on, if all do */
+    bool audio = false;
+    int n = 0;
+    for (long at = moov; s && n < AUDIOTRACK_MAX;) {
+        const long trak = find_box(f, at, moov_end, "trak", &len, 0);
+        if (trak < 0) break;
+        at = trak + len;
+        const bool is = describe(f, trak, at, &s->t[n]);
+        if (first < 0 || (is && !audio)) { first = trak; first_end = at; }
+        audio = audio || is;
+        if (!is || !readable(f, trak, at, &s->t[n], &s->scratch)) continue;
+        s->at[n] = trak;
+        s->end[n++] = at;
+    }
+
+    /* The one asked for, else the one the file would have, else -- its
+     * tables would not read -- the next best. */
+    const int found = n;
+    while (!ok && n > 0) {
+        int i = audiotrack_auto(s->t, n);
+        for (int k = 0; want && k < n; k++) if (s->t[k].id == want) i = k;
+        ok = probe_trak(f, s->at[i], s->end[i], m);
+        if (ok) {
+            m->track_id = s->t[i].id;
+            m->auto_id = s->t[audiotrack_auto(s->t, n)].id;
+            m->n_tracks = n;
+            memcpy(m->tracks, s->t, sizeof(m->tracks));
+            break;
+        }
+        n--;
+        memmove(&s->t[i], &s->t[i + 1], (size_t)(n - i) * sizeof(s->t[0]));
+        memmove(&s->at[i], &s->at[i + 1], (size_t)(n - i) * sizeof(s->at[0]));
+        memmove(&s->end[i], &s->end[i + 1], (size_t)(n - i) * sizeof(s->end[0]));
+    }
+    if (!found) {
+        if (first >= 0) ok = probe_trak(f, first, first_end, m);
+        else ESP_LOGI(TAG, "no trak box in moov; leaving it to the M4A parser");
+    }
+    free(s);
+
+    for (int i = 0; ok && m->n_tracks > 1 && i < m->n_tracks; i++) {
+        const audiotrack_t *t = &m->tracks[i];
+        (void)t;                        /* texttest's log says nothing */
+        ESP_LOGI(TAG, "audio track %" PRIu32 ": %s, %u ch%s%s%s", t->id,
+                 t->lang[0] ? t->lang : "no language", (unsigned)t->channels,
+                 t->enabled ? "" : ", not enabled", t->aside ? ", an aside" : "",
+                 t->id == m->track_id ? "  <- this" : "");
+    }
+    if (saved >= 0) fseek(f, saved, SEEK_SET);
     return ok;
 }
 

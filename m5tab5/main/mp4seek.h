@@ -61,6 +61,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "audiotrack.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -189,11 +191,20 @@ typedef struct {
     uint32_t cur;               /* next sample to hand out */
     int64_t  pos;               /* where the file handle is, so a
                                  * contiguous run costs no seeks */
+
+    /* 10004: the audio tracks that can be read, which of them this is,
+     * and which it would be if nobody had asked for one. */
+    uint32_t track_id, auto_id;
+    int      n_tracks;
+    audiotrack_t tracks[AUDIOTRACK_MAX];
 } mp4_t;
 
 /* Read the tables. False means "use the ordinary M4A path", which is
  * every failure including the ones that are not errors -- see above. */
 bool mp4_probe(FILE *f, mp4_t *m);
+/* 10004: of a file with several audio tracks, the one with this number;
+ * 0, or one that is not there or cannot be read, is mp4_probe(). */
+bool mp4_probe_track(FILE *f, mp4_t *m, uint32_t want);
 void mp4_free(mp4_t *m);
 
 /* Total length, or 0. */

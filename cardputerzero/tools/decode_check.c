@@ -71,6 +71,7 @@ static const struct {
     { "47 dff-dst.dff",              REFUSED, 0, 0, 0, 0, 0 },
     { "48 ape-normal.ape",           PLAYS,   44100, 2, 60,    0,     1 },
     { "54 ape-24bit.ape",            PLAYS,   44100, 2, 20,    0,     1 },
+    { "57 mp4-film-tracks.mp4",      PLAYS,   44100, 2, 10,    0.06,  1 },
 };
 
 static int s_bad;

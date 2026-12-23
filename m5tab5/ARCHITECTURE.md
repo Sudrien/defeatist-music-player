@@ -2623,3 +2623,33 @@ there is not known; the reopen is what every other format has had.
 *Checked:* `decode_check`, longer: a seek one block into each file. Without
 the change 09 fails it, at 396 Hz where second 40 is 698. *Not checked:* a
 board, of either kind.
+
+### 10004 -- an MP4's audio, wherever in the file it is
+
+`mp4_probe()` read the first `trak`. In a film that is the picture, so the
+file went to Espressif's M4A parser, unseekable if it played at all, and was
+refused on the CardputerZero, which has no such parser. Now every audio track
+is looked at. Those with a codec this reads (AAC, MP3, ALAC, Opus, in one or
+two channels, as before) are kept in `mp4_t`'s list, up to eight, and
+`audiotrack_auto()` picks:
+
+1. not a commentary or an audio description, if there is anything else;
+2. then one the file marks as enabled, as an MP4 does its default;
+3. then the first.
+
+The interface's language is no part of it: a film from Japan is not to turn
+English because the menus are. A track whose tables do not read is passed over
+for the next. With no audio that this reads, all is as it was, encrypted files
+included.
+
+A commentary is known by its `kind` box, which ffmpeg writes, or by its title.
+The title is the track's `name`, or the handler's where that is not only who
+wrote the file. The language is `mdhd`'s, or `elng`'s.
+
+Not here: AC-3, E-AC-3, DTS and surround AAC, which a film may have alone; a
+fragmented MP4; on the Tab5, a file over 2 GB, for the `long` in CLAUDE.md.
+
+*Checked:* `texttest`'s new `run-mp4track`, under ASan and UBSan: the choice,
+and file 57's index cut at every seventh byte and changed at every third;
+`decode_check`, where 57 plays its Japanese track and seeks. *Not checked:* an
+ESP-IDF build; a board, of either kind.
