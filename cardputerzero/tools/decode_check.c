@@ -216,6 +216,27 @@ static void check(const char *dir, size_t i)
         free(pcm);
     }
     decoder_close(d);
+
+    /* And from a block in, with the decoder's own buffers full: none of
+     * what was in them is heard after. */
+    if (k_files[i].tone && k_files[i].how == PLAYS && (d = decoder_open(path))) {
+        static int16_t block[DECODER_MAX_INT16];
+        uint32_t cs = 0;
+        const int s = to[0];
+        if (decoder_read(d, block, DECODER_MAX_INT16, &fi) > 0 &&
+            decoder_seek_sec_at_cs(d, (uint32_t)s, &cs) == ESP_OK &&
+            (pcm = pull(d, &fi, (size_t)fi.sample_rate * 2, &n))) {
+            const double hz = pitch(pcm, n, fi.channels, fi.sample_rate,
+                                    (size_t)((ceil(cs / 100.0) - cs / 100.0 + 0.1) * fi.sample_rate));
+            if (!is_second(hz, (int)ceil(cs / 100.0))) {
+                bad(name, "a block in, a seek to %d s sounds at %.1f Hz", s, hz);
+            }
+            free(pcm);
+        } else {
+            bad(name, "no seek to %d s a block in", s);
+        }
+        decoder_close(d);
+    }
     if (s_bad == was) {
         printf("ok   %-30s %-5s %d Hz %d ch %.3f s%s\n", name, fi.codec, fi.sample_rate,
                fi.channels, sec, k_files[i].how == NO_SEEK ? ", no seek" : "");

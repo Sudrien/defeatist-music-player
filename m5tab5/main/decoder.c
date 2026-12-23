@@ -1509,7 +1509,7 @@ static esp_err_t esp_codec_seek(decoder_t *d, uint32_t sec, uint32_t *landed_cs)
     } else if (d->mp4.ok) {
         /*
          * The one seek here that is a lookup rather than a search, and
-         * the one that needs no preamble and no reopen: every frame
+         * the one that needs no preamble: every frame
          * handed to the decoder carries its own ADTS header, so a jump
          * is just the next frame coming from a different sample. The
          * offset below is nominal -- mp4_read() reads from the table,
@@ -1538,16 +1538,17 @@ static esp_err_t esp_codec_seek(decoder_t *d, uint32_t sec, uint32_t *landed_cs)
     d->eof = false;
 
     /*
-     * The MP4 path skips the reopen. It is the only mechanism here
-     * whose parser was never handed a container in the first place --
-     * it sees ADTS frames and nothing else -- so there is no header
-     * state to restore and no half-assembled packet to discard.
+     * ALAC and MP3 in MP4 skip the reopen: both are handed whole frames
+     * by the sample table and keep no bytes of their own.
      */
-    /* Except Opus, which goes out as Ogg: the Ogg parser does hold
+    /* Not Opus, which goes out as Ogg: the Ogg parser does hold
      * stream state, so it is reopened below like any other, and
      * mp4_seek_cs() has already arranged for the header pages to be
      * sent again ahead of the first packet. */
-    if (d->mp4.ok && !d->mp4.opus) {
+    /* Nor AAC, since 10003. It has no header state, but the parser may
+     * have taken more of the window than it has decoded: cardputerzero/'s
+     * keeps all of it, and played up to 8 KB of the old place first. */
+    if (d->mp4.ok && (d->mp4.alac || d->mp4.mp3)) {
         /* MP3's bit reservoir points back into frames that are no longer
          * coming; a fresh state makes the first frame or two decode to
          * nothing rather than to the old position's leftovers. */
@@ -1618,7 +1619,8 @@ static esp_err_t esp_codec_seek(decoder_t *d, uint32_t sec, uint32_t *landed_cs)
                        : d->flac.ok ? "flac"
                        : d->ogg.ok  ? "ogg"
                        : d->ts.ok   ? "ts"
-                       : d->mp4.opus ? "mp4 opus" : "adts table",
+                       : d->mp4.opus ? "mp4 opus"
+                       : d->mp4.ok   ? "mp4" : "adts table",
              sec, off, at_cs / 100, at_cs % 100,
              (unsigned)plen,
              (unsigned)((t_found - t0) / 1000),

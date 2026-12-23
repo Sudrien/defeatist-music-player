@@ -2607,3 +2607,19 @@ Moving Map's 0119. Until then it was held as far as the app knew.
 
 *Checked:* `input_check`, longer; without the change its four new checks fail.
 The arm64 package builds. *Not checked:* a board.
+
+### 10003 -- nothing of the old place after a seek in an AAC .m4a
+
+A seek in an MP4 left the decoder open, on the reasoning that it is given
+ADTS frames and so has nothing to restore. It can still have bytes: `d->in_len
+= 0` empties decoder.c's window, and not what the decoder took from it.
+`simple_dec_av.c` takes all of it, so the CardputerZero played up to 8 KB of
+the old place, 0.5 s at 128 kbit/s, before the new. AAC is reopened now, as
+ADTS and Ogg are. ALAC and MP3 are given one whole frame at a time and are not.
+
+On the Tab5 it is the same code. Whether Espressif's parser holds any bytes
+there is not known; the reopen is what every other format has had.
+
+*Checked:* `decode_check`, longer: a seek one block into each file. Without
+the change 09 fails it, at 396 Hz where second 40 is 698. *Not checked:* a
+board, of either kind.
