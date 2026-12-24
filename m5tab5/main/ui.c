@@ -2445,6 +2445,19 @@ static void draw_speed_pop(void)
 #define FX_VAL_SC    (3)
 #define FX_LBL_SC    (2)
 
+/* 10010: a gap in the bar where each chapter starts, unless they are too
+ * close together to be told apart. */
+static void draw_chapters(const ui_state_t *st, int x0, int x1, int y)
+{
+    const chapters_t *t = st->chapters;
+    const int w = x1 - x0;
+    if (!t || !st->len_sec || t->n > w / 8) return;
+    for (int i = 0; i < t->n; i++) {
+        const int x = (int)((uint64_t)t->c[i].ms * (uint32_t)w / ((uint64_t)st->len_sec * 1000));
+        if (x > 1 && x < w - 1) gfx_fill_rect(x0 + x - 1, y - UI_WAVE_H, 2, UI_WAVE_H, C_BG);
+    }
+}
+
 static int fx_col_max(int c)
 {
     return (c == FX_ECHO ? FX_ECHO_STEPS : FX_STEPS) - 1;     /* 6102 */
@@ -2604,6 +2617,7 @@ void ui_draw(const ui_state_t *st)
          */
         waveform_draw_bar(x0, x1, y, UI_WAVE_H, shown_pct,
                           C_WAVE_PAST, C_WAVE_FUTURE);
+        draw_chapters(st, x0, x1, y);
 
         const int split = x0 + ((x1 - x0) * shown_pct) / 100;
         gfx_fill_rect(split - 1, y - UI_WAVE_H, 3, UI_WAVE_H + 4,
@@ -2639,6 +2653,7 @@ void ui_draw(const ui_state_t *st)
          * Grey says "nothing known here" in a way red cannot.
          */
         gfx_fill_rect(x0, y - UI_WAVE_H, x1 - x0, UI_WAVE_H, C_WAVE_FUTURE);
+        draw_chapters(st, x0, x1, y);
 
         /*
          * And say why -- but only when it is true.

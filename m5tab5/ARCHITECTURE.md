@@ -2757,7 +2757,7 @@ extension and by Content-Type.
   play; `.amr` was taken out for that.
 - `decoder_is_mp4()` is what the CardputerZero's engine asks before it looks for
   a choice of audio track, where it had the names `.mp4` and `.m4a`.
-- Chapters in an `.m4b` are not shown.
+- Chapters in an `.m4b` are not shown (10010 shows them).
 
 Folders of video that were empty in the lists now show their `.mov` and `.m4v`,
 as `.mp4` has been.
@@ -2766,3 +2766,36 @@ as `.mp4` has been.
 `.wave`, ALAC in a `.mov` and FLAC in an `.oga`; `texttest`; `ctest`. *Not
 checked:* an ESP-IDF build; a board; FLAC in Ogg on the Tab5, whose Ogg parser
 is Espressif's.
+
+### 10010 -- a book's chapters
+
+A file with chapters is still one track: one row in a list, one position, one
+sidecar. What changes while it plays:
+
+- **Next and previous go by chapter**, wherever they are pressed: the glass, a
+  phone, a media key, MPD. Previous is the start of this chapter, or the one
+  before within 3 s of it. Past the last, or before the first, they are about
+  files as they were.
+- **The album's row** is `4/8  The Storm`. A book's album is mostly its title
+  again.
+- **The bar** has a gap where each chapter starts, unless they are under 8
+  pixels apart (6 on the CardputerZero).
+
+`mp4_chapters()` reads the text track that the audio's `tref` names, as Apple
+and ffmpeg write it, else Nero's `chpl`; up to 256. It is a read for each, so
+it is asked for by the players and not by an open: measuring does not pay it.
+On the Tab5 it goes in the note of 10007, on the decode loop, before the first
+block of the file.
+
+A seek is to a whole second, so it lands up to a second before the chapter.
+`chapters_at()` counts that as in it (`CHAPTER_EARLY_MS`), or the screen would
+name the one before and next would go nowhere.
+
+Not here: an MP3's `CHAP` frames, an Ogg or FLAC file's `CHAPTER001` comments, a
+list of chapters to pick from.
+
+*Checked:* `run-mp4track`, ASan and UBSan: both ways of file 58, every byte of
+its index changed, and the steps; `engine_check`; the PC build's screenshots;
+the Tab5's files compiled against feckless-libs' headers and stubs of ESP-IDF's.
+*Not checked:* an ESP-IDF build; a board: the Tab5's row, gaps and buttons have
+not been seen.

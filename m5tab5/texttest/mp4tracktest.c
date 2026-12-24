@@ -138,6 +138,83 @@ static void book(uint32_t count, bool wide)
     free(s_b);
 }
 
+static chapters_t *chapters(void)
+{
+    mp4_t m;
+    FILE *f = fmemopen(s_copy, s_len, "rb");
+    if (!f) abort();
+    chapters_t *t = mp4_probe(f, &m) ? mp4_chapters(f, &m) : NULL;
+    if (m.ok) {                         /* and the audio still reads */
+        uint8_t b[2048];
+        CHECK(mp4_read(f, &m, b, sizeof(b)) > 0 && b[0] == 0xFF, "no audio after the chapters");
+        mp4_free(&m);
+    }
+    fclose(f);
+    return t;
+}
+
+/* 10010: file 58, by its text track, and by `chpl` with that hidden. */
+static void chapter_tests(void)
+{
+    uint8_t *const was = s_copy;
+    const size_t len = s_len;
+    FILE *f = fopen("../test_audio_files/58 m4b-chapters.m4b", "rb");
+    if (!f) { CHECK(false, "no file 58"); return; }
+    fseek(f, 0, SEEK_END);
+    s_len = (size_t)ftell(f);
+    fseek(f, 0, SEEK_SET);
+    s_copy = malloc(s_len);
+    if (!s_copy || fread(s_copy, 1, s_len, f) != s_len) abort();
+    fclose(f);
+
+    chapters_t *t = NULL;
+    for (int way = 0; way < 2; way++) {
+        free(t);
+        t = chapters();
+        CHECK(t && t->n == 2 && t->c[0].ms == 0 && t->c[1].ms == 5000 &&
+              !strcmp(t->c[0].title, "One") && !strcmp(t->c[1].title, "Two"),
+              "way %d: %d chapters", way, t ? t->n : 0);
+        if (!way) memcpy(box("chap", 0), "xxxx", 4);
+    }
+    if (t) {
+        CHECK(chapters_at(t, 0) == 0 && chapters_at(t, 3800) == 0 && chapters_at(t, 4977) == 1 &&
+              chapters_at(t, 9999) == 1, "which one");
+        CHECK(chapters_step(t, 0, 1) == 5 && chapters_step(t, 4977, 1) == -1, "next");
+        CHECK(chapters_step(t, 9000, -1) == 5 && chapters_step(t, 6000, -1) == 0 &&
+              chapters_step(t, 4000, -1) == 0 && chapters_step(t, 1000, -1) == -1, "previous");
+    }
+    free(t);
+    memcpy(box("chpl", 0), "xxxx", 4);
+    t = chapters();
+    CHECK(!t, "chapters of nothing");
+    free(t);
+    memcpy(box("xxxx", 0), "chap", 4);          /* any byte of the index changed */
+    const size_t moov = (size_t)(box("moov", 0) - s_copy);
+    for (size_t n = moov; n < s_len; n++) {
+        const uint8_t b = s_copy[n];
+        s_copy[n] = (uint8_t)(b ^ 0xFF);
+        FILE *g = fmemopen(s_copy, s_len, "rb");
+        mp4_t m;
+        if (g && mp4_probe(g, &m)) { free(mp4_chapters(g, &m)); mp4_free(&m); }
+        if (g) fclose(g);
+        s_copy[n] = b;
+    }
+    free(s_copy);
+    s_copy = was;
+    s_len = len;
+
+    uint8_t u[16];
+    static const uint8_t w[] = { 0x65, 0xE5, 0xD8, 0x3D, 0xDE, 0x00, 0, 'a' };
+    CHECK(utf16_to_8(w, 8, false, u, sizeof(u)) == 8 && !memcmp(u, "日\xF0\x9F\x98\x80" "a", 8), "UTF-16");
+    chapters_t *c = calloc(1, sizeof(*c));
+    if (!c) abort();
+    chapter_add(c, 0, (const uint8_t *)"日本語日本語日本語日本語日本語日本語日本語日本語", 72);
+    CHECK(strlen(c->c[0].title) == 63, "a long title: %zu", strlen(c->c[0].title));
+    chapter_add(c, 0, (const uint8_t *)"x", 1);
+    CHECK(c->n == 1, "two at one time");
+    free(c);
+}
+
 int main(void)
 {
     FILE *f = fopen("../test_audio_files/57 mp4-film-tracks.mp4", "rb");
@@ -231,6 +308,7 @@ int main(void)
 
     book(1550400, false);               /* ten hours */
     book(5000, true);
+    chapter_tests();
 
     char s[AUDIOTRACK_LABEL_MAX];
     audiotrack_t t[4] = {

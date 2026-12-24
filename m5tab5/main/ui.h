@@ -17,6 +17,7 @@
 #include "esp_lcd_panel_ops.h"
 
 #include "audio_out.h"
+#include "chapters.h"         /* 10010 */
 #include "levelhist.h"   /* LEVELHIST_COLUMNS, for the level strip */
 
 #ifdef __cplusplus
@@ -28,6 +29,7 @@ typedef struct {
     const char *title;      /* falls back to the filename when no tag */
     const char *artist;     /* NULL or "" hides the row */
     const char *album;
+    const chapters_t *chapters;     /* 10010: marks on the bar; NULL: none */
     bool     playing;
     int      volume;        /* 0..100 */
     bool     muted;         /* the slider still shows the level it will

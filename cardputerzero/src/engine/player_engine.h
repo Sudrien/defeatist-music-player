@@ -74,6 +74,7 @@ struct PlayerStatus {
     uint32_t len_sec = 0;       /* 0: not known */
     uint32_t rate = 0;
     std::shared_ptr<const AudioTracks> audio;       /* null unless there is a choice */
+    std::shared_ptr<const chapters_t> chapters;     /* null unless it has some */
     uint32_t tracks = 0;        /* tracks begun, as heard: moves when one does */
     uint32_t underruns = 0;     /* times the ring ran dry inside a track */
     std::string error;          /* the last file, or station, that would not play */
@@ -263,7 +264,11 @@ private:
     std::atomic<int> peak_{0};
     std::vector<uint16_t> blocks_;      /* the peak of each kBlock of the ring */
     std::map<std::string, double> gains_;
-    std::map<std::string, std::shared_ptr<const AudioTracks>> audio_;   /* of what is in the ring */
+    struct Inside {                                 /* what a file has in it */
+        std::shared_ptr<const AudioTracks> audio;
+        std::shared_ptr<const chapters_t> chapters;
+    };
+    std::map<std::string, Inside> inside_;          /* of what is in the ring */
     double track_gain_ = 1;     /* what is heard has now */
     uint64_t gain_at_ = UINT64_MAX;     /* the segment it is for */
     uint32_t tracks_ = 0;

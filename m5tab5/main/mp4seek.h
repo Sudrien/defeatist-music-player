@@ -62,6 +62,7 @@
 #include <stdio.h>
 
 #include "audiotrack.h"
+#include "chapters.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -216,6 +217,14 @@ void mp4_free(mp4_t *m);
 /* Sample `i`, under m->count: its length in bytes, and where it is. */
 uint32_t mp4_sample_size(const mp4_t *m, uint32_t i);
 int64_t  mp4_sample_offset(mp4_t *m, uint32_t i);
+
+/*
+ * 10010: the file's chapters, or NULL if it has not two; free() it. From the
+ * text track that the audio names (QuickTime's way, and Apple's books), else
+ * from Nero's `chpl`. A read for each, so when they are wanted and not at
+ * every open. `f` is anywhere after: the next read seeks.
+ */
+chapters_t *mp4_chapters(FILE *f, mp4_t *m);
 
 /* Total length, or 0. */
 uint32_t mp4_duration_sec(const mp4_t *m);

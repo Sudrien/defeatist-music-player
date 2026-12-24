@@ -840,7 +840,7 @@ $(IMAADPCM_BIN): imaadpcmtest.c ../main/imaadpcm.h
 run-imaadpcm: $(IMAADPCM_BIN)
 	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./$(IMAADPCM_BIN)
 
-$(MP4OPUS_BIN): mp4opustest.c ../main/mp4seek.c ../main/mp4seek.h ../main/audiotrack.h
+$(MP4OPUS_BIN): mp4opustest.c ../main/mp4seek.c ../main/mp4seek.h ../main/audiotrack.h ../main/chapters.h
 	$(CC) $(WARNCFLAGS) -c mp4opustest.c -o /dev/null
 	$(CC) $(CFLAGS) -o $@ mp4opustest.c $(LDFLAGS)
 
@@ -848,7 +848,7 @@ run-mp4opus: $(MP4OPUS_BIN)
 	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./$(MP4OPUS_BIN)
 
 # 10004: which audio track, of several.
-$(MP4TRACK_BIN): mp4tracktest.c ../main/mp4seek.c ../main/mp4seek.h ../main/audiotrack.h
+$(MP4TRACK_BIN): mp4tracktest.c ../main/mp4seek.c ../main/mp4seek.h ../main/audiotrack.h ../main/chapters.h
 	$(CC) $(WARNCFLAGS) -D_GNU_SOURCE -c mp4tracktest.c -o /dev/null
 	$(CC) $(CFLAGS) -D_GNU_SOURCE -o $@ mp4tracktest.c $(LDFLAGS)
 
@@ -857,7 +857,7 @@ run-mp4track: $(MP4TRACK_BIN)
 
 # minimp3 is vendored: cmake/vendored.cmake or tools/fetch_vendored.sh
 # puts it in components/minimp3, as for the image decoders below.
-$(MP4MP3_BIN): mp4mp3test.c ../main/mp4seek.c ../main/mp4seek.h ../main/audiotrack.h $(MINIMP3_DIR)/minimp3.h
+$(MP4MP3_BIN): mp4mp3test.c ../main/mp4seek.c ../main/mp4seek.h ../main/audiotrack.h ../main/chapters.h $(MINIMP3_DIR)/minimp3.h
 	$(CC) $(WARNCFLAGS) -I$(MINIMP3_DIR) -c mp4mp3test.c -o /dev/null
 	$(CC) $(CFLAGS) -I$(MINIMP3_DIR) -o $@ mp4mp3test.c $(LDFLAGS)
 

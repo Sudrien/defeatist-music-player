@@ -41,6 +41,10 @@ void LevelBar::mark(int at) {
     }
 }
 
+void LevelBar::gap(int x) {
+    for (int y = 0; y < kBarH; y++) px_[static_cast<size_t>(y * kBarW + x)] = 0;
+}
+
 /* There are more columns than pixels: the loudest of those that share one. */
 void LevelBar::levels(const levelhist_t& history, int left, int grey, const uint8_t* next, int ms) {
     std::array<uint8_t, LEVELHIST_COLUMNS> past;

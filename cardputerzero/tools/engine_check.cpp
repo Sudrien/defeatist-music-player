@@ -661,6 +661,24 @@ static void audio_tracks(const fs::path& scratch, const fs::path& files) {
     CHECK(until([&] { return e.settled() && e.wants_output(); }) && e.status().audio && e.status().audio->now == 3, "and not remembered");
 }
 
+/* A book's chapters, as the page and its keys have them. */
+static void chapters(const fs::path& scratch, const fs::path& files) {
+    const fs::path d = folder(scratch, "chapters"), book = d / "book.m4b";
+    fs::copy_file(files / "58 m4b-chapters.m4b", book);
+    fs::copy_file(files / "13 flac-short-3s.flac", d / "zz.flac");
+    PlayerEngine e;
+    begin(e, book);
+    CHECK(until([&] { return e.status().chapters; }), "no chapters");
+    const auto c = e.status().chapters;
+    CHECK(c->n == 2 && std::string(c->c[1].title) == "Two", "%d chapters", c->n);
+    e.seek(static_cast<uint32_t>(chapters_step(c.get(), 0, 1)));
+    CHECK(until([&] { return e.settled() && e.status().pos_ms > 4900 && e.wants_output(); }), "not at the second");
+    const auto ms = static_cast<uint32_t>(e.status().pos_ms);
+    CHECK(chapters_at(c.get(), ms) == 1 && chapters_step(c.get(), ms, 1) == -1 && chapters_step(c.get(), ms, -1) == 0, "at %u ms", ms);
+    take(e, 1000000, 44100, false);
+    CHECK(!e.status().chapters, "chapters of a file with none");
+}
+
 int main(int argc, char** argv) {
     if (argc != 3) return 2;
     compat_log_level = ESP_LOG_NONE;
@@ -682,6 +700,7 @@ int main(int argc, char** argv) {
     edits(scratch);
     effects(scratch);
     audio_tracks(scratch, files);
+    chapters(scratch, files);
     if (s_fail) std::printf("%d FAILED\n", s_fail);
     else std::printf("all passed\n");
     return s_fail != 0;

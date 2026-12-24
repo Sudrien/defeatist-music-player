@@ -26,6 +26,7 @@
 #include "esp_err.h"
 
 #include "audiotrack.h"
+#include "chapters.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -216,6 +217,11 @@ decoder_t *decoder_open_track(const char *path, const decoder_index_t *ix,
  */
 int decoder_audio_tracks(const decoder_t *d, const audiotrack_t **list,
                          uint32_t *now, uint32_t *by_itself);
+
+/* 10010: the file's chapters, read now, or NULL if it has none; free() them.
+ * On the task that decodes, between two reads. Not of a cue sheet's track,
+ * which is part of a file. */
+chapters_t *decoder_chapters(decoder_t *d);
 
 /*
  * 6179: where a cue track's start was found in the real file.

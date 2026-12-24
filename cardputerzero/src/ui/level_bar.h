@@ -31,6 +31,7 @@ public:
     void clear();
     void column(int x, int h, uint32_t colour);         /* up from the line all stands on */
     void mark(int x);                                   /* two wide, the bar's height */
+    void gap(int x);                                    /* nothing there, for a chapter's start */
     /* From `left` on. `grey` of the columns behind the mark, the oldest, are
      * in that colour and not red; `ahead` may be none. */
     void levels(const levelhist_t& past, int left, int grey, const uint8_t* ahead, int ahead_ms);

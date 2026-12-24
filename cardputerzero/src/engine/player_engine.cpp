@@ -222,7 +222,10 @@ PlayerStatus PlayerEngine::status() const {
         s.rate = g.rate;
         s.pos_ms = g.base_ms + (rpos_ - g.start) * 1000 / g.rate;
         if (segs_.back().path != g.path) s.ahead = segs_.back().path;
-        if (const auto a = audio_.find(g.path); a != audio_.end()) s.audio = a->second;
+        if (const auto in = inside_.find(g.path); in != inside_.end()) {
+            s.audio = in->second.audio;
+            s.chapters = in->second.chapters;
+        }
     } else if (active_) {       /* opened, and nothing decoded yet */
         s.path = opening_;
         s.index = opening_index_;
@@ -448,12 +451,15 @@ decoder_t* PlayerEngine::open_decoder(const std::string& path) {
     const int n = d ? decoder_audio_tracks(d, &list, &a->now, nullptr) : 0;
     if (n > 1) a->list.assign(list, list + n);
     if (a->now == want) a->chosen = want;
+    Inside in;
+    if (n > 1) in.audio = std::move(a);
+    if (chapters_t* c = decoder_chapters(d)) in.chapters = std::shared_ptr<const chapters_t>(c, free);
     std::lock_guard<std::mutex> l(ring_mutex_);
-    for (auto i = audio_.begin(); i != audio_.end();) {
+    for (auto i = inside_.begin(); i != inside_.end();) {
         const bool here = std::any_of(segs_.begin(), segs_.end(), [&](const Segment& g) { return g.path == i->first; });
-        i = here && i->first != path ? std::next(i) : audio_.erase(i);
+        i = here && i->first != path ? std::next(i) : inside_.erase(i);
     }
-    if (n > 1) audio_[path] = std::move(a);
+    if (in.audio || in.chapters) inside_[path] = std::move(in);
     return d;
 }
 

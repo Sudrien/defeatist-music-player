@@ -964,6 +964,181 @@ bool mp4_probe_track(FILE *f, mp4_t *m, uint32_t want)
     return ok;
 }
 
+static uint64_t stts_step(mp4_t *m);
+
+/* ------------------------------------------------------------------ */
+/* Chapters (10010)                                                    */
+/* ------------------------------------------------------------------ */
+
+/* Add one, if it is after the last. A title on one line, with no letter
+ * cut in half; `n` bytes of UTF-8. */
+static void chapter_add(chapters_t *t, uint64_t ms, const uint8_t *s, size_t n)
+{
+    if (t->n >= CHAPTERS_MAX || ms > INT32_MAX) return;
+    if (t->n && ms <= t->c[t->n - 1].ms) return;
+    chapter_t *c = &t->c[t->n++];
+    c->ms = (uint32_t)ms;
+    size_t k = 0;
+    while (k < n && s[k] && k + 1 < sizeof(c->title)) {
+        c->title[k] = (char)(s[k] < 0x20 ? ' ' : s[k]);
+        k++;
+    }
+    if (k < n && s[k]) {                        /* cut */
+        while (k > 0 && (s[k] & 0xC0) == 0x80) k--;
+    }
+    c->title[k] = '\0';
+}
+
+/* UTF-16 to UTF-8, as much as fits. Returns the bytes. */
+static size_t utf16_to_8(const uint8_t *s, size_t n, bool le, uint8_t *out, size_t cap)
+{
+    size_t w = 0;
+    for (size_t i = 0; i + 1 < n; i += 2) {
+        uint32_t c = le ? (uint32_t)(s[i] | s[i + 1] << 8) : (uint32_t)(s[i] << 8 | s[i + 1]);
+        if (c >= 0xD800 && c < 0xDC00 && i + 3 < n) {
+            const uint32_t d = le ? (uint32_t)(s[i + 2] | s[i + 3] << 8) : (uint32_t)(s[i + 2] << 8 | s[i + 3]);
+            if (d >= 0xDC00 && d < 0xE000) {
+                c = 0x10000 + ((c - 0xD800) << 10) + (d - 0xDC00);
+                i += 2;
+            }
+        }
+        if (c >= 0xD800 && c < 0xE000) c = 0xFFFD;
+        const size_t k = c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
+        if (w + k > cap) break;
+        static const uint8_t lead[] = { 0, 0, 0xC0, 0xE0, 0xF0 };
+        for (size_t j = k; j-- > 1; c >>= 6) out[w + j] = (uint8_t)(0x80 | (c & 0x3F));
+        out[w] = (uint8_t)(lead[k] | c);
+        w += k;
+    }
+    return w;
+}
+
+/* The trak numbered `id`. */
+static long find_trak(FILE *f, long moov, long moov_end, uint32_t id, long *end)
+{
+    for (long at = moov;;) {
+        long len = 0, l = 0;
+        const long trak = find_box(f, at, moov_end, "trak", &len, 0);
+        if (trak < 0) return -1;
+        at = trak + len;
+        uint8_t b[24];
+        const long tk = find_box(f, trak, at, "tkhd", &l, 0);
+        if (tk < 0 || l < 24 || !read_at(f, tk, b, 24)) continue;
+        if (be32(b + (b[0] == 1 ? 20 : 12)) != id) continue;
+        *end = at;
+        return trak;
+    }
+}
+
+/* One text track: each sample is a chapter, its time the start. */
+static void chapters_of_trak(FILE *f, long trak, long trak_end, chapters_t *t)
+{
+    uint8_t b[24];
+    long len = 0;
+    const long mdia = find_box(f, trak, trak_end, "mdia", &len, 0);
+    if (mdia < 0) return;
+    const long mdia_end = mdia + len;
+    long at = find_box(f, mdia, mdia_end, "hdlr", &len, 0);
+    /* The other track a book names is its pictures, one a chapter. */
+    if (at < 0 || len < 12 || !read_at(f, at, b, 12) ||
+        (memcmp(b + 8, "text", 4) && memcmp(b + 8, "sbtl", 4))) return;
+    at = find_box(f, mdia, mdia_end, "mdhd", &len, 0);
+    if (at < 0 || len < 24 || !read_at(f, at, b, 24)) return;
+    const uint32_t scale = be32(b + (b[0] == 1 ? 20 : 12));
+    if (!scale) return;
+    at = find_box(f, mdia, mdia_end, "minf", &len, 0);
+    if (at >= 0) at = find_box(f, at, at + len, "stbl", &len, 0);
+    if (at < 0) return;
+
+    mp4_t *x = calloc(1, sizeof(*x));
+    if (!x) return;
+    const char *why = NULL;
+    if (build_tables(f, at, at + len, x, &why)) {
+        x->stts_left = x->stts_n ? x->stts_count[0] : 0;
+        for (uint32_t i = 0; i < x->count && t->n < CHAPTERS_MAX; i++) {
+            const uint64_t ms = x->t_cur * 1000 / scale;
+            uint8_t s[2 + 4 * CHAPTER_TITLE_MAX], u[2 * CHAPTER_TITLE_MAX];
+            const uint32_t sz = mp4_sample_size(x, i);
+            const int64_t off = mp4_sample_offset(x, i);
+            stts_step(x);
+            size_t n = sz < sizeof(s) ? sz : sizeof(s);
+            if (n < 2 || off > LONG_MAX || !read_at(f, (long)off, s, n)) n = 0;
+            /* Two bytes of length; then the text, and boxes about it. */
+            size_t l = n ? (size_t)(s[0] << 8 | s[1]) : 0;
+            const uint8_t *p = s + 2;
+            if (l > n - 2 && n) l = n - 2;
+            if (l >= 2 && ((p[0] == 0xFE && p[1] == 0xFF) || (p[0] == 0xFF && p[1] == 0xFE))) {
+                l = utf16_to_8(p + 2, l - 2, p[0] == 0xFF, u, sizeof(u));
+                p = u;
+            }
+            chapter_add(t, ms, p, l);
+        }
+    } else {
+        ESP_LOGI(TAG, "chapters: %s", why ? why : "no reason recorded");
+    }
+    mp4_free(x);
+    free(x);
+}
+
+/* Nero's: a count, then for each 100 ns units in 64 bits and a title with
+ * its length in a byte. Version 1 has four bytes more before the count. */
+static void chapters_of_chpl(FILE *f, long moov, long moov_end, chapters_t *t)
+{
+    long len = 0;
+    long at = find_box(f, moov, moov_end, "udta", &len, 0);
+    if (at >= 0) at = find_box(f, at, at + len, "chpl", &len, 0);
+    uint8_t b[9 + 255];
+    if (at < 0 || len < 9 || !read_at(f, at, b, 9)) return;
+    const long end = at + len;
+    const int n = b[b[0] ? 8 : 4];
+    at += b[0] ? 9 : 5;
+    for (int i = 0; i < n && at + 9 <= end; i++) {
+        if (!read_at(f, at, b, 9)) return;
+        const uint64_t ms = be64(b) / 10000;
+        const uint8_t l = b[8];
+        if (at + 9 + l > end || (l && !read_at(f, at + 9, b, l))) return;
+        chapter_add(t, ms, b, l);
+        at += 9 + l;
+    }
+}
+
+chapters_t *mp4_chapters(FILE *f, mp4_t *m)
+{
+    if (!f || !m || !m->ok) return NULL;
+    m->pos = -1;
+    const long end = file_size(f);
+    long len = 0;
+    const long moov = end < 16 ? -1 : find_box(f, 0, end, "moov", &len, 0);
+    if (moov < 0) return NULL;
+    const long moov_end = moov + len;
+    chapters_t *t = big_alloc(sizeof(*t));
+    if (!t) return NULL;
+    memset(t, 0, sizeof(*t));
+
+    long trak_end = 0;
+    const long trak = find_trak(f, moov, moov_end, m->track_id, &trak_end);
+    long chap = trak < 0 ? -1 : find_box(f, trak, trak_end, "tref", &len, 0);
+    if (chap >= 0) chap = find_box(f, chap, chap + len, "chap", &len, 0);
+    for (long i = 0; chap >= 0 && i + 4 <= len && i < 16 && t->n < 2; i += 4) {
+        uint8_t b[4];
+        long to_end = 0;
+        if (!read_at(f, chap + i, b, 4)) break;
+        const long to = find_trak(f, moov, moov_end, be32(b), &to_end);
+        t->n = 0;
+        if (to >= 0) chapters_of_trak(f, to, to_end, t);
+    }
+    if (t->n < 2) {
+        t->n = 0;
+        chapters_of_chpl(f, moov, moov_end, t);
+    }
+    if (t->n < 2) {
+        free(t);
+        return NULL;
+    }
+    ESP_LOGI(TAG, "%d chapters", t->n);
+    return t;
+}
+
 void mp4_free(mp4_t *m)
 {
     if (!m) return;

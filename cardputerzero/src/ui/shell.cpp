@@ -709,7 +709,7 @@ void Shell::show_remote() {
     }
     r.fav = static_cast<int>(star(s));
     r.playing = s.state == engine::PlayState::Playing;
-    r.has_next = on && (s.live || !s.ahead.empty() || playlist_has_next(engine_.order() == PLAY_ORDER_ONE || engine_.order() == PLAY_ORDER_REPEAT_ONE
+    r.has_next = on && (s.live || chapters_step(s.chapters.get(), static_cast<uint32_t>(s.pos_ms), 1) >= 0 || !s.ahead.empty() || playlist_has_next(engine_.order() == PLAY_ORDER_ONE || engine_.order() == PLAY_ORDER_REPEAT_ONE
                                                                           ? PLAY_ORDER_ALL : engine_.order()));
     r.volume = volume_;
     r.muted = muted_;
@@ -1239,7 +1239,9 @@ void Shell::control(uint32_t k) {
         if (status.live) {
             play_station(radio_.step(last_station_, k == 'n' ? 1 : -1));
             if (typing()) show_playback(false);     /* a media key, over what is being typed */
-        } else if (k == 'n') engine_.next();
+        } else if (const int to = chapters_step(status.chapters.get(), static_cast<uint32_t>(status.pos_ms), k == 'n' ? 1 : -1); to >= 0)
+            engine_.seek(static_cast<uint32_t>(to));
+        else if (k == 'n') engine_.next();
         else engine_.prev();
         break;
     case 'w': engine_.seek(sec > 10 ? sec - 10 : 0); break;

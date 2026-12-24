@@ -52,6 +52,9 @@ Settings, *Audio track*, has them by language: *auto* is the file's own choice,
 and not a commentary. Another is for that file alone, and is kept beside it in
 its `.rgcache`, so the Tab5 has it too. AC-3, DTS and surround are not played.
 
+An audiobook with chapters (`.m4b`) names the one it is in, `n` and `p` go by
+chapter, and the bar has a gap where each starts.
+
 Files are measured ahead: the one that plays, the next, and one the cursor has
 been on for a second. That gives each its ReplayGain too, up or down to
 -18 LUFS, from its first sample if it was measured in time, and gradually if

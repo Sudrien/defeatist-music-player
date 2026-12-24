@@ -2302,6 +2302,12 @@ int decoder_audio_tracks(const decoder_t *d, const audiotrack_t **list,
     return d->mp4.n_tracks;
 }
 
+chapters_t *decoder_chapters(decoder_t *d)
+{
+    if (!d || !d->mp4.ok || d->cue.on) return NULL;
+    return mp4_chapters(d->f, &d->mp4);
+}
+
 static decoder_t *open_file(const char *path, const decoder_index_t *ix,
                             uint32_t track)
 {

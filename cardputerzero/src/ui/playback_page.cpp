@@ -162,6 +162,13 @@ void PlaybackPage::draw_file(const engine::PlayerStatus& s) {
         if (wave_.empty()) bar_->column(x, kBarH, kFuture);
         else bar_->column(x, wave_[static_cast<size_t>(x)], x < split ? kPast : kFuture);
     }
+    /* Where the chapters start, unless they are too close to be told apart. */
+    if (s.chapters && s.chapters->n <= kBarW / 6) {
+        for (int i = 0; i < s.chapters->n; i++) {
+            const uint64_t x = uint64_t{s.chapters->c[i].ms} * kBarW / (uint64_t{s.len_sec} * 1000);
+            if (x > 0 && x < kBarW) bar_->gap(static_cast<int>(x));
+        }
+    }
     bar_->mark(split - 1);
 }
 
@@ -205,6 +212,9 @@ void PlaybackPage::refresh(const engine::PlayerStatus& s, const Around& a) {
         title = info_.title;
         artist = info_.artist;
         album = info_.album;
+        const auto* c = s.chapters.get();
+        if (const int at = chapters_at(c, static_cast<uint32_t>(s.pos_ms)); at >= 0)
+            album = std::to_string(at + 1) + "/" + std::to_string(c->n) + (c->c[at].title[0] ? "  " : "") + c->c[at].title;
     }
     set_text(title_, title);
     set_text(artist_, artist);

@@ -5933,6 +5933,10 @@ typedef struct {
     volatile int n;             /* 0 while it is written; under 2, no choice */
     uint32_t     now, chosen;
     audiotrack_t t[AUDIOTRACK_MAX];
+    /* 10010: its chapters, kept the same way. The room is made for the
+     * first file that has some, and stays: ui_task may be reading it. */
+    chapters_t   *ch;
+    volatile bool has_ch;
 } audio_note_t;
 
 static audio_note_t  s_audio_note[2];
@@ -5942,7 +5946,7 @@ static uint32_t      s_pick_id;
 static char          s_pick_lang[4];
 static volatile bool s_pick_ready;
 
-static void audio_note(const char *path, const decoder_t *dec, uint32_t want)
+static void audio_note(const char *path, decoder_t *dec, uint32_t want)
 {
     audio_note_t *a = &s_audio_note[0];
     if (strcmp(a->path, path) != 0 &&
@@ -5952,14 +5956,44 @@ static void audio_note(const char *path, const decoder_t *dec, uint32_t want)
     const audiotrack_t *t = NULL;
     uint32_t now = 0;
     const int n = decoder_audio_tracks(dec, &t, &now, NULL);
+    chapters_t *ch = decoder_chapters(dec);
     a->n = 0;
+    a->has_ch = false;
     __sync_synchronize();
     snprintf(a->path, sizeof(a->path), "%s", path);
     a->now = now;
     a->chosen = (want && want == now) ? want : 0;
     if (n > 1) memcpy(a->t, t, (size_t)n * sizeof(a->t[0]));
+    if (ch && !a->ch) {
+        a->ch = heap_caps_malloc(sizeof(*a->ch), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    }
+    const bool has_ch = ch && a->ch;
+    if (has_ch) memcpy(a->ch, ch, sizeof(*ch));
+    free(ch);
     __sync_synchronize();
     a->n = n;
+    a->has_ch = has_ch;
+}
+
+/* 10010: the chapters of the file being heard, or NULL. ui_task's. */
+static const chapters_t *chapters_heard(void)
+{
+    if (s_streaming || !s_shown_path[0]) return NULL;
+    for (int i = 0; i < 2; i++) {
+        const audio_note_t *a = &s_audio_note[i];
+        if (a->has_ch && strcmp(a->path, s_shown_path) == 0) return a->ch;
+    }
+    return NULL;
+}
+
+/* To the next chapter (1) or back one (-1). False if there is none that
+ * way, and then the button is about files as it always was. */
+static bool chapter_step(int dir)
+{
+    const int32_t sec = chapters_step(chapters_heard(), pos_shown() * 1000, dir);
+    if (sec < 0) return false;
+    request_seek_at(0, sec, dir > 0 ? "next chapter" : "previous chapter");
+    return true;
 }
 
 static const audio_note_t *audio_note_heard(void)
@@ -9651,7 +9685,8 @@ static void ui_task(void *arg)
          * keeps the icon and the action from drifting apart.
          */
         st.has_next = s_streaming ? stations_have_other()
-                                  : playlist_has_next(browser_order());
+                                  : playlist_has_next(browser_order()) ||
+                                    chapters_step(chapters_heard(), pos_shown() * 1000, 1) >= 0;
 
         /*
          * The star. Shown only for a stream: a file has nothing to
@@ -9694,6 +9729,14 @@ static void ui_task(void *arg)
         st.title = s_tags_shown.title[0] ? s_tags_shown.title : s_name_shown;
         st.artist = s_tags_shown.artist;
         st.album = s_tags_shown.album;
+        st.chapters = chapters_heard();                             /* 10010 */
+        const int chap = chapters_at(st.chapters, pos_shown() * 1000);
+        if (chap >= 0) {
+            static char line[CHAPTER_TITLE_MAX + 24];
+            const char *t = st.chapters->c[chap].title;
+            snprintf(line, sizeof(line), "%d/%d%s%s", chap + 1, st.chapters->n, t[0] ? "  " : "", t);
+            st.album = line;
+        }
         /*
          * The stream, in the same block as the other three text fields
          * because it is the same kind of thing and it is set on the same
@@ -10157,6 +10200,7 @@ static void ui_task(void *arg)
                 }
                 break;
             }
+            if (chapter_step(-1)) break;                         /* 10010 */
             /*
              * Back to the start of the track first, and only to the
              * previous track if it is already there.
@@ -10218,6 +10262,7 @@ static void ui_task(void *arg)
              * rule again would make a double tap restart the track --
              * the one thing it certainly does not mean.
              */
+            if (!s_streaming && chapter_step(-1)) break;         /* 10010 */
             prev_step_back();
             break;
         }
@@ -10246,6 +10291,7 @@ static void ui_task(void *arg)
                 }
                 break;
             }
+            if (chapter_step(1)) break;                          /* 10010 */
             /*
              * PLAY_ORDER_ONE means "do not go on by yourself" -- it is an
              * answer about what happens at the end of a track, and a
