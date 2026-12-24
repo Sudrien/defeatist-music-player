@@ -2825,3 +2825,17 @@ and hybrid float within one step of 16 bits. `decode_check`, files 61 to 63.
 *Not checked:* **an ESP-IDF build**, which has a component more, and whether the
 ELF needs a call that the box does not have; a board, so its speed there is not
 known: Normal should be well inside what APE's Normal takes.
+
+### 10012 -- APEv2 tags
+
+`.wv` and `.ape` carry their tags in APEv2, at the end of the file, which
+`covertag.c` did not read: on the Tab5 an APE has shown its filename. Title,
+artist and album, the library's extras (year, track, disc, genre, album artist)
+and the front cover, or the back if that is all there is.
+
+A sidecar written before this says that an APE has no cover, and is believed.
+Deleting it, or changing the file, has it looked at again. The media library has
+an APE's tags after its next scan of the changed file, or a rebuild.
+
+*Checked:* `texttest`'s new `run-apetag`, ASan and UBSan, with every byte of a tag
+changed; `info_check`. *Not checked:* a board.

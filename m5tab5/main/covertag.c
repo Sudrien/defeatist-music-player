@@ -761,6 +761,100 @@ static bool wav_find_id3(FILE *f, storage_io_class_t prio, long *off)
 }
 
 /* ------------------------------------------------------------------ */
+/* APEv2 (10012)                                                       */
+/* ------------------------------------------------------------------ */
+
+/*
+ * What WavPack and Monkey's Audio carry: items, then a 32-byte footer that
+ * says how long the lot is, at the end or before an ID3v1 tag. An item is
+ * its length, its flags, a name ending in 0, and the value: UTF-8, or for a
+ * picture its file name, a 0, and the picture.
+ *
+ * Only what is wanted is read: names one small read each, and a picture
+ * only when a picture was asked for.
+ */
+#define APETAG_ITEMS_MAX    (256)
+
+static esp_err_t apetag_read(FILE *f, storage_io_class_t prio, id3_tags_t *tags,
+                             tag_extra_t *extra, uint8_t **out, size_t *out_len)
+{
+    uint8_t h[32];
+    long end = file_size(f);
+    if (end >= 128 && read_at(f, prio, end - 128, h, 3) && !memcmp(h, "TAG", 3)) end -= 128;
+    if (end < 32 || !read_at(f, prio, end - 32, h, 32) || memcmp(h, "APETAGEX", 8)) {
+        return ESP_ERR_NOT_FOUND;
+    }
+    const uint32_t size = le32(h + 12);         /* items and footer */
+    uint32_t count = le32(h + 16);
+    if (size < 32 || size > (uint32_t)end) return ESP_ERR_NOT_FOUND;
+    if (count > APETAG_ITEMS_MAX) count = APETAG_ITEMS_MAX;
+    long at = end - (long)size;
+    end -= 32;
+
+    for (uint32_t n = 0; n < count && end - at > 11; n++) {
+        uint8_t b[8 + 32];                      /* no name wanted is longer */
+        const size_t got = (size_t)(end - at) < sizeof(b) ? (size_t)(end - at) : sizeof(b);
+        if (!read_at(f, prio, at, b, got)) return ESP_FAIL;
+        const uint32_t len = le32(b);
+        const bool binary = ((le32(b + 4) >> 1) & 3) == 1;
+        const uint8_t *key = b + 8;
+        size_t k = 0;
+        while (8 + k < got && key[k]) k++;
+        long val = at + 8 + (long)k + 1;
+        if (8 + k == got) {                     /* a long name: past it */
+            uint8_t c = 1;
+            for (val = at + (long)got; c && val < end; val++) {
+                if (!read_at(f, prio, val, &c, 1)) return ESP_FAIL;
+            }
+            k = 0;
+        }
+        if (val > end || len > (uint32_t)(end - val)) return ESP_ERR_NOT_FOUND;
+        at = val + (long)len;
+        if (!k || !len) continue;
+
+        if (binary) {
+            if (!out || (*out && !key_is(key, k, "COVER ART (FRONT)")) || len > COVERTAG_MAX_IMAGE ||
+                !(key_is(key, k, "COVER ART (FRONT)") || key_is(key, k, "COVER ART (BACK)"))) continue;
+            uint8_t *p = malloc(len);
+            if (!p) return ESP_ERR_NO_MEM;
+            const uint8_t *z = read_at(f, prio, val, p, len) ? memchr(p, 0, len) : NULL;
+            const size_t skip = z ? (size_t)(z - p) + 1 : len;
+            if (skip >= len || !albumart_is_supported_image(p + skip, len - skip)) {
+                free(p);
+                continue;
+            }
+            memmove(p, p + skip, len - skip);
+            free(*out);                         /* a back, before the front */
+            *out = p;
+            *out_len = len - skip;
+            continue;
+        }
+
+        char *d = NULL;
+        size_t dl = 0;
+        if (tags) {
+            if      (key_is(key, k, "TITLE"))  { d = tags->title;  dl = sizeof(tags->title); }
+            else if (key_is(key, k, "ARTIST")) { d = tags->artist; dl = sizeof(tags->artist); }
+            else if (key_is(key, k, "ALBUM"))  { d = tags->album;  dl = sizeof(tags->album); }
+        }
+        if (extra) {
+            if      (key_is(key, k, "GENRE"))        { d = extra->genre;       dl = sizeof(extra->genre); }
+            else if (key_is(key, k, "YEAR"))         { d = extra->date;        dl = sizeof(extra->date); }
+            else if (key_is(key, k, "ALBUM ARTIST") ||
+                     key_is(key, k, "ALBUMARTIST"))  { d = extra->albumartist; dl = sizeof(extra->albumartist); }
+            else if (key_is(key, k, "TRACK"))        { d = extra->track;       dl = sizeof(extra->track); }
+            else if (key_is(key, k, "DISC"))         { d = extra->disc;        dl = sizeof(extra->disc); }
+        }
+        if (!d || d[0]) continue;
+        uint8_t v[256];                         /* the longest field is less */
+        const size_t vl = len < sizeof(v) ? len : sizeof(v);
+        if (!read_at(f, prio, val, v, vl)) return ESP_FAIL;
+        tag_copy_utf8(d, dl, v, vl);
+    }
+    return ESP_OK;
+}
+
+/* ------------------------------------------------------------------ */
 /* Dispatch                                                            */
 /* ------------------------------------------------------------------ */
 
@@ -785,6 +879,7 @@ typedef enum {
     FMT_OGG,
     FMT_MP4,
     FMT_WAV,
+    FMT_APETAG,             /* 10012: tags at the end, in APEv2 */
 } fmt_t;
 
 static fmt_t sniff(FILE *f, storage_io_class_t prio, long *base)
@@ -798,6 +893,7 @@ static fmt_t sniff(FILE *f, storage_io_class_t prio, long *base)
     if (memcmp(m, "OggS", 4) == 0) return FMT_OGG;
     if (memcmp(m, "RIFF", 4) == 0 && memcmp(m + 8, "WAVE", 4) == 0) return FMT_WAV;
     if (memcmp(m + 4, "ftyp", 4) == 0) return FMT_MP4;
+    if (memcmp(m, "wvpk", 4) == 0 || memcmp(m, "MAC ", 4) == 0) return FMT_APETAG;
 
     if (memcmp(m, "ID3", 3) == 0) {
         /* Could be an MP3, or could be a tagger's ID3 bolted onto a FLAC
@@ -843,6 +939,11 @@ esp_err_t covertag_extract_art(FILE *f, storage_io_class_t prio,
         return (err == ESP_OK && *out) ? ESP_OK : ESP_ERR_NOT_FOUND;
     }
 
+    case FMT_APETAG: {
+        const esp_err_t err = apetag_read(f, prio, NULL, NULL, out, out_len);
+        return (err == ESP_OK && *out) ? ESP_OK : ESP_ERR_NOT_FOUND;
+    }
+
     case FMT_WAV: {
         long off;
         if (!wav_find_id3(f, prio, &off)) return ESP_ERR_NOT_FOUND;
@@ -882,6 +983,10 @@ esp_err_t covertag_read_tags_ext(FILE *f, storage_io_class_t prio, id3_tags_t *o
 
     case FMT_MP4:
         rc = mp4_read(f, prio, out, extra, NULL, NULL);
+        break;
+
+    case FMT_APETAG:
+        rc = apetag_read(f, prio, out, extra, NULL, NULL);
         break;
 
     case FMT_WAV: {
