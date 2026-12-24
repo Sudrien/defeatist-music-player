@@ -2799,3 +2799,29 @@ its index changed, and the steps; `engine_check`; the PC build's screenshots;
 the Tab5's files compiled against feckless-libs' headers and stubs of ESP-IDF's.
 *Not checked:* an ESP-IDF build; a board: the Tab5's row, gaps and buttons have
 not been seen.
+
+### 10011 -- WavPack
+
+`.wv` plays, by David Bryant's own library, 5.9.0: the nine files of it that
+decode, 45 KB, fetched and checked as minimp3 is (`components/wavpack/`). A
+decoder of our own, as for APE, would be smaller; this one is exact in every
+mode, seeks to the sample, and has had its malformed files thrown at it for
+years.
+
+- 8, 16, 24 and 32 bits, and float, folded to 16 as the others are; mono and
+  stereo; any rate. A **hybrid** file plays its lossy half: a `.wvc` beside it
+  is not read.
+- Refused, by name in the log: more than two channels, DSD in WavPack, and
+  WavPack 1 to 3.
+- A damaged block is silence and playback goes on; the log counts them.
+- `wavpack timing` in the log says how many times realtime it ran, as `ape
+  timing` does, with the card's reads in it.
+- The licence is BSD-3-Clause: `COPYING` goes with the binaries. The `.deb` has
+  it; the Tab5's list of libraries names it.
+
+*Checked:* on a PC against FFmpeg's decoder, no sample different and seeks
+exact: 16-bit at three levels, 24, 32, 8, mono, 96 kHz, 37.8 kHz, hybrid; float
+and hybrid float within one step of 16 bits. `decode_check`, files 61 to 63.
+*Not checked:* **an ESP-IDF build**, which has a component more, and whether the
+ELF needs a call that the box does not have; a board, so its speed there is not
+known: Normal should be well inside what APE's Normal takes.

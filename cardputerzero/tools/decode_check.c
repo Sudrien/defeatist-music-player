@@ -75,6 +75,9 @@ static const struct {
     { "58 m4b-chapters.m4b",         PLAYS,   44100, 2, 10,    0.06,  1 },
     { "59 mov-aac.mov",              PLAYS,   44100, 2, 10,    0.06,  1 },
     { "60 ogg-vorbis.oga",           PLAYS,   44100, 2, 10,    0.06,  1 },
+    { "61 wavpack.wv",               PLAYS,   44100, 2, 6,     0,     1 },
+    { "62 wavpack-24bit-hybrid.wv",  PLAYS,   48000, 2, 6,     0.01,  1 },
+    { "63 wavpack-float.wv",         PLAYS,   44100, 2, 4,     0,     1 },
 };
 
 static int s_bad;

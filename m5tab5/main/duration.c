@@ -288,6 +288,24 @@ static uint32_t probe_ogg(FILE *f, storage_io_class_t cls)
 /* MP4 / M4A                                                           */
 /* ------------------------------------------------------------------ */
 
+/* 10011: a WavPack block starts with the whole file's length in frames, 40
+ * bits of it in two places, and its rate as a place in a table. The last
+ * place is for one that is not in it, and then opening it has to say. */
+static uint32_t probe_wavpack(FILE *f, storage_io_class_t cls)
+{
+    static const uint32_t rates[15] = { 6000, 8000, 9600, 11025, 12000, 16000, 22050, 24000,
+                                        32000, 44100, 48000, 64000, 88200, 96000, 192000 };
+    uint8_t h[32];
+    if (!read_at(f, 0, h, sizeof(h), cls)) return 0;
+    const uint32_t low = (uint32_t)h[12] | (uint32_t)h[13] << 8 | (uint32_t)h[14] << 16 | (uint32_t)h[15] << 24;
+    const uint32_t flags = (uint32_t)h[24] | (uint32_t)h[25] << 8 | (uint32_t)h[26] << 16 | (uint32_t)h[27] << 24;
+    const uint32_t rate = (flags >> 23) & 15;
+    if (low == UINT32_MAX || rate == 15 || flags >> 31) return 0;   /* unknown; or DSD */
+    /* All ones in the low part is "unknown", so it counts one less a turn. */
+    const uint64_t total = (uint64_t)low + ((uint64_t)h[11] << 32) - h[11];
+    return (uint32_t)(total / rates[rate]);
+}
+
 /*
  * moov -> mvhd carries duration and timescale. Only the top level is
  * walked, then one level into moov, which is where mvhd always is.
@@ -468,6 +486,8 @@ uint32_t duration_probe(FILE *f, storage_io_class_t cls)
                 if (ap.rate) sec = (uint32_t)(ap.blocks / ap.rate);
                 ape_free(&ap);
             }
+        } else if (memcmp(magic, "wvpk", 4) == 0) {
+            sec = probe_wavpack(f, cls);            /* 10011 */
         } else if (memcmp(magic + 4, "ftyp", 4) == 0) {
             sec = probe_mp4(f, cls);
         } else if (memcmp(magic, "ID3", 3) == 0 ||

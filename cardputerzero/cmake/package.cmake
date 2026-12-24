@@ -18,6 +18,7 @@ install(FILES assets/defeatist.png DESTINATION share/APPLaunch/share/images)
 # What is built in, and its licences. minimp3 is CC0 and says so itself.
 install(FILES ../LICENSE DESTINATION ${_doc})
 install(FILES LICENSE.template DESTINATION ${_doc} RENAME LICENSE.cardputerzero-template)
+install(FILES "${TAB5}/components/wavpack/COPYING" DESTINATION ${_doc} RENAME LICENSE.wavpack)
 install(FILES "${lvgl_SOURCE_DIR}/LICENCE.txt" DESTINATION ${_doc} RENAME LICENSE.lvgl)
 install(FILES "${miniaudio_SOURCE_DIR}/LICENSE" DESTINATION ${_doc} RENAME LICENSE.miniaudio)
 install(FILES "${cjson_SOURCE_DIR}/LICENSE" DESTINATION ${_doc} RENAME LICENSE.cjson)

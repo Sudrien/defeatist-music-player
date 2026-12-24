@@ -19,6 +19,9 @@
 # and J40 are feckless_image_handler's, in managed_components/.)
 /m5tab5/components/minimp3/minimp3.h
 /m5tab5/components/minimp3/minimp3_ex.h
+# 10011: WavPack's, the same way.
+/m5tab5/components/wavpack/*
+!/m5tab5/components/wavpack/CMakeLists.txt
 /m5tab5/components/esp_lcd/
 
 # Download temporaries from a failed or interrupted vendored fetch.

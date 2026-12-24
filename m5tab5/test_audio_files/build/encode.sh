@@ -410,6 +410,18 @@ ffmpeg -loglevel error -y -f lavfi -i "color=gray:size=32x32:rate=5:duration=10"
     -map 0:v -map 1:a -c:v mpeg4 -c:a aac -b:a 32k "$OUT/59 mov-aac.mov"
 $F -t 10 -c:a libvorbis -q:a 4 -page_duration 250000 -f ogg "$OUT/60 ogg-vorbis.oga"
 
+# ---------------------------------------------------------------- 10011
+# 61-63 -- WavPack, by its own encoder (5.9.0; ffmpeg's has no hybrid).
+# 61 has APEv2 tags (10012). 62 is 24-bit, 48 kHz and lossy. 63 is float.
+WV="${WAVPACK:-wavpack} -q -y"
+$F -t 6 -c:a pcm_s16le wv16.wav
+$F -t 6 -ar 48000 -c:a pcm_s24le wv24.wav
+$F -t 4 -c:a pcm_f32le wvfl.wav
+$WV -w "Title=wavpack" -w "Artist=Defeatist test files" -w "Album=m5tab5 test_audio_files" \
+    -w "Track=61" -w "Year=2026" wv16.wav -o "$OUT/61 wavpack.wv"
+$WV -hh -b128 wv24.wav -o "$OUT/62 wavpack-24bit-hybrid.wv"
+$WV wvfl.wav -o "$OUT/63 wavpack-float.wv"
+
 # ---------------------------------------------------------------- 6154
 # AIFF and AIFF-C, read in aiff.h. 32 is the minute, for seeking by ear.
 # 33-35 are five seconds of 01 in other layouts: 16-bit audio widened

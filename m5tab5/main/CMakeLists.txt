@@ -155,6 +155,7 @@ idf_component_register(
              feckless_box_libc        # u-defeatist-0028: linked into the ELF
              feckless_keyboard        # u-defeatist-0048: netform's keys; into the ELF
     PRIV_REQUIRES minimp3
+                  wavpack   # 10011
 )
 
 # u-defeatist-0028: esp_audio_codec through the box unless built with

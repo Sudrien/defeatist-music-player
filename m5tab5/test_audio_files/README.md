@@ -87,6 +87,9 @@ place; one that is wrong by more is obvious from the beep count.
 | 58 m4b-chapters | an audiobook's name for 09, 10 s, with two chapters as a text track (10009) | plays, seeks; title *A Book*; `1/2  One`, a gap in the bar at 5 s, and next goes there (10010) |
 | 59 mov-aac | QuickTime, a picture and AAC whose config is inside a `wave` box, 10 s (10009) | plays the sound, seeks |
 | 60 ogg-vorbis.oga | 06 by the name for Ogg audio, 10 s (10009) | plays, seeks |
+| 61 wavpack | WavPack, 16-bit, 6 s, with APEv2 tags (10011, 10012) | plays, seeks; title *wavpack*, by *Defeatist test files* |
+| 62 wavpack-24bit-hybrid | 24-bit, 48 kHz, `-hh -b128`: the lossy half of a hybrid, 6 s | plays, seeks; log says *lossy, very high* |
+| 63 wavpack-float | 32-bit float, 4 s | plays, seeks; log says *32-bit float* |
 | 22 cue-flac-image | cue sheet, one image, six tracks on the marks; UTF-8 BOM, CRLF | six tracks; track N opens with N beeps; track 5 reads *Fünf Signaltöne* |
 | 23 cue-pregap-htoa | INDEX 00, a hidden track, starts off the second; Windows-1252 | four tracks starting 3, 10, 25.49 and 39.99 s; performer *Café Tones* |
 | 24 cue-filename-mismatch | sheet names `CDImage.wav`, which is not there | resolves to the FLAC beside it; tracks at 0, 20, 40 |

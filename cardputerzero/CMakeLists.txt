@@ -56,7 +56,7 @@ if(NOT _lock MATCHES "path: components/feckless_storage_handler[^/]*version: ([0
 endif()
 fetch_source(feckless https://github.com/Sudrien/feckless-libs-for-m5tab5.git "${CMAKE_MATCH_1}")
 
-# minimp3, at the Tab5's pin, into the Tab5's (ignored) folder.
+# minimp3 and WavPack, at the Tab5's pins, into the Tab5's (ignored) folders.
 include("${TAB5}/cmake/vendored.cmake")
 
 # libavcodec and its siblings: the system's, linked as shared libraries and
@@ -128,7 +128,13 @@ set(TAB5_DECODER_SOURCES
     "${TAB5}/main/cuedir.c"
     "${TAB5}/main/tagextra.c"
 )
+# As the Tab5's components/wavpack/CMakeLists.txt has them.
+set(WAVPACK_SOURCES common_utils.c decorr_utils.c entropy_utils.c open_utils.c read_words.c
+    unpack.c unpack_floats.c unpack_seek.c unpack_utils.c)
+list(TRANSFORM WAVPACK_SOURCES PREPEND "${TAB5}/components/wavpack/")
+set_source_files_properties(${WAVPACK_SOURCES} PROPERTIES COMPILE_OPTIONS "-w" COMPILE_DEFINITIONS NO_TAGS)
 add_library(defeatist_decoder STATIC
+    ${WAVPACK_SOURCES}
     ${TAB5_DECODER_SOURCES}
     src/codec/simple_dec_av.c
     src/platform/idf_compat.c
@@ -141,6 +147,7 @@ target_include_directories(defeatist_decoder PUBLIC
     src/mpd
     "${TAB5}/main"
     "${TAB5}/components/minimp3"
+    "${TAB5}/components/wavpack"
     "${feckless_SOURCE_DIR}/components/feckless_storage_handler/include"
 )
 target_compile_definitions(defeatist_decoder PUBLIC _GNU_SOURCE _FILE_OFFSET_BITS=64)

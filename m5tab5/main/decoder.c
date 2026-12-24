@@ -76,6 +76,7 @@ void *decoder_ape_alloc(size_t n);
 #define APE_PIE 1
 #endif
 #include "ape.h"
+#include "wavpack.h"          /* 10011 */
 #include "duration.h"
 #include "cuedir.h"
 
@@ -103,7 +104,8 @@ static const char *TAG = "tab5_dec";
 /* BACKEND_APE is Monkey's Audio, decoded in ape.h. Nor does
  * esp_audio_codec know it. */
 typedef enum { BACKEND_MINIMP3, BACKEND_ESP_CODEC, BACKEND_ADPCM,
-               BACKEND_AIFF, BACKEND_DSD, BACKEND_APE } backend_t;
+               BACKEND_AIFF, BACKEND_DSD, BACKEND_APE,
+               BACKEND_WAVPACK } backend_t;         /* 10011: components/wavpack */
 
 /*
  * A cue track: one span of a real file, presented as if it were the
@@ -255,6 +257,15 @@ struct decoder {
      * `done` counts frames against ape_hdr.blocks. */
     ape_dec_t  *ape;
     ape_t       ape_hdr;
+
+    /* 10011: WavPack. `done` counts frames against `wv_total`; `wv_buf` is
+     * what its library unpacks into, 32 bits a sample. */
+    WavpackContext *wv;
+    int32_t    *wv_buf;
+    uint64_t    wv_total;
+    uint64_t    wv_us, wv_frames;       /* for wv_log_timing() */
+    int         wv_bytes;               /* a sample's in the file, 1 to 4 */
+    bool        wv_float;
 };
 
 #define ESP_IN_BUF  (8 * 1024)
@@ -330,6 +341,8 @@ static const struct {
     /* Monkey's Audio, decoded in ape.h. Exact: the block count is in
      * the header and every frame is checked against its own CRC. */
     { ".ape",  BACKEND_APE,       0,                              "ape",  DECODER_TRIM_EXACT   },
+    /* 10011. Exact for the same reason. */
+    { ".wv",   BACKEND_WAVPACK,   0,                              "wv",   DECODER_TRIM_EXACT   },
 };
 
 const char *decoder_trim_name(decoder_trim_t t)
@@ -2275,6 +2288,157 @@ static esp_err_t ape_seek(decoder_t *d, uint32_t sec, uint32_t *landed_cs)
     return ESP_OK;
 }
 
+/* ------------------------------------------------------------------ */
+/* WavPack (10011)                                                     */
+/* ------------------------------------------------------------------ */
+
+/* What the library reads through. It asks for a whole block at a time,
+ * half a second or so, and 32 bytes to find one. */
+static int32_t wv_rd(void *id, void *data, int32_t n)
+{
+    return n > 0 ? (int32_t)storage_io_fread(data, (size_t)n, (FILE *)id, STORAGE_IO_PLAYBACK) : 0;
+}
+static int64_t wv_tell(void *id) { return ftell((FILE *)id); }
+static int wv_seek_abs(void *id, int64_t at)
+{
+    return at < 0 || at > LONG_MAX ? -1 : fseek((FILE *)id, (long)at, SEEK_SET);
+}
+static int wv_seek_rel(void *id, int64_t by, int whence)
+{
+    return by < LONG_MIN || by > LONG_MAX ? -1 : fseek((FILE *)id, (long)by, whence);
+}
+static int wv_unget(void *id, int c) { return ungetc(c, (FILE *)id); }
+static int64_t wv_length(void *id)
+{
+    FILE *f = id;
+    const long was = ftell(f);
+    if (was < 0 || fseek(f, 0, SEEK_END) != 0) return 0;
+    const long n = ftell(f);
+    fseek(f, was, SEEK_SET);
+    return n < 0 ? 0 : n;
+}
+static int wv_can_seek(void *id) { (void)id; return 1; }
+
+/* Frames unpacked at a time: 8 KB, and 2 KB of 16-bit out. */
+#define WV_FRAMES 1024
+
+static esp_err_t wv_open(decoder_t *d, const char *path)
+{
+    static WavpackStreamReader64 rd = {
+        .read_bytes = wv_rd, .get_pos = wv_tell, .set_pos_abs = wv_seek_abs,
+        .set_pos_rel = wv_seek_rel, .push_back_byte = wv_unget,
+        .get_length = wv_length, .can_seek = wv_can_seek,
+    };
+    d->f = storage_io_open(path, "rb");
+    if (!d->f) return ESP_ERR_NOT_FOUND;
+    char err[81] = "";                  /* what the library writes into */
+    d->wv = WavpackOpenFileInputEx64(&rd, d->f, NULL, err, OPEN_NORMALIZE, 0);
+    esp_err_t ret = ESP_ERR_NOT_SUPPORTED;
+    if (!d->wv) {
+        ESP_LOGE(TAG, "WavPack this does not play: %s", err);
+        goto fail;
+    }
+    const int ch = WavpackGetNumChannels(d->wv);
+    const uint32_t rate = WavpackGetSampleRate(d->wv);
+    const int64_t total = WavpackGetNumSamples64(d->wv);
+    d->wv_bytes = WavpackGetBytesPerSample(d->wv);
+    d->wv_float = (WavpackGetMode(d->wv) & MODE_FLOAT) != 0;
+    if (ch < 1 || ch > 2 || rate < 8000 || rate > 384000 || total <= 0 ||
+        d->wv_bytes < 1 || d->wv_bytes > 4) {
+        ESP_LOGE(TAG, "WavPack this does not play: %d ch, %" PRIu32 " Hz, %d-byte samples, %s",
+                 ch, rate, d->wv_bytes, total > 0 ? "a stated length" : "no stated length");
+        goto fail;
+    }
+    d->wv_buf = heap_caps_malloc(sizeof(int32_t) * 2 * WV_FRAMES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!d->wv_buf) { ret = ESP_ERR_NO_MEM; goto fail; }
+    d->wv_total = (uint64_t)total;
+    d->done = 0;
+    d->info.codec = "wv";
+    d->info.trim = DECODER_TRIM_EXACT;
+    d->info.sample_rate = (int)rate;
+    d->info.channels = ch;
+    d->info.bitrate_kbps = (int)(WavpackGetAverageBitrate(d->wv, 0) / 1000);
+    d->probed = true;
+    d->probe_sec = (uint32_t)(d->wv_total / rate);
+    ESP_LOGI(TAG, "WavPack %d, %s%s, %d-bit%s, %d ch, %" PRIu32 " Hz, %" PRIu64 " frames",
+             WavpackGetVersion(d->wv), WavpackGetMode(d->wv) & MODE_LOSSLESS ? "lossless" : "lossy",
+             WavpackGetMode(d->wv) & MODE_VERY_HIGH ? ", very high"
+             : WavpackGetMode(d->wv) & MODE_HIGH ? ", high" : "",
+             WavpackGetBitsPerSample(d->wv), d->wv_float ? " float" : "", ch, rate, d->wv_total);
+    return ESP_OK;
+
+fail:
+    if (d->wv) WavpackCloseFile(d->wv);
+    d->wv = NULL;
+    storage_io_close(d->f);
+    d->f = NULL;
+    return ret;
+}
+
+/* As ape_log_timing(), but the card's reads are in it. */
+static void wv_log_timing(decoder_t *d)
+{
+    if (!d->wv || !d->wv_us || !d->wv_frames) return;
+    const uint64_t ms = d->wv_frames * 1000u / (uint32_t)d->info.sample_rate;
+    const uint64_t x = ms * 100000u / d->wv_us;
+    ESP_LOGI(TAG, "wavpack timing: %" PRIu64 " ms of audio in %" PRIu64 " ms, reads and all (%"
+                  PRIu64 ".%02" PRIu64 "x realtime); %d damaged blocks",
+             ms, d->wv_us / 1000u, x / 100u, x % 100u, WavpackGetNumErrors(d->wv));
+    d->wv_us = d->wv_frames = 0;
+}
+
+/* To 16 bits the way the others here go: the low ones are dropped. */
+static int wv_read(decoder_t *d, int16_t *out, int max_int16)
+{
+    const uint32_t ch = (uint32_t)d->info.channels;
+    uint64_t want = (uint64_t)max_int16 / ch;
+    if (want > WV_FRAMES) want = WV_FRAMES;
+    if (want > d->wv_total - d->done) want = d->wv_total - d->done;
+    if (!want) { wv_log_timing(d); return 0; }
+    const int64_t t0 = esp_timer_get_time();
+    const uint32_t n = WavpackUnpackSamples(d->wv, d->wv_buf, (uint32_t)want);
+    d->wv_us += (uint64_t)(esp_timer_get_time() - t0);
+    if (!n) {
+        ESP_LOGW(TAG, "WavPack: the file ended early, at frame %" PRIu64 " of %" PRIu64, d->done, d->wv_total);
+        return 0;
+    }
+    const int32_t *in = d->wv_buf;
+    const uint32_t k = n * ch;
+    if (d->wv_float) {
+        for (uint32_t i = 0; i < k; i++) {
+            float v;
+            memcpy(&v, &in[i], sizeof(v));
+            v *= 32768.0f;
+            out[i] = v >= 32767.0f ? INT16_MAX : v <= -32768.0f ? INT16_MIN : v == v ? (int16_t)v : 0;
+        }
+    } else if (d->wv_bytes == 1) {
+        for (uint32_t i = 0; i < k; i++) out[i] = (int16_t)(in[i] * 256);
+    } else {
+        const int down = 8 * (d->wv_bytes - 2);
+        for (uint32_t i = 0; i < k; i++) out[i] = (int16_t)(in[i] >> down);
+    }
+    d->done += n;
+    d->wv_frames += n;
+    return (int)k;
+}
+
+/* Exact: the library finds the block and unpacks up to the frame. A seek
+ * that fails leaves it unusable, by its own word, so then it has ended. */
+static esp_err_t wv_seek(decoder_t *d, uint32_t sec, uint32_t *landed_cs)
+{
+    wv_log_timing(d);
+    uint64_t target = (uint64_t)sec * (uint32_t)d->info.sample_rate;
+    if (target >= d->wv_total) target = d->wv_total - 1;
+    if (!WavpackSeekSample64(d->wv, (int64_t)target)) {
+        ESP_LOGE(TAG, "WavPack: no seek to %" PRIu32 " s: %s", sec, WavpackGetErrorMessage(d->wv));
+        d->done = d->wv_total;
+        return ESP_FAIL;
+    }
+    d->done = target;
+    if (landed_cs) *landed_cs = (uint32_t)(target * 100 / (uint32_t)d->info.sample_rate);
+    return ESP_OK;
+}
+
 static decoder_t *open_file(const char *path, const decoder_index_t *ix,
                             uint32_t track);
 static decoder_t *cue_open(const char *vpath, const decoder_index_t *ix,
@@ -2337,6 +2501,8 @@ static decoder_t *open_file(const char *path, const decoder_index_t *ix,
         ret = dsd_open(d, path);
     } else if (d->backend == BACKEND_APE) {
         ret = ape_open(d, path);
+    } else if (d->backend == BACKEND_WAVPACK) {
+        ret = wv_open(d, path);
     } else if (d->backend == BACKEND_AIFF) {
         if (k_formats[fmt].backend == BACKEND_AIFF) ret = aiff_open(d, path, false);
     } else if (d->backend != BACKEND_ADPCM) {
@@ -2357,6 +2523,7 @@ static int read_raw(decoder_t *d, int16_t *out, int max_int16)
     if (d->backend == BACKEND_AIFF) return aiff_read(d, out, max_int16);
     if (d->backend == BACKEND_DSD) return dsd_read(d, out, max_int16);
     if (d->backend == BACKEND_APE) return ape_read(d, out, max_int16);
+    if (d->backend == BACKEND_WAVPACK) return wv_read(d, out, max_int16);
     return (d->backend == BACKEND_MINIMP3)
          ? minimp3_read(d, out, max_int16)
          : esp_codec_read(d, out, max_int16);
@@ -2455,7 +2622,8 @@ bool decoder_can_seek(decoder_t *d)
     if (!d) return false;
 
     if (d->backend == BACKEND_ADPCM || d->backend == BACKEND_AIFF ||
-        d->backend == BACKEND_DSD || d->backend == BACKEND_APE) {
+        d->backend == BACKEND_DSD || d->backend == BACKEND_APE ||
+        d->backend == BACKEND_WAVPACK) {
         return true;
     }
 
@@ -2497,6 +2665,7 @@ static esp_err_t seek_raw(decoder_t *d, uint32_t sec, uint32_t *landed_cs)
     if (d->backend == BACKEND_AIFF) return aiff_seek(d, sec, landed_cs);
     if (d->backend == BACKEND_DSD) return dsd_seek(d, sec, landed_cs);
     if (d->backend == BACKEND_APE) return ape_seek(d, sec, landed_cs);
+    if (d->backend == BACKEND_WAVPACK) return wv_seek(d, sec, landed_cs);
     if (d->backend != BACKEND_MINIMP3) return esp_codec_seek(d, sec, landed_cs);
 
     if (!d->ex.info.hz || !d->ex.info.channels) return ESP_ERR_INVALID_STATE;
@@ -2689,6 +2858,9 @@ void decoder_close(decoder_t *d)
         ape_log_timing(d);
         ape_dec_free(d->ape);
         ape_free(&d->ape_hdr);
+        wv_log_timing(d);
+        if (d->wv) WavpackCloseFile(d->wv);
+        free(d->wv_buf);
     }
     if (d->f) storage_io_close(d->f);
     free(d->live);                      /* 8050 */

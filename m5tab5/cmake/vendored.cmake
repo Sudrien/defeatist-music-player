@@ -21,6 +21,8 @@
 # SPDX-License-Identifier: MIT
 
 set(MINIMP3_COMMIT ea99364f61c14656440e8d77e9c233ccf3124633)
+# 10011: 5.9.0. Sources, not headers: components/wavpack/CMakeLists.txt.
+set(WAVPACK_COMMIT 5803634a030e2a11dba602ba057b89cc34486c67)
 # 8069: pngle, stb_image and J40 are fetched by feckless_image_handler's own
 # cmake/vendored.cmake now, at the same commits (its README has the pins).
 
@@ -100,3 +102,47 @@ vendored_fetch("${_minimp3_base}/minimp3.h"
 vendored_fetch("${_minimp3_base}/minimp3_ex.h"
                "${_minimp3_dir}/minimp3_ex.h"
                8437f3fc1d4d8ab2269a1624f5380a08df1967a048f8887789bae6e25db7db79)
+
+set(_wavpack_base
+    "https://raw.githubusercontent.com/dbry/WavPack/${WAVPACK_COMMIT}")
+set(_wavpack_dir "${CMAKE_CURRENT_LIST_DIR}/../components/wavpack")
+
+vendored_fetch("${_wavpack_base}/COPYING"
+               "${_wavpack_dir}/COPYING"
+               1703dd391c9b422910287add8483a27d9bead0b0b5ccd6d5017e995a7192b3e2)
+vendored_fetch("${_wavpack_base}/include/wavpack.h"
+               "${_wavpack_dir}/wavpack.h"
+               3c61d65511e258c5dc120a6daaee626d6a1051f3254ca9b67ac654a8f6212a97)
+vendored_fetch("${_wavpack_base}/src/wavpack_local.h"
+               "${_wavpack_dir}/wavpack_local.h"
+               51e187bb5ddb91723808a37c570e661b258e99947dd986481163a27d8f12fd01)
+vendored_fetch("${_wavpack_base}/src/common_utils.c"
+               "${_wavpack_dir}/common_utils.c"
+               cebbeaddba2982100d4cbc8bba53fa623189dac90f7342196bff9e74c5631a38)
+vendored_fetch("${_wavpack_base}/src/decorr_utils.c"
+               "${_wavpack_dir}/decorr_utils.c"
+               3dc93ee065ed9459dfc534614112dcf420c0aa59d222b743157128f4df166110)
+vendored_fetch("${_wavpack_base}/src/entropy_utils.c"
+               "${_wavpack_dir}/entropy_utils.c"
+               3d750a714829230d09a09701943c40ac10d8d3a8e4145fe9ca353205a18320d1)
+vendored_fetch("${_wavpack_base}/src/open_utils.c"
+               "${_wavpack_dir}/open_utils.c"
+               d1d198ba6d0b6efd11745856dd8a988bf770bccf659ca6aaea557a110c6acaee)
+vendored_fetch("${_wavpack_base}/src/read_words.c"
+               "${_wavpack_dir}/read_words.c"
+               f35764aebeb8f0a304b453b4a86b4193093551f629f9c5cc8dcb4f444ff6cc1b)
+vendored_fetch("${_wavpack_base}/src/unpack.c"
+               "${_wavpack_dir}/unpack.c"
+               bba495a5c33f432d8acd82a36a52d79d0d2ff7d05a1a5bc6e110ab7a92a9391c)
+vendored_fetch("${_wavpack_base}/src/unpack_utils.c"
+               "${_wavpack_dir}/unpack_utils.c"
+               5e5487d7d97f33334f5b3e5ce719ce06dcec01ee9a08e08e3b7adacd2730190f)
+vendored_fetch("${_wavpack_base}/src/unpack_seek.c"
+               "${_wavpack_dir}/unpack_seek.c"
+               e4d3c68cf3ff325ca20faa67cf23730f3b72edeb36cdbdfebf9255d0d06a867a)
+vendored_fetch("${_wavpack_base}/src/unpack_floats.c"
+               "${_wavpack_dir}/unpack_floats.c"
+               d4b7c9664d43bc284909835cf38e0a70c3a518f7eb10dc4f92e78d559505b3d1)
+vendored_fetch("${_wavpack_base}/src/wavpack_version.h"
+               "${_wavpack_dir}/wavpack_version.h"
+               bfc6435383f32d4ce39d28dd82f17e823e4df63d392b0e7c2b069b3ddfbd5874)
