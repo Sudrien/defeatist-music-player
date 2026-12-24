@@ -382,6 +382,23 @@ $F -c:a libopus -b:a 64k -f mp4 "$OUT/30 m4a-opus.m4a"
 # and decoded by minimp3 a frame at a time.
 $F -c:a libmp3lame -b:a 128k -f mp4 "$OUT/31 m4a-mp3.m4a"
 
+# ---------------------------------------------------------------- 10004
+# 57 -- a film: the picture first, then four audio tracks, each its own
+# ten seconds of the minute, so the pitch says which one is playing. The
+# first is AC-3, which nothing here reads, and is the only one enabled.
+#   2 eng AC-3 from 0:30    3 eng "Director's commentary" from 0:20
+#   4 jpn from 0:00         5 eng from 0:10
+ffmpeg -loglevel error -y -f lavfi -i "color=gray:size=32x32:rate=5:duration=10" \
+    -ss 30 -t 10 -i landmark.wav -ss 20 -t 10 -i landmark.wav \
+    -ss 0 -t 10 -i landmark.wav -ss 10 -t 10 -i landmark.wav \
+    -map 0:v -map 1:a -map 2:a -map 3:a -map 4:a \
+    -c:v mpeg4 -c:a aac -b:a 64k -c:a:0 ac3 -b:a:0 96k \
+    -metadata:s:a:0 language=eng -metadata:s:a:1 language=eng \
+    -metadata:s:a:1 handler_name="Director's commentary" \
+    -metadata:s:a:2 language=jpn -metadata:s:a:3 language=eng \
+    -disposition:a 0 -disposition:a:0 default -disposition:a:1 comment \
+    "$OUT/57 mp4-film-tracks.mp4"
+
 # ---------------------------------------------------------------- 6154
 # AIFF and AIFF-C, read in aiff.h. 32 is the minute, for seeking by ear.
 # 33-35 are five seconds of 01 in other layouts: 16-bit audio widened

@@ -83,6 +83,7 @@ place; one that is wrong by more is obvious from the beep count.
 | 54 ape-24bit | `-c2000`, 24-bit, 20 s of 01 widened (low byte zero) | plays, folded to 16 bits like 02; not what real 24-bit looks like, it is the path |
 | 55 ape-mono-22k | `-c2000`, mono, 22.05 kHz | plays, seeks |
 | 56 ape-apev2-tag | 48 with an APEv2 tag (Title, Artist, Album) after the audio | as 48, and stops at the end of the audio; tags read *ape-apev2-tag* once tag reading exists |
+| 57 mp4-film-tracks | the picture first, then four audio tracks: English AC-3, a commentary, Japanese, English, each its own 10 s of the minute (10004) | plays the Japanese, from 0:00, one beep; seeks; *Audio track* offers the three that are AAC |
 | 22 cue-flac-image | cue sheet, one image, six tracks on the marks; UTF-8 BOM, CRLF | six tracks; track N opens with N beeps; track 5 reads *Fünf Signaltöne* |
 | 23 cue-pregap-htoa | INDEX 00, a hidden track, starts off the second; Windows-1252 | four tracks starting 3, 10, 25.49 and 39.99 s; performer *Café Tones* |
 | 24 cue-filename-mismatch | sheet names `CDImage.wav`, which is not there | resolves to the FLAC beside it; tracks at 0, 20, 40 |
