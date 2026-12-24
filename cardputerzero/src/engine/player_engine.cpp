@@ -438,8 +438,7 @@ void PlayerEngine::close_decoder() {
 
 /* With the audio track chosen for it, where it is a kind that has several. */
 decoder_t* PlayerEngine::open_decoder(const std::string& path) {
-    const std::string ext = path.size() < 4 ? "" : path.substr(path.size() - 4);
-    if (strcasecmp(ext.c_str(), ".mp4") != 0 && strcasecmp(ext.c_str(), ".m4a") != 0) return decoder_open(path.c_str());
+    if (!decoder_is_mp4(path.c_str())) return decoder_open(path.c_str());
     uint32_t want = 0;
     if (const auto c = chosen_.find(path); c != chosen_.end()) want = c->second;
     else if (const auto rg = std::make_unique<replaygain_t>(); replaygain_load(path.c_str(), rg.get())) want = rg->audio_track.id;

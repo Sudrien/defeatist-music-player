@@ -694,7 +694,8 @@ bool poddl_part(const char *dir, const char *base, int64_t *size)
 
 bool poddl_find(const char *dir, const char *base, char *out, size_t out_size)
 {
-    static const char *const exts[] = { "mp3", "m4a", "mp4", "aac", "ogg", "oga", "opus", "flac", "wav" };
+    static const char *const exts[] = { "mp3", "m4a", "mp4", "aac", "ogg", "oga", "opus", "flac", "wav",
+                                        "m4b", "m4v", "mov" };       /* 10009 */
     struct stat st;
     for (size_t i = 0; i < sizeof(exts) / sizeof(exts[0]); i++) {
         const int n = snprintf(out, out_size, "%s/%s.%s", dir, base, exts[i]);

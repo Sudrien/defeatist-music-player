@@ -68,6 +68,9 @@ int main(void)
     CHECK(!strcmp(s, ""), "not one this plays: %s", s);
     CHECK(!strcmp(podpath_type_ext("audio/mpeg"), "mp3"), "mpeg");
     CHECK(!strcmp(podpath_type_ext("audio/x-m4a; charset=binary"), "m4a"), "parameters");
+    podpath_url_ext("https://x/y/Book.m4b", s, 8);
+    CHECK(!strcmp(s, "m4b") && !strcmp(podpath_type_ext("audio/x-m4b"), "m4b"), "a book: %s", s);
+    CHECK(!strcmp(podpath_type_ext("video/quicktime"), "mov"), "quicktime");
     CHECK(!strcmp(podpath_type_ext("audio/mpegurl"), ""), "a prefix is not a match");
     CHECK(!strcmp(podpath_type_ext(NULL), ""), "NULL");
 

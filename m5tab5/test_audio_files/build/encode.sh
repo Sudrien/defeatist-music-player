@@ -399,6 +399,17 @@ ffmpeg -loglevel error -y -f lavfi -i "color=gray:size=32x32:rate=5:duration=10"
     -disposition:a 0 -disposition:a:0 default -disposition:a:1 comment \
     "$OUT/57 mp4-film-tracks.mp4"
 
+# ---------------------------------------------------------------- 10009
+# 58-60 -- kinds already here under other names, ten seconds each.
+# 58 is a book: AAC with two chapters, which ffmpeg writes as a text track.
+# 59 is QuickTime's own layout, with a picture: the audio entry is version 1
+# and the esds is inside a `wave`. 60 is Vorbis, as 06, in quarter-second pages.
+printf ';FFMETADATA1\ntitle=A Book\n[CHAPTER]\nTIMEBASE=1/1\nSTART=0\nEND=5\ntitle=One\n[CHAPTER]\nTIMEBASE=1/1\nSTART=5\nEND=10\ntitle=Two\n' > chapters.txt
+$F -i chapters.txt -map 0:a -map_metadata 1 -t 10 -c:a aac -b:a 32k -f mp4 "$OUT/58 m4b-chapters.m4b"
+ffmpeg -loglevel error -y -f lavfi -i "color=gray:size=32x32:rate=5:duration=10" -t 10 -i landmark.wav \
+    -map 0:v -map 1:a -c:v mpeg4 -c:a aac -b:a 32k "$OUT/59 mov-aac.mov"
+$F -t 10 -c:a libvorbis -q:a 4 -page_duration 250000 -f ogg "$OUT/60 ogg-vorbis.oga"
+
 # ---------------------------------------------------------------- 6154
 # AIFF and AIFF-C, read in aiff.h. 32 is the minute, for seeking by ear.
 # 33-35 are five seconds of 01 in other layouts: 16-bit audio widened

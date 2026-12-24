@@ -302,12 +302,21 @@ static const struct {
      * same "mp3" for everything keyed on it. */
     { ".mp2",  BACKEND_MINIMP3,   0,                              "mp3",  DECODER_TRIM_UNKNOWN },
     { ".mpa",  BACKEND_MINIMP3,   0,                              "mp3",  DECODER_TRIM_UNKNOWN },
+    { ".mpga", BACKEND_MINIMP3,   0,                              "mp3",  DECODER_TRIM_UNKNOWN },     /* 10009 */
     { ".flac", BACKEND_ESP_CODEC, ESP_AUDIO_SIMPLE_DEC_TYPE_FLAC, "flac", DECODER_TRIM_EXACT   },
     { ".wav",  BACKEND_ESP_CODEC, ESP_AUDIO_SIMPLE_DEC_TYPE_WAV,  "wav",  DECODER_TRIM_EXACT   },
+    { ".wave", BACKEND_ESP_CODEC, ESP_AUDIO_SIMPLE_DEC_TYPE_WAV,  "wav",  DECODER_TRIM_EXACT   },     /* 10009 */
     { ".m4a",  BACKEND_ESP_CODEC, ESP_AUDIO_SIMPLE_DEC_TYPE_M4A,  "m4a",  DECODER_TRIM_UNKNOWN },
     { ".mp4",  BACKEND_ESP_CODEC, ESP_AUDIO_SIMPLE_DEC_TYPE_M4A,  "m4a",  DECODER_TRIM_UNKNOWN },
+    /* 10009: MP4 by its other names -- a book, a ringtone, a film. No .3gp:
+     * what is in those is mostly AMR, which nothing here decodes. */
+    { ".m4b",  BACKEND_ESP_CODEC, ESP_AUDIO_SIMPLE_DEC_TYPE_M4A,  "m4a",  DECODER_TRIM_UNKNOWN },
+    { ".m4r",  BACKEND_ESP_CODEC, ESP_AUDIO_SIMPLE_DEC_TYPE_M4A,  "m4a",  DECODER_TRIM_UNKNOWN },
+    { ".m4v",  BACKEND_ESP_CODEC, ESP_AUDIO_SIMPLE_DEC_TYPE_M4A,  "m4a",  DECODER_TRIM_UNKNOWN },
+    { ".mov",  BACKEND_ESP_CODEC, ESP_AUDIO_SIMPLE_DEC_TYPE_M4A,  "m4a",  DECODER_TRIM_UNKNOWN },
     { ".aac",  BACKEND_ESP_CODEC, ESP_AUDIO_SIMPLE_DEC_TYPE_AAC,  "aac",  DECODER_TRIM_UNKNOWN },
     { ".ogg",  BACKEND_ESP_CODEC, ESP_AUDIO_SIMPLE_DEC_TYPE_OGG,  "ogg",  DECODER_TRIM_UNKNOWN },
+    { ".oga",  BACKEND_ESP_CODEC, ESP_AUDIO_SIMPLE_DEC_TYPE_OGG,  "ogg",  DECODER_TRIM_UNKNOWN },     /* 10009 */
     { ".opus", BACKEND_ESP_CODEC, ESP_AUDIO_SIMPLE_DEC_TYPE_OGG,  "ogg",  DECODER_TRIM_UNKNOWN },
     { ".ts",   BACKEND_ESP_CODEC, ESP_AUDIO_SIMPLE_DEC_TYPE_TS,   "ts",   DECODER_TRIM_UNKNOWN },
     /* 6154. No esp_audio_codec type: the 0 is never read for these. */
@@ -360,6 +369,12 @@ static int format_index(const char *path)
 bool decoder_supports(const char *path)
 {
     return format_index(path) >= 0;
+}
+
+bool decoder_is_mp4(const char *path)
+{
+    const int i = format_index(path);
+    return i >= 0 && k_formats[i].type == ESP_AUDIO_SIMPLE_DEC_TYPE_M4A;
 }
 
 /* ------------------------------------------------------------------ */

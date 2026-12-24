@@ -125,6 +125,10 @@ void decoder_register_codecs(void);
 /* Extensions decoder_open() will accept, for the directory scan. */
 bool decoder_supports(const char *path);
 
+/* 10009: whether it is an MP4 by its name, whichever of the names: the kind
+ * that can have several audio tracks. */
+bool decoder_is_mp4(const char *path);
+
 /*
  * A seek table, handed in from outside.
  *

@@ -103,6 +103,31 @@ static long find_box(FILE *f, long start, long end, const char *type,
     return -1;
 }
 
+/*
+ * 10009: a box inside an audio sample entry, whose header is not one size.
+ * It is 36 bytes with the box's own 8, and in a QuickTime file 16 or 36 more
+ * for versions 1 and 2; there the box may also be inside a `wave`. An MP4
+ * can say version 1 and add nothing, so 36 is tried as well.
+ */
+static long entry_box(FILE *f, long entry, long entry_end, const char *type,
+                      long *len_out)
+{
+    uint8_t v[2];
+    if (!read_at(f, entry + 16, v, 2)) return -1;
+    const long more = v[0] ? 0 : v[1] == 1 ? 16 : v[1] == 2 ? 36 : 0;
+    for (long at = entry + 36 + more;; at = entry + 36) {
+        const long b = find_box(f, at, entry_end, type, len_out, 0);
+        if (b >= 0) return b;
+        long len = 0;
+        const long wave = find_box(f, at, entry_end, "wave", &len, 0);
+        if (wave >= 0) {
+            const long in = find_box(f, wave, wave + len, type, len_out, 0);
+            if (in >= 0) return in;
+        }
+        if (at == entry + 36) return -1;
+    }
+}
+
 /* ------------------------------------------------------------------ */
 /* esds                                                                */
 /* ------------------------------------------------------------------ */
@@ -578,8 +603,7 @@ static bool probe_trak(FILE *f, long trak, long trak_end, mp4_t *m)
             const long entry = stsd + 8;
             const long entry_end = entry + (long)be32(b);
             long cookie_len = 0;
-            const long cookie = find_box(f, entry + 8 + 28, entry_end,
-                                         "alac", &cookie_len, 0);
+            const long cookie = entry_box(f, entry, entry_end, "alac", &cookie_len);
             /* find_box() returns the PAYLOAD, so the atom starts eight
              * bytes earlier: four of size and the type. Both forms are
              * wanted -- the atom to offer first, the config inside it
@@ -624,8 +648,7 @@ static bool probe_trak(FILE *f, long trak, long trak_end, mp4_t *m)
              * the same fields little-endian.
              */
             long dops_len = 0;
-            const long dops = find_box(f, entry + 8 + 28, entry_end, "dOps",
-                                       &dops_len, 0);
+            const long dops = entry_box(f, entry, entry_end, "dOps", &dops_len);
             if (dops < 0 || dops_len < 11 || dops_len > 64) {
                 FAIL("no usable dOps box in the Opus entry");
             }
@@ -655,8 +678,7 @@ static bool probe_trak(FILE *f, long trak, long trak_end, mp4_t *m)
             m->sample_rate = 48000;     /* what Opus decodes to, always */
             goto have_config;
         }
-        const long esds = find_box(f, entry + 8 + 28, entry_end, "esds",
-                                   &esds_len, 0);
+        const long esds = entry_box(f, entry, entry_end, "esds", &esds_len);
         if (esds < 0 || esds_len < 8 || esds_len > 512) {
             FAIL("no usable esds box in the mp4a entry");
         }
@@ -848,7 +870,7 @@ static bool readable(FILE *f, long trak, long trak_end, audiotrack_t *t, mp4_t *
 
     /* AC-3 and DTS can be `mp4a` too; the esds says. */
     const long entry = at + 8, entry_end = entry + (long)be32(b);
-    at = find_box(f, entry + 36, entry_end, "esds", &len, 0);
+    at = entry_box(f, entry, entry_end, "esds", &len);
     if (at < 0 || len < 8 || len > 512) return false;
     uint8_t *desc = malloc((size_t)len);
     if (!desc) return false;

@@ -58,7 +58,8 @@ static inline void podpath_name(const char *in, char *out, size_t cap)
 
 static inline bool podpath_ext_ok(const char *e)
 {
-    static const char *const ok[] = { "mp3", "m4a", "mp4", "aac", "ogg", "oga", "opus", "flac", "wav" };
+    static const char *const ok[] = { "mp3", "m4a", "mp4", "aac", "ogg", "oga", "opus", "flac", "wav",
+                                      "m4b", "m4v", "mov" };         /* 10009 */
     for (size_t i = 0; i < sizeof(ok) / sizeof(ok[0]); i++)
         if (!strcasecmp(e, ok[i])) return true;
     return false;
@@ -102,6 +103,8 @@ static inline const char *podpath_type_ext(const char *ctype)
         { "video/mp4", "mp4" }, { "audio/aac", "aac" }, { "audio/aacp", "aac" },
         { "audio/ogg", "ogg" }, { "audio/opus", "opus" }, { "audio/flac", "flac" },
         { "audio/wav", "wav" }, { "audio/x-wav", "wav" },
+        { "audio/x-m4b", "m4b" }, { "audio/m4b", "m4b" }, { "video/x-m4v", "m4v" },
+        { "video/quicktime", "mov" },                               /* 10009 */
     };
     for (size_t i = 0; i < sizeof(map) / sizeof(map[0]); i++) {
         const size_t tl = strlen(map[i].t);

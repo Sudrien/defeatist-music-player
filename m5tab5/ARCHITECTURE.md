@@ -2742,3 +2742,27 @@ an `stsc` whose runs go backwards is refused.
 5 GB, every sample in order and 20 000 anywhere; the other MP4 tests;
 `decode_check`. *Not checked:* an ESP-IDF build; a board, where the time to read
 6 MB of index off a card is to be seen.
+
+### 10009 -- the other names: .m4b, .m4r, .m4v, .mov, .oga, .wave, .mpga
+
+Kinds that already played, by extensions `k_formats` did not have. A podcast's
+`.oga` was already saved under that name (`podpath_ext_ok()`) and then not
+listed or opened. The podcast lists have `.m4b`, `.m4v` and `.mov` too, by
+extension and by Content-Type.
+
+- **`.mov`** is QuickTime's own layout: a sample entry of version 1 or 2 is
+  longer, and the `esds` or `alac` is inside a `wave`. `entry_box()` finds it
+  either way. PCM in a `.mov`, which cameras write, is refused.
+- **No `.3gp`.** The sound in those is mostly AMR, which would be listed and not
+  play; `.amr` was taken out for that.
+- `decoder_is_mp4()` is what the CardputerZero's engine asks before it looks for
+  a choice of audio track, where it had the names `.mp4` and `.m4a`.
+- Chapters in an `.m4b` are not shown.
+
+Folders of video that were empty in the lists now show their `.mov` and `.m4v`,
+as `.mp4` has been.
+
+*Checked:* files 58 to 60 with `decode_check`, and by hand on a PC an `.m4r`, a
+`.wave`, ALAC in a `.mov` and FLAC in an `.oga`; `texttest`; `ctest`. *Not
+checked:* an ESP-IDF build; a board; FLAC in Ogg on the Tab5, whose Ogg parser
+is Espressif's.

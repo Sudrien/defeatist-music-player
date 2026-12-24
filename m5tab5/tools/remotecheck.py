@@ -97,7 +97,8 @@ import time
 CMD_MAX = 8 + 512           # REMOTEPROTO_CMD_MAX
 XFADE_MAX = 12              # REMOTEPROTO_XFADE_MAX
 SLEEP_STEPS = 8             # REMOTEPROTO_SLEEP_STEPS
-AUDIO_EXT = (".mp3", ".flac", ".ogg", ".opus", ".m4a", ".mp4", ".aac", ".wav")
+AUDIO_EXT = (".mp3", ".flac", ".ogg", ".opus", ".m4a", ".mp4", ".aac", ".wav",
+             ".m4b", ".m4r", ".m4v", ".mov", ".oga", ".wave", ".mpga")
 OK_COOKIE = "dmp_ok"        # APPROVE_COOKIE
 ASK_COOKIE = "dmp_ask"      # APPROVE_TICKET_COOKIE
 PAIR_WAIT = 180             # the ticket's Max-Age: how long a request is answerable
