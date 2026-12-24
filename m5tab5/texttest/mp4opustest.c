@@ -181,12 +181,12 @@ int main(void)
 
     /* The MP4's own samples, end to end, to compare against. */
     size_t want_len = 0;
-    for (uint32_t i = 0; i < m.count; i++) want_len += m.size[i];
+    for (uint32_t i = 0; i < m.count; i++) want_len += mp4_sample_size(&m, i);
     uint8_t *want = malloc(want_len);
     size_t at = 0;
     for (uint32_t i = 0; i < m.count; i++) {
-        storage_io_read_at(f, m.offset[i], want + at, m.size[i], STORAGE_IO_PLAYBACK);
-        at += m.size[i];
+        storage_io_read_at(f, mp4_sample_offset(&m, i), want + at, mp4_sample_size(&m, i), STORAGE_IO_PLAYBACK);
+        at += mp4_sample_size(&m, i);
     }
 
     /* The decoder's window offers at least half of its 8 KB. The third
@@ -237,7 +237,7 @@ int main(void)
         CHECK(w.packets == m.count - first, "after a seek: %u packets", w.packets);
         /* The first audio page's granule is the end of sample `first`. */
         size_t skip = 0;
-        for (uint32_t i = 0; i < first; i++) skip += m.size[i];
+        for (uint32_t i = 0; i < first; i++) skip += mp4_sample_size(&m, i);
         CHECK(w.payload_len == want_len - skip &&
               memcmp(w.payload, want + skip, w.payload_len) == 0,
               "after a seek: the wrong packets");

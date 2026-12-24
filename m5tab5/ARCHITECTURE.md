@@ -2721,3 +2721,24 @@ station. The changed files compile at -O2 -Wall -Wextra against feckless-libs'
 own headers and stubs of ESP-IDF's, with no new warning. `texttest`, all of it.
 *Not checked:* an ESP-IDF build; a board. The two new strings and the
 ABBREVIATIONS rows, in six languages, are not yet read by a native speaker.
+
+### 10008 -- an MP4 of any length has its index
+
+The sample table was a 64-bit offset and a 32-bit length for every sample, and
+stopped at 200 000 of them: 77 minutes of 44.1 kHz AAC. Past that a file could
+not seek on the Tab5 and did not open on the CardputerZero, and an audiobook is
+always past that. Ten hours the old way are 18.6 MB.
+
+Now a length is 16 bits (32 for the whole table if one needs it, none if all
+are alike), and only a chunk has an offset, as in the file itself. Ten hours
+are 3.1 MB and 0.9 MB of chunks. The limit is 4 million samples, 26 hours.
+`mp4_sample_offset()` adds up from the chunk's start, and from its last answer
+when reading on.
+
+Also: a chunk past 4 GB lost its upper bits on the way into the old table; and
+an `stsc` whose runs go backwards is refused.
+
+*Checked:* `run-mp4track`, ASan and UBSan: a made-up index of ten hours at over
+5 GB, every sample in order and 20 000 anywhere; the other MP4 tests;
+`decode_check`. *Not checked:* an ESP-IDF build; a board, where the time to read
+6 MB of index off a card is to be seen.

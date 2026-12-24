@@ -70,12 +70,12 @@ extern "C" {
 /*
  * The largest sample table this will hold.
  *
- * Eight bytes per sample, so 200k samples is 1.6 MB of PSRAM -- and at
- * 1024 samples per AAC frame and 44.1 kHz, 200k frames is 77 minutes.
- * A file longer than that gets the unseekable fallback rather than an
- * allocation nobody budgeted for.
+ * 10008: two bytes a sample, and twelve a chunk, which has twenty or so. At
+ * 1024 samples an AAC frame and 44.1 kHz that is 0.4 MB of PSRAM an hour.
+ * It was twelve bytes a sample and stopped at 200k, 77 minutes, which no
+ * audiobook is under; this is 26 hours, in 8 MB and the chunks.
  */
-#define MP4_MAX_SAMPLES     (200000)
+#define MP4_MAX_SAMPLES     (4000000)
 
 typedef struct {
     bool     ok;
@@ -164,23 +164,29 @@ typedef struct {
 
     uint32_t count;             /* samples */
     /*
-     * 64-BIT BECAUSE exFAT HOLDS FILES PAST 4 GB. MP4 says so itself:
-     * co64 exists precisely because stco's 32-bit offsets ran out, and
-     * a file with co64 was refused outright here until this was
-     * widened -- on the reasoning, written in mp4seek.c, that "a FAT
-     * volume cannot hold a file this large". exFAT does, so the
-     * reasoning went and the refusal with it.
-     *
-     * Eight bytes a sample rather than four. At 1024 samples a frame
-     * and 44.1 kHz that is about 165 KB an hour of audio, in PSRAM,
-     * which is where the sample table already lives.
-     *
-     * The effective ceiling is still storage_io_read_at()'s, which is
-     * lower than this -- see its header. This is 64-bit so the table is
-     * right, not because the whole path is.
+     * How long each sample is, in bytes: one length for all, or 16 bits
+     * each, or 32 if one of them needs it (24-bit ALAC can). Ask
+     * mp4_sample_size().
      */
-    int64_t *offset;            /* byte offset of each */
-    uint32_t *size;             /* bytes -- a sample, never a file */
+    uint32_t  uniform;
+    uint16_t *size16;
+    uint32_t *size32;
+
+    /*
+     * Where each chunk is, and its first sample. A sample is found from its
+     * chunk's by the lengths between: mp4_sample_offset(), which remembers
+     * the last answer, so reading on is one addition.
+     *
+     * 64-BIT BECAUSE exFAT HOLDS FILES PAST 4 GB, which is what co64 is
+     * for. The effective ceiling is still storage_io_read_at()'s, which is
+     * lower -- see its header. This is 64-bit so the table is right, not
+     * because the whole path is.
+     */
+    uint32_t  chunks;
+    int64_t  *chunk_off;
+    uint32_t *chunk_first;
+    uint32_t  at_chunk, at_sample;
+    int64_t   at_off;
 
     /* time-to-sample, kept as the table states it rather than expanded:
      * it is nearly always one entry saying "every sample is 1024". */
@@ -206,6 +212,10 @@ bool mp4_probe(FILE *f, mp4_t *m);
  * 0, or one that is not there or cannot be read, is mp4_probe(). */
 bool mp4_probe_track(FILE *f, mp4_t *m, uint32_t want);
 void mp4_free(mp4_t *m);
+
+/* Sample `i`, under m->count: its length in bytes, and where it is. */
+uint32_t mp4_sample_size(const mp4_t *m, uint32_t i);
+int64_t  mp4_sample_offset(mp4_t *m, uint32_t i);
 
 /* Total length, or 0. */
 uint32_t mp4_duration_sec(const mp4_t *m);

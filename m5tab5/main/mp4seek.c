@@ -235,25 +235,44 @@ static bool build_tables(FILE *f, long stbl, long stbl_end, mp4_t *m,
     }
 
     m->count = count;
-    m->offset = big_alloc((size_t)count * sizeof(int64_t));
-    m->size = big_alloc((size_t)count * sizeof(uint32_t));
-    if (!m->offset || !m->size) TFAIL("no memory for the sample table");
-
-    if (uniform) {
-        for (uint32_t i = 0; i < count; i++) m->size[i] = uniform;
-    } else {
+    m->uniform = uniform;
+    m->max_size = uniform;
+    if (!uniform) {
         /* In blocks, because one read per sample is twelve thousand
-         * reads on a five-minute track. */
-        uint8_t buf[1024];
-        uint32_t done = 0;
-        while (done < count) {
-            const uint32_t n = (count - done > 256) ? 256 : (count - done);
+         * reads on a five-minute track, and ten hours are 6 MB. */
+        enum { BLOCK = 4096 };
+        uint8_t *buf = big_alloc(BLOCK * 4);
+        m->size16 = big_alloc((size_t)count * sizeof(uint16_t));
+        bool ok = buf && m->size16;
+        if (!ok) *why = "no memory for the sample table";
+        for (uint32_t done = 0; ok && done < count;) {
+            const uint32_t n = (count - done > BLOCK) ? BLOCK : (count - done);
             if (!read_at(f, stsz + 12 + 4 * (long)done, buf, (size_t)n * 4)) {
-                TFAIL("stsz entries would not read");
+                *why = "stsz entries would not read";
+                ok = false;
+                break;
             }
-            for (uint32_t i = 0; i < n; i++) m->size[done + i] = be32(buf + 4 * i);
+            for (uint32_t i = 0; i < n && ok; i++) {
+                const uint32_t v = be32(buf + 4 * i);
+                if (v > m->max_size) m->max_size = v;
+                if (v > UINT16_MAX && !m->size32) {     /* they do not all fit */
+                    m->size32 = big_alloc((size_t)count * sizeof(uint32_t));
+                    if (!m->size32) {
+                        *why = "no memory for the sample table";
+                        ok = false;
+                        break;
+                    }
+                    for (uint32_t k = 0; k < done + i; k++) m->size32[k] = m->size16[k];
+                    free(m->size16);
+                    m->size16 = NULL;
+                }
+                if (m->size32) m->size32[done + i] = v;
+                else m->size16[done + i] = (uint16_t)v;
+            }
             done += n;
         }
+        free(buf);
+        if (!ok) return false;
     }
 
     /* --- stco / co64 -------------------------------------------- */
@@ -270,8 +289,11 @@ static bool build_tables(FILE *f, long stbl, long stbl_end, mp4_t *m,
         TFAIL("chunk offset box is too short for the count it states");
     }
 
-    int64_t *chunk_off = big_alloc((size_t)chunks * sizeof(int64_t));
-    if (!chunk_off) TFAIL("no memory for the chunk offsets");
+    /* Both the struct's from here: mp4_free() has them, whatever fails. */
+    int64_t *const chunk_off = m->chunk_off = big_alloc((size_t)chunks * sizeof(int64_t));
+    m->chunk_first = big_alloc((size_t)chunks * sizeof(uint32_t));
+    if (!chunk_off || !m->chunk_first) TFAIL("no memory for the chunk offsets");
+    memset(m->chunk_first, 0, (size_t)chunks * sizeof(uint32_t));
     bool ok = true;
     {
         uint8_t buf[1024];
@@ -341,7 +363,7 @@ static bool build_tables(FILE *f, long stbl, long stbl_end, mp4_t *m,
             }
             const uint32_t nfirst = be32(e);          /* 1-based chunk */
             const uint32_t nper = be32(e + 4);
-            if (!nfirst || nfirst > chunks || !nper) {
+            if (!nfirst || nfirst > chunks || nfirst < first || !nper) {
                 *why = "an stsc run names a chunk that is not there";
                 ok = false;
                 break;
@@ -349,12 +371,9 @@ static bool build_tables(FILE *f, long stbl, long stbl_end, mp4_t *m,
 
             if (have) {
                 for (uint32_t c = first; c < nfirst && sample < m->count; c++) {
-                    uint32_t at = chunk_off[c - 1];
-                    for (uint32_t k = 0; k < per && sample < m->count; k++) {
-                        m->offset[sample] = at;
-                        at += m->size[sample];
-                        sample++;
-                    }
+                    m->chunk_first[c - 1] = sample;
+                    m->chunks = c;
+                    sample = per < m->count - sample ? sample + per : m->count;
                 }
             }
             first = nfirst;
@@ -365,12 +384,9 @@ static bool build_tables(FILE *f, long stbl, long stbl_end, mp4_t *m,
          * cannot be written by the loop above. */
         if (ok && have) {
             for (uint32_t c = first; c <= chunks && sample < m->count; c++) {
-                uint32_t at = chunk_off[c - 1];
-                for (uint32_t k = 0; k < per && sample < m->count; k++) {
-                    m->offset[sample] = at;
-                    at += m->size[sample];
-                    sample++;
-                }
+                m->chunk_first[c - 1] = sample;
+                m->chunks = c;
+                sample = per < m->count - sample ? sample + per : m->count;
             }
         }
         if (sample != m->count) {
@@ -381,7 +397,6 @@ static bool build_tables(FILE *f, long stbl, long stbl_end, mp4_t *m,
         }
     }
 
-    free(chunk_off);
     if (!ok) {
         /* Every path that cleared ok set a reason first, so this stays
          * NULL only if a new one is added without one. */
@@ -409,16 +424,39 @@ static bool build_tables(FILE *f, long stbl, long stbl_end, mp4_t *m,
         m->stts_delta[i] = be32(e + 4);
     }
     m->stts_n = (int)entries;
-    /* The frame path has to hold one whole sample, so the caller needs
-     * to know the worst case before it allocates. */
-    m->max_size = 0;
-    for (uint32_t i = 0; i < m->count; i++) {
-        if (m->size[i] > m->max_size) m->max_size = m->size[i];
-    }
-
     return true;
 
 #undef TFAIL
+}
+
+uint32_t mp4_sample_size(const mp4_t *m, uint32_t i)
+{
+    return m->size16 ? m->size16[i] : m->size32 ? m->size32[i] : m->uniform;
+}
+
+int64_t mp4_sample_offset(mp4_t *m, uint32_t i)
+{
+#define ENDS(c) ((c) + 1 < m->chunks ? m->chunk_first[(c) + 1] : m->count)
+    uint32_t c = m->at_chunk;
+    if (i < m->at_sample || i >= ENDS(c) || !m->at_off) {
+        if (c + 1 < m->chunks && i == m->chunk_first[c + 1]) {
+            c++;                        /* read on into the next one */
+        } else {
+            uint32_t lo = 0, hi = m->chunks;
+            while (hi - lo > 1) {
+                const uint32_t mid = lo + (hi - lo) / 2;
+                if (m->chunk_first[mid] <= i) lo = mid;
+                else hi = mid;
+            }
+            c = lo;
+        }
+        m->at_chunk = c;
+        m->at_sample = m->chunk_first[c];
+        m->at_off = m->chunk_off[c];
+    }
+#undef ENDS
+    while (m->at_sample < i) m->at_off += mp4_sample_size(m, m->at_sample++);
+    return m->at_off;
 }
 
 /* ------------------------------------------------------------------ */
@@ -907,8 +945,10 @@ bool mp4_probe_track(FILE *f, mp4_t *m, uint32_t want)
 void mp4_free(mp4_t *m)
 {
     if (!m) return;
-    free(m->offset);
-    free(m->size);
+    free(m->size16);
+    free(m->size32);
+    free(m->chunk_off);
+    free(m->chunk_first);
     free(m->stts_count);
     free(m->stts_delta);
     free(m->cookie);
@@ -1113,7 +1153,7 @@ static size_t mp4_read_ogg(FILE *f, mp4_t *m, uint8_t *dst, size_t cap)
      * holds. Opus's own limit is a few KB, so such a sample is damage,
      * skipped like the ADTS path skips an absurd one. */
     while (m->cur < m->count &&
-           (!m->size[m->cur] || m->size[m->cur] >= 255u * 254u)) {
+           (!mp4_sample_size(m, m->cur) || mp4_sample_size(m, m->cur) >= 255u * 254u)) {
         m->cur++;
         stts_step(m);
     }
@@ -1121,11 +1161,12 @@ static size_t mp4_read_ogg(FILE *f, mp4_t *m, uint8_t *dst, size_t cap)
 
     uint32_t n = 0;
     size_t payload = 0, head = 0;
-    int64_t expect = m->offset[m->cur];
+    const int64_t at = mp4_sample_offset(m, m->cur);
+    int64_t expect = at;
     while (m->cur + n < m->count) {
-        const uint32_t sz = m->size[m->cur + n];
+        const uint32_t sz = mp4_sample_size(m, m->cur + n);
         if (!sz || sz >= 255u * 254u) break;
-        if (m->offset[m->cur + n] != expect) break;
+        if (mp4_sample_offset(m, m->cur + n) != expect) break;
         const size_t h = ogg_hdr_bytes(sz);
         if (out + head + h + payload + sz > cap) break;
         payload += sz;
@@ -1135,7 +1176,6 @@ static size_t mp4_read_ogg(FILE *f, mp4_t *m, uint8_t *dst, size_t cap)
     }
     if (!n) return out;
 
-    const int64_t at = m->offset[m->cur];
     if (m->pos != at) {
         if (at > (int64_t)LONG_MAX || fseek(f, (long)at, SEEK_SET) != 0) {
             return out;
@@ -1151,7 +1191,7 @@ static size_t mp4_read_ogg(FILE *f, mp4_t *m, uint8_t *dst, size_t cap)
 
     size_t src = head, w = 0;
     for (uint32_t i = 0; i < n; i++) {
-        const uint32_t sz = m->size[m->cur + i];
+        const uint32_t sz = mp4_sample_size(m, m->cur + i);
         const size_t h = ogg_hdr_bytes(sz);
         const uint64_t end = stts_step(m);
         const uint64_t granule = m->timescale == 48000
@@ -1178,7 +1218,7 @@ size_t mp4_read(FILE *f, mp4_t *m, uint8_t *dst, size_t cap)
     /* Skip anything absurd before measuring, so the run below is made
      * of samples that will actually be emitted. */
     while (m->cur < m->count &&
-           (!m->size[m->cur] || m->size[m->cur] > 0x20000)) {
+           (!mp4_sample_size(m, m->cur) || mp4_sample_size(m, m->cur) > 0x20000)) {
         m->cur++;
     }
     if (m->cur >= m->count) return 0;
@@ -1186,11 +1226,12 @@ size_t mp4_read(FILE *f, mp4_t *m, uint8_t *dst, size_t cap)
     /* How many contiguous samples fit, headers included. */
     uint32_t n = 0;
     size_t payload = 0;
-    int64_t expect = m->offset[m->cur];
+    const int64_t at = mp4_sample_offset(m, m->cur);
+    int64_t expect = at;
     while (m->cur + n < m->count) {
-        const uint32_t sz = m->size[m->cur + n];
+        const uint32_t sz = mp4_sample_size(m, m->cur + n);
         if (!sz || sz > 0x20000) break;
-        if (m->offset[m->cur + n] != expect) break;         /* a gap */
+        if (mp4_sample_offset(m, m->cur + n) != expect) break;         /* a gap */
         if (payload + sz + (size_t)(n + 1) * ADTS_HDR > cap) break;
         payload += sz;
         expect += sz;
@@ -1198,7 +1239,6 @@ size_t mp4_read(FILE *f, mp4_t *m, uint8_t *dst, size_t cap)
     }
     if (!n) return 0;
 
-    const int64_t at = m->offset[m->cur];
     if (m->pos != at) {
         /* Not storage_io_read_at(): the read that follows is a whole
          * contiguous run and is done separately. The range check is the
@@ -1222,7 +1262,7 @@ size_t mp4_read(FILE *f, mp4_t *m, uint8_t *dst, size_t cap)
 
     size_t src = head, out = 0;
     for (uint32_t i = 0; i < n; i++) {
-        const uint32_t sz = m->size[m->cur + i];
+        const uint32_t sz = mp4_sample_size(m, m->cur + i);
         adts_header(m, dst + out, sz);
         memmove(dst + out + ADTS_HDR, dst + src, sz);
         out += ADTS_HDR + sz;
@@ -1236,18 +1276,19 @@ size_t mp4_read_raw(FILE *f, mp4_t *m, uint8_t *dst, size_t cap)
 {
     if (!f || !m || !m->ok || !dst) return 0;
     while (m->cur < m->count &&
-           (!m->size[m->cur] || m->size[m->cur] > 0x20000)) {
+           (!mp4_sample_size(m, m->cur) || mp4_sample_size(m, m->cur) > 0x20000)) {
         m->cur++;
     }
     if (m->cur >= m->count) return 0;
 
     uint32_t n = 0;
     size_t bytes = 0;
-    int64_t expect = m->offset[m->cur];
+    const int64_t at = mp4_sample_offset(m, m->cur);
+    int64_t expect = at;
     while (m->cur + n < m->count) {
-        const uint32_t sz = m->size[m->cur + n];
+        const uint32_t sz = mp4_sample_size(m, m->cur + n);
         if (!sz || sz > 0x20000) break;
-        if (m->offset[m->cur + n] != expect) break;
+        if (mp4_sample_offset(m, m->cur + n) != expect) break;
         if (bytes + sz > cap) break;
         bytes += sz;
         expect += sz;
@@ -1255,7 +1296,6 @@ size_t mp4_read_raw(FILE *f, mp4_t *m, uint8_t *dst, size_t cap)
     }
     if (!n) return 0;
 
-    const int64_t at = m->offset[m->cur];
     if (m->pos != at) {
         if (at > (int64_t)LONG_MAX || fseek(f, (long)at, SEEK_SET) != 0) return 0;
         m->pos = at;
@@ -1274,7 +1314,7 @@ uint32_t mp4_read_frame(FILE *f, mp4_t *m, uint8_t *dst, size_t cap)
     if (!f || !m || !m->ok || !dst) return 0;
     if (m->cur >= m->count) return 0;
 
-    const uint32_t sz = m->size[m->cur];
+    const uint32_t sz = mp4_sample_size(m, m->cur);
     if (!sz || sz > cap) {
         /* Not a short read: a sample that does not fit is a buffer
          * sized from a table that disagrees with this one, and handing
@@ -1286,7 +1326,7 @@ uint32_t mp4_read_frame(FILE *f, mp4_t *m, uint8_t *dst, size_t cap)
         return 0;
     }
 
-    const long off = (long)m->offset[m->cur];
+    const long off = (long)mp4_sample_offset(m, m->cur);
     if (m->pos != off && fseek(f, off, SEEK_SET) != 0) return 0;
     if (storage_io_fread(dst, sz, f, STORAGE_IO_PLAYBACK) != sz) {
         m->pos = -1;
