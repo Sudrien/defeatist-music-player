@@ -33,14 +33,11 @@
  * one, so any line is self-describing and the fallback is a real
  * fallback rather than a line with no key on it.
  *
- * What is written is exactly one line, the whole merged record, so
- * re-measuring a track replaces its sidecar rather than extending it -- and
- * at roughly a kilobyte it sits inside a single FAT cluster and cannot
- * fragment. A file of several lines is read as above all the same.
- *
- * 10023: it goes to this name and ".bak" first, then here, and then the
- * backup is removed. The backup is read if this file is there and no line of
- * it parses, which is a save that was cut short, and not otherwise.
+ * The last line is the current one, and each is the whole merged record. The
+ * file is appended to and at most 64 KB, as settings.c's is (10024); a save that
+ * would go over starts it again with its one line. That goes to this name and
+ * ".bak" first, then here, and then the backup is removed. The backup is read if
+ * this file is there and no line of it parses, and not otherwise.
  *
  * ANYTHING THAT IS NOT THIS FORMAT IS DUMPED
  *
@@ -119,14 +116,13 @@ extern "C" {
 #define REPLAYGAIN_FORMAT_VERSION   (3)
 
 /*
- * Read buffer for a sidecar. Not a growth cap: the file is rewritten
- * whole on every write and is one line, so it does not grow. A record
- * carrying every section including a 256-entry index is around 4 KB, so
- * this is roughly double the largest thing that can be written -- room
- * for a future section without room for a runaway allocation on the
- * decode path.
+ * How long a sidecar gets, and how much of its end is read for the current line.
+ * A record with every section, a 256-entry index among them, is around 4 KB, so
+ * that has the line before it too, for when the last is torn. If it has none
+ * the whole file is read.
  */
-#define REPLAYGAIN_READ_MAX         (8192)
+#define REPLAYGAIN_MAX_BYTES        (64 * 1024)
+#define REPLAYGAIN_READ_TAIL        (12 * 1024)
 
 /*
  * Seek index. Entries are (byte offset, sample position) pairs at a

@@ -217,9 +217,12 @@ int main(int argc, char** argv) {
             return replaygain_write(film.c_str(), rg.get()) == ESP_OK;
         };
         CHECK(choose(3) && choice() == 3 && !fs::exists(bak), "a backup is left");
-        const std::string old = text(its);
+        const std::string had = text(its);
         CHECK(choose(5) && choice() == 5, "not saved");
-        const std::string now = text(its);
+        CHECK(text(its).compare(0, had.size(), had) == 0 && text(its).size() > had.size(), "it is not appended");
+        /* The two lines, each as if alone. */
+        const std::string now = text(its).substr(had.size()), old = had.substr(had.rfind('\n', had.size() - 2) + 1);
+        CHECK(now.find('\n') == now.size() - 1 && old.find('\n') == old.size() - 1, "not lines");
         int wrong = 0;
         for (size_t n = 0; n < now.size(); n += 7) {
             put(its, old);                              /* in the backup */
@@ -241,22 +244,54 @@ int main(int argc, char** argv) {
         CHECK(choice() == 5, "the last whole line is not read");
         put(its, old + now.substr(0, 90));
         CHECK(choice() == 3, "nor the one before a torn one");
-        CHECK(choose(3) && choice() == 3 && !fs::exists(bak), "the next save does not end it");
+        put(its, now.substr(0, 90));
+        CHECK(choice() == 5 && choose(3) && choice() == 3 && !fs::exists(bak), "the next save does not end it");
+        CHECK(text(its).compare(0, 91, now.substr(0, 90) + "\n") == 0, "after a torn line it does not begin its own");
+
+        /* A choice given up, and nothing else known: the last line has nothing,
+         * and is the last all the same. */
+        put(its, now);
+        std::memset(rg.get(), 0, sizeof *rg);
+        CHECK(choice() == 5 && (std::memset(rg.get(), 0, sizeof *rg), replaygain_write(film.c_str(), rg.get())) == ESP_OK &&
+              choice() == 0, "the line before an empty one is read");
+        put(its, now);
+
+        /* As long as it gets: 64 KB, and then one line. */
+        uintmax_t most = 0;
+        int again = 0;
+        for (int i = 0; i < 400; i++) {
+            const auto was_long = fs::file_size(its);
+            if (!choose(i % 2 ? 3 : 5) || choice() != (i % 2 ? 3u : 5u) || fs::exists(bak)) { CHECK(false, "save %d", i); break; }
+            again += fs::file_size(its) < was_long;
+            most = std::max(most, fs::file_size(its));
+        }
+        CHECK(again >= 1 && most <= 65536 && most > 60000, "started again %d times, at %ju bytes at most", again, most);
+        /* The one line is far from the end: what follows is another file's. */
+        std::string far = now;
+        while (far.size() < 40000) far += "{\"format_version\":3,\"filesize\":1,\"mtime\":1}\n";
+        put(its, far);
+        CHECK(choice() == 5, "only the end is read");
+        put(its, "RGC1 binary");
+        CHECK(choose(5) && text(its).front() == '{', "what is not ours is kept");
 
         /* And ended for good at any time, over and over. */
         int lost = 0, ends = 0;
-        for (int i = 0; i < 60; i++) {
+        std::string full = old;
+        while (full.size() + now.size() < 65000) full += now;
+        for (int i = 0; i < 90; i++) {
+            fs::remove(bak);
+            put(its, i % 3 ? full : now);               /* about to start again, or not */
             const pid_t p = fork();
             if (!p) for (unsigned k = 0;; k++) choose(k % 2 ? 3 : 5);
-            std::this_thread::sleep_for(std::chrono::microseconds(3000 + i * 377));
+            std::this_thread::sleep_for(std::chrono::microseconds(300 + i * 97));
             kill(p, SIGKILL);
             waitpid(p, nullptr, 0);
             const unsigned c = choice();
             lost += c != 3 && c != 5;
             ends += fs::exists(bak);
         }
-        CHECK(!lost, "%d of 60 lost", lost);
-        std::printf("ended 60 times, %d with a backup left\n", ends);
+        CHECK(!lost, "%d of 90 lost", lost);
+        std::printf("ended 90 times, %d with a backup left\n", ends);
 
         /* Where the sidecar cannot be written nothing is left behind. */
         fs::remove(its);

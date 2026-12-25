@@ -3060,3 +3060,29 @@ and `mdir_ours_to_hide()` knows it.
 one, several lines, and a program that saves without end, killed 60 times: a whole
 record each time. `mediawalktest`. *Not checked:* a power cut; an ESP-IDF build; what
 it costs on a board.
+
+### 10024 -- a sidecar is appended to
+
+As `.defeatist.dat` is: JSON lines, the last whole one is the record, 64 KB at most.
+It had been so and then was made one line, written over; that was before this
+repository, and 10023 kept it. Overwriting puts the only copy at risk at each save,
+where an append risks its own line.
+
+A save is one open to look at the file's end and one to append. If the file ends in a
+torn line, the new one begins on its own. If it would go over 64 KB, or is not JSON
+lines, it is started again with the one line, and that is when 10023's backup is
+written: there first, then here, then removed. It is still read only if no line of the
+sidecar parses.
+
+The last whole line is the record even if it has nothing in it, as when a choice of
+track is given up before anything is measured: the line before still has the choice.
+
+The last 12 KB are read, which has the last two records at the least, and the whole
+file only if there is none for this track in that. A player from before this reads the
+first 8 KB, and so an old record of a file longer than that: both players want this
+patch if a drive goes between them.
+
+*Checked:* `measure_check`: 400 saves, each read back, the file never over 65536; an
+append leaves what was there; torn lines, a record far from the end, a file that is
+not ours; and a program that saves without end, killed 90 times, two in three of them
+as the file is started again. *Not checked:* an ESP-IDF build; a board; a power cut.

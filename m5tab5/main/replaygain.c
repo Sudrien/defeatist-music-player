@@ -14,6 +14,7 @@
 #include "cJSON.h"
 #include "cuedir.h"
 #include "cuesheet.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 
@@ -165,8 +166,10 @@ static bool sidecar_path(const char *track_path, char *out, size_t out_len)
 /* Parse one JSON object into *out. False when the line is not usable,
  * which includes a torn line and a line about a different revision of
  * the track. */
+/* False if there is nothing in it. `its`: it is a record of this file, and so the
+ * current one, with something in it or not (10024). */
 static bool parse_line(const char *line, uint32_t filesize, int64_t mtime,
-                       replaygain_t *out)
+                       replaygain_t *out, bool *its)
 {
     cJSON *root = cJSON_Parse(line);
     if (!root) return false;
@@ -185,6 +188,7 @@ static bool parse_line(const char *line, uint32_t filesize, int64_t mtime,
      * one being trusted. */
     if ((uint32_t)fs->valuedouble != filesize) goto done;
     if (!same_date((int64_t)mt->valuedouble, mtime)) goto done;   /* 9028 */
+    *its = true;
 
     memset(out, 0, sizeof(*out));
     out->filesize = filesize;
@@ -445,8 +449,9 @@ done:
     return ok;
 }
 
-/* NOT_JSON is a file cut short; NOT_IT is none, or one about another file. */
-typedef enum { FOUND, NOT_IT, NOT_JSON } loaded_t;
+/* EMPTY is a record with nothing in it; NOT_IT is no file, or one about another
+ * track; NOT_JSON is one cut short. */
+typedef enum { FOUND, EMPTY, NOT_IT, NOT_JSON } loaded_t;
 static loaded_t load_from(const char *cache_path, const struct stat *st, replaygain_t *out);
 
 bool replaygain_load(const char *path, replaygain_t *out)
@@ -482,51 +487,67 @@ bool replaygain_load(const char *path, replaygain_t *out)
     return load_from(cache_path, &st, out) == FOUND;
 }
 
+/*
+ * The last line of `buf` that is a whole record of this file. Backwards: a torn
+ * final line, power lost mid-append, does not parse and the one before it is
+ * used, which is the whole reason every line repeats the staleness key.
+ */
+static loaded_t last_line(char *buf, size_t got, const struct stat *st, replaygain_t *out)
+{
+    bool json = false;
+    char *end = buf + got;
+    while (end > buf) {
+        char *start = end;
+        while (start > buf && start[-1] != '\n') start--;
+        *end = '\0';                    /* on its newline, or after the last */
+        if (end > start) {
+            bool its = false;
+            if (parse_line(start, (uint32_t)st->st_size, (int64_t)st->st_mtime, out, &its)) return FOUND;
+            /* A choice given up can leave a record of nothing. The line before
+             * it still has the choice, and is not to be asked. */
+            if (its) return EMPTY;
+            if (!json) {
+                cJSON *any = cJSON_Parse(start);
+                json = cJSON_IsObject(any);
+                cJSON_Delete(any);
+            }
+        }
+        if (start == buf) break;
+        end = start - 1;
+    }
+    return json ? NOT_IT : NOT_JSON;
+}
+
 static loaded_t load_from(const char *cache_path, const struct stat *st, replaygain_t *out)
 {
     FILE *f = storage_io_open(cache_path, "rb");
     if (!f) return NOT_IT;             /* ordinary: nothing cached yet */
+    long size = -1;
+    if (fseek(f, 0, SEEK_END) == 0) size = ftell(f);
 
-    /* Small file by construction -- compaction keeps it so. Read it
-     * whole rather than seeking around for line boundaries. */
-    char *buf = malloc(REPLAYGAIN_READ_MAX + 1);
-    if (!buf) {
-        storage_io_close(f);
-        return NOT_IT;
-    }
-    const size_t got = fread(buf, 1, REPLAYGAIN_READ_MAX, f);
-    storage_io_close(f);
-    buf[got] = '\0';
-
-    /*
-     * Last usable line wins, so scan backwards. A torn final line --
-     * power lost mid-append -- simply fails to parse and the line
-     * before it is used, which is the whole reason every line repeats
-     * the staleness key.
-     */
-    bool found = false, json = false;
-    char *end = buf + got;
-    while (end > buf && !found) {
-        char *start = end;
-        while (start > buf && start[-1] != '\n') start--;
-
-        /* Trim the newline the terminator sits on. */
-        char saved = *end;
-        *end = '\0';
-        if (end > start) found = parse_line(start, (uint32_t)st->st_size,
-                                            (int64_t)st->st_mtime, out);
-        if (end > start && !found && !json) {
-            cJSON *any = cJSON_Parse(start);
-            json = any != NULL;
-            cJSON_Delete(any);
+    /* The end of it, where the current line is; all of it if that has none. */
+    loaded_t l = size < 0 ? NOT_IT : NOT_JSON;
+    for (long want = REPLAYGAIN_READ_TAIL; size > 0 && l != FOUND && l != EMPTY; want = REPLAYGAIN_MAX_BYTES) {
+        const long n = size < want ? size : want;
+        char *buf = heap_caps_malloc((size_t)n + 1, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (!buf || fseek(f, size - n, SEEK_SET) != 0) {
+            free(buf);
+            l = NOT_IT;
+            break;
         }
-        *end = saved;
-
-        end = (start > buf) ? start - 1 : buf;
-        if (start == buf) break;
+        const size_t got = fread(buf, 1, (size_t)n, f);
+        buf[got] = '\0';
+        char *from = buf;
+        if (n < size) {                 /* it begins in the middle of a line */
+            from = memchr(buf, '\n', got);
+            from = from ? from + 1 : buf + got;
+        }
+        l = last_line(from, got - (size_t)(from - buf), st, out);
+        free(buf);
+        if (n == size || want == REPLAYGAIN_MAX_BYTES) break;
     }
-
-    free(buf);
+    storage_io_close(f);
+    const bool found = l == FOUND;
 
     if (found) {
         /* u-defeatist-0038: what is in it, not "waveform only" for a
@@ -538,7 +559,7 @@ static loaded_t load_from(const char *cache_path, const struct stat *st, replayg
                  out->format.present ? " length" : "",
                  (out->art.present || out->art.ext[0]) ? " art" : "");
     }
-    return found ? FOUND : json ? NOT_IT : NOT_JSON;
+    return l;
 }
 
 /* Same edge-based max-per-bucket rule framewalk.c's resample() uses.
@@ -562,19 +583,63 @@ static void resample_levels(const uint8_t *src, int n, uint8_t *dst, int cols)
 
 typedef enum { PUT_NONE, PUT_HALF, PUT_ALL } put_result_t;
 
-/* `line` as all there is in a file. PUT_NONE: it could not be opened, and is as
- * it was. */
-static put_result_t put_line(const char *file, const char *line, size_t len)
+/* `line` into a file: after what it has ("ab") or as all of it ("wb"), and on a
+ * line of its own if what it has is cut short. PUT_NONE: it could not be opened,
+ * and is as it was. */
+static put_result_t put_line(const char *file, const char *mode, bool torn, const char *line, size_t len)
 {
-    FILE *f = storage_io_open(file, "wb");
+    FILE *f = storage_io_open(file, mode);
     if (!f) return PUT_NONE;
-    const bool wrote = fwrite(line, 1, len, f) == len && fputc('\n', f) != EOF &&
+    const bool wrote = (!torn || fputc('\n', f) != EOF) &&
+                       fwrite(line, 1, len, f) == len && fputc('\n', f) != EOF &&
                        REPLAYGAIN_ON_DISK(f, file);
     return storage_io_close(f) == 0 && wrote ? PUT_ALL : PUT_HALF;
 }
 
+/* Its size, -1 if there is none; and whether it ends in the middle of a line, or
+ * is not lines of JSON at all. */
+static long look(const char *file, bool *torn, bool *foreign)
+{
+    *torn = *foreign = false;
+    FILE *f = storage_io_open(file, "rb");
+    if (!f) return -1;
+    const int first = fgetc(f);
+    long size = 0;
+    if (first != EOF && fseek(f, -1, SEEK_END) == 0) {
+        *torn = fgetc(f) != '\n';
+        size = ftell(f);
+        *foreign = first != '{' && first != '\n';
+    }
+    storage_io_close(f);
+    return size;
+}
+
 /*
- * Serialise `rg` and write it as the sidecar's only line.
+ * Start the sidecar again with this one line: it is full, or is not ours. The one
+ * time that what it has is overwritten, and so the one time with a backup: the
+ * line goes there first, then here in place, and the backup is removed. Stopped
+ * anywhere, one of the two is whole. `path` has room for BACKUP.
+ */
+static put_result_t start_again(char *path, const char *line, size_t len)
+{
+    const size_t end = strlen(path);
+    strcpy(path + end, BACKUP);
+    put_result_t put = put_line(path, "wb", false, line, len);
+    if (put == PUT_ALL) {
+        path[end] = '\0';
+        put = put_line(path, "wb", false, line, len);
+        strcpy(path + end, BACKUP);
+        /* Half of it in the sidecar: the backup has the rest. */
+        if (put != PUT_HALF) remove(path);
+    } else if (put == PUT_HALF) {
+        remove(path);
+    }
+    path[end] = '\0';
+    return put;
+}
+
+/*
+ * Serialise `rg` and append it to the sidecar: its last line is what counts.
  *
  * Read-modify-write is the caller's job: it loads, overlays its own
  * section and hands the whole thing here. That keeps the merge in one
@@ -732,53 +797,16 @@ static esp_err_t append_record(const char *path, const replaygain_t *rg,
     if (!line) return ESP_ERR_NO_MEM;
 
     /*
-     * Always one line, always the whole record.
+     * 10024: APPENDED, as settings.c does it, and up to 64 KB.
      *
-     * Appending was the wrong call and a card showed why: a sidecar
-     * written across the v1, v2 and v3 formats held six lines, four of
-     * them dead, because sidecar_is_jsonl() only asks whether the first
-     * byte is '{' -- and a stale-version line is perfectly good JSONL.
-     * So a format bump never triggered a rewrite; it appended after the
-     * corpses, and every future bump would double them again.
+     * One open, one write, one close, and nothing that is there is touched: a
+     * save cut short costs that save, and the line before it is the record. Each
+     * line is the whole merged record, so the last is all that is needed.
      *
-     * The deeper point is that appending never bought anything here.
-     * Every line is already a complete merged record, because the
-     * caller loads and overlays before calling: line N+1 says
-     * everything line N said. So an append writes the same bytes a
-     * rewrite would and keeps the old copy as well. The only argument
-     * for it was a torn write leaving the previous line readable, and
-     * the backup below answers that better.
-     *
-     * What this buys, beyond dropping the dead lines:
-     *
-     *   - The file is ~1.2 KB and stays there. A 64 KB cluster holds it
-     *     in one piece, so the sidecar cannot fragment. That is why
-     *     there is no size threshold any more -- the file never grows,
-     *     so there is nothing to compact and no boundary to straddle.
-     *     A growth cap of 65536 was in fact the worst possible value:
-     *     it permitted growth to exactly the cluster edge before
-     *     acting. The cap is gone; REPLAYGAIN_READ_MAX is now only the
-     *     size of the read buffer.
-     *
-     *   - A stale-version line cannot survive, because nothing survives.
-     *     Version handling stops needing a migration path at all.
-     */
-    /*
-     * 10023: TWICE, THE BACKUP FIRST.
-     *
-     * For a time this was one write in place, since a truncated record is a
-     * cache miss and costs a measured play. That stopped being all of it with
-     * 10005: a choice of audio track is in here, which no play finds again. And
-     * a CardputerZero's power goes 2 s after its switch, whatever is written.
-     *
-     * So the record goes to the backup, and when that is on the disk to the
-     * sidecar, in place, and the backup is removed. Stopped anywhere, one of the
-     * two is whole. The sidecar stays the one that is read; the backup is only
-     * for when it does not parse.
-     *
-     * It is not free: with a rename instead, three FAT operations were 1.3 s on
-     * a USB drive, before the first sound of the next track. The log has what
-     * this takes.
+     * For a time the file was one line, written over. What spoke for that was a
+     * card with six lines, four of them of old formats. Those are passed over
+     * by the reader, and go when the file is full and is started again; what
+     * spoke against it is that every save put the only copy at risk.
      */
     const size_t len = strlen(line);
     const size_t end = strlen(cache_path);
@@ -788,18 +816,22 @@ static esp_err_t append_record(const char *path, const replaygain_t *rg,
         return ESP_ERR_INVALID_SIZE;
     }
     const int64_t t0 = esp_timer_get_time();
-    strcpy(cache_path + end, BACKUP);
-    put_result_t put = put_line(cache_path, line, len);
-    if (put == PUT_ALL) {
-        cache_path[end] = '\0';
-        put = put_line(cache_path, line, len);
-        strcpy(cache_path + end, BACKUP);
-        /* Half of it in the sidecar: the backup has the rest. */
-        if (put != PUT_HALF) remove(cache_path);
-    } else if (put == PUT_HALF) {
-        remove(cache_path);
+    bool torn, foreign;
+    const long size = look(cache_path, &torn, &foreign);
+    const bool again = foreign || size + (long)len + 2 > REPLAYGAIN_MAX_BYTES;
+    put_result_t put;
+    if (again) {
+        put = start_again(cache_path, line, len);
+    } else {
+        put = put_line(cache_path, "ab", torn, line, len);
+        if (put == PUT_ALL && (torn || size == 0)) {
+            /* It may have been cut short as it was started again. It has a whole
+             * line now, and the backup is an old one. */
+            strcpy(cache_path + end, BACKUP);
+            remove(cache_path);
+            cache_path[end] = '\0';
+        }
     }
-    cache_path[end] = '\0';
     cJSON_free(line);
 
     if (put != PUT_ALL) {
@@ -810,9 +842,9 @@ static esp_err_t append_record(const char *path, const replaygain_t *rg,
     /* One of these lands next to every track played. The dot keeps them
      * out of this program's own listings; this keeps them out of the
      * file browser on whatever the card gets plugged into next. */
-    storage_mark_hidden(cache_path);
+    if (size < 0) storage_mark_hidden(cache_path);
 
-    ESP_LOGI(TAG, "sidecar written: %s (%u bytes, %u ms)", cache_path,
+    ESP_LOGI(TAG, "sidecar %s: %s (%u bytes, %u ms)", again ? "started again" : "written", cache_path,
              (unsigned)(len + 1), (unsigned)((esp_timer_get_time() - t0) / 1000));
     return ESP_OK;
 }
