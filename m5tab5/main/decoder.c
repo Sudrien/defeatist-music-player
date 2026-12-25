@@ -2307,7 +2307,12 @@ static int wv_seek_rel(void *id, int64_t by, int whence)
 {
     return by < LONG_MIN || by > LONG_MAX ? -1 : fseek((FILE *)id, (long)by, whence);
 }
-static int wv_unget(void *id, int c) { return ungetc(c, (FILE *)id); }
+/* The byte just read, so going back over it is the same; and a box has no
+ * ungetc() (10015). */
+static int wv_unget(void *id, int c)
+{
+    return fseek((FILE *)id, -1, SEEK_CUR) == 0 ? c : EOF;
+}
 static int64_t wv_length(void *id)
 {
     FILE *f = id;

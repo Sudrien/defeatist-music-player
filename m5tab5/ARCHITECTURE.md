@@ -2863,3 +2863,14 @@ in feckless-libs: nothing but this player calls it.
 38 KB; each of their 21 imports, libc and soft double, is in the ABI's
 `exports.txt` and in the box's lists. *Not checked:* an ESP-IDF build, with its
 own compiler; the 3 MB slot; a board.
+
+### 10015 -- no ungetc() (fixes 10011's build)
+
+The box check stopped on `ungetc`, the one call of 10011's in `decoder.c` that a
+box does not answer; 10014 had looked only at the library's. WavPack gives back
+the first byte of the file, which it has just read, so the reader steps back over
+it.
+
+*Checked:* `decode_check`, and WavPack's twelve kinds of file against FFmpeg again.
+`boxcheck.cmake` names every call that is not answered, and named this one.
+*Not checked:* an ESP-IDF build; the 3 MB slot; a board.
