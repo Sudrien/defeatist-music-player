@@ -2791,7 +2791,7 @@ A seek is to a whole second, so it lands up to a second before the chapter.
 `chapters_at()` counts that as in it (`CHAPTER_EARLY_MS`), or the screen would
 name the one before and next would go nowhere.
 
-Not here: an MP3's `CHAP` frames, an Ogg or FLAC file's `CHAPTER001` comments, a
+Not here: an MP3's `CHAP` frames (10016), an Ogg or FLAC file's `CHAPTER001` comments, a
 list of chapters to pick from.
 
 *Checked:* `run-mp4track`, ASan and UBSan: both ways of file 58, every byte of
@@ -2874,3 +2874,27 @@ it.
 *Checked:* `decode_check`, and WavPack's twelve kinds of file against FFmpeg again.
 `boxcheck.cmake` names every call that is not answered, and named this one.
 *Not checked:* an ESP-IDF build; the 3 MB slot; a board.
+
+### 10016 -- an MP3's chapters
+
+As podcasts have them: `CHAP` frames in the ID3v2.3 or 2.4 tag, each a start, an
+end and frames of its own. `id3_chapters()` (`id3chap.c`) reads the starts and the
+`TIT2` titles; a picture for a chapter, which can be a megabyte, is stepped over.
+`decoder_chapters()` asks it for what minimp3 plays, so everything 10010 did for an
+`.m4b` is there for an `.mp3` in both players: the title, the gaps in the bar, next
+and previous.
+
+The frames are put in order of time and `CTOC`, the table of contents, is not read.
+Where some have titles, one without is dropped: it is there to change the picture.
+
+An episode still downloading (8053) has no chapters until it is next opened, since
+it cannot seek. Not here: a tag written with unsynchronisation, which `id3tag.c`
+does not undo either, and an Ogg or FLAC file's `CHAPTER001`.
+
+`id3_text_to_utf8()` went from `id3tag.c` to `id3chap.c`, unchanged: decoding is
+built without tags in `cardputerzero/`.
+
+*Checked:* `make -C texttest run-id3chap`: both versions, three encodings, out of
+order, a picture before the title, 300 chapters, and tags cut short or with bytes
+changed. File 64 through CardputerZero's engine: three chapters, starting at its
+start, and a seek to the third. *Not checked:* an ESP-IDF build; a board.

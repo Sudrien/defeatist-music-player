@@ -439,12 +439,14 @@ void PlayerEngine::close_decoder() {
     live_ = parked_ = false;
 }
 
-/* With the audio track chosen for it, where it is a kind that has several. */
+/* With the audio track chosen for it, where it is a kind that has several, and
+ * its chapters. */
 decoder_t* PlayerEngine::open_decoder(const std::string& path) {
-    if (!decoder_is_mp4(path.c_str())) return decoder_open(path.c_str());
     uint32_t want = 0;
-    if (const auto c = chosen_.find(path); c != chosen_.end()) want = c->second;
-    else if (const auto rg = std::make_unique<replaygain_t>(); replaygain_load(path.c_str(), rg.get())) want = rg->audio_track.id;
+    if (decoder_is_mp4(path.c_str())) {
+        if (const auto c = chosen_.find(path); c != chosen_.end()) want = c->second;
+        else if (const auto rg = std::make_unique<replaygain_t>(); replaygain_load(path.c_str(), rg.get())) want = rg->audio_track.id;
+    }
     decoder_t* d = decoder_open_track(path.c_str(), nullptr, want);
     const audiotrack_t* list = nullptr;
     auto a = std::make_shared<AudioTracks>();

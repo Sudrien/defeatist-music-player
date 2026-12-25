@@ -123,7 +123,7 @@ if(NOT _dmp_elf)
 endif()
 
 idf_component_register(
-    SRCS "player.c" "decoder.c" "albumart.c" "id3tag.c" "covertag.c" "folderart.c" "tagextra.c" "mediacache.c" "ui.c"
+    SRCS "player.c" "decoder.c" "albumart.c" "id3tag.c" "id3chap.c" "covertag.c" "folderart.c" "tagextra.c" "mediacache.c" "ui.c"
          "playlist.c" "settings.c"
        "browser.c" "panel.c" "i18n.c" "i18n_tab.c" "duration.c" "cbrseek.c" "flacseek.c" "oggseek.c" "tsseek.c" "mp4seek.c" "waveform.c" "replaygain.c" "loudness.c"
          "portal.c" "portalweb.c" "dnsreply.c"

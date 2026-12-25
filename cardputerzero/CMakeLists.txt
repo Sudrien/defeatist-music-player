@@ -124,6 +124,7 @@ set(TAB5_DECODER_SOURCES
     "${TAB5}/main/oggseek.c"
     "${TAB5}/main/tsseek.c"
     "${TAB5}/main/mp4seek.c"
+    "${TAB5}/main/id3chap.c"
     "${TAB5}/main/duration.c"
     "${TAB5}/main/cuedir.c"
     "${TAB5}/main/tagextra.c"

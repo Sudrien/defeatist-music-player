@@ -76,6 +76,7 @@ void *decoder_ape_alloc(size_t n);
 #define APE_PIE 1
 #endif
 #include "ape.h"
+#include "id3chap.h"          /* 10016 */
 #include "wavpack.h"          /* 10011 */
 #include "duration.h"
 #include "cuedir.h"
@@ -2473,8 +2474,17 @@ int decoder_audio_tracks(const decoder_t *d, const audiotrack_t **list,
 
 chapters_t *decoder_chapters(decoder_t *d)
 {
-    if (!d || !d->mp4.ok || d->cue.on) return NULL;
-    return mp4_chapters(d->f, &d->mp4);
+    if (!d || !d->f || d->cue.on) return NULL;
+    if (d->backend == BACKEND_MINIMP3) {        /* 10016 */
+        /* One still arriving cannot go to a chapter. */
+        if (d->live) return NULL;
+        /* minimp3 reads on from wherever the file is. */
+        const long was = ftell(d->f);
+        chapters_t *t = was < 0 ? NULL : id3_chapters(d->f);
+        if (was >= 0) fseek(d->f, was, SEEK_SET);
+        return t;
+    }
+    return d->mp4.ok ? mp4_chapters(d->f, &d->mp4) : NULL;
 }
 
 static decoder_t *open_file(const char *path, const decoder_index_t *ix,

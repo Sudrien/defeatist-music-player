@@ -677,6 +677,19 @@ static void chapters(const fs::path& scratch, const fs::path& files) {
     CHECK(chapters_at(c.get(), ms) == 1 && chapters_step(c.get(), ms, 1) == -1 && chapters_step(c.get(), ms, -1) == 0, "at %u ms", ms);
     take(e, 1000000, 44100, false);
     CHECK(!e.status().chapters, "chapters of a file with none");
+
+    /* An MP3's, which are read from its tag with the decoder already open:
+     * it still starts at its start. */
+    const fs::path p = folder(scratch, "podcast"), mp3 = p / "episode.mp3";
+    fs::copy_file(files / "64 mp3-chapters.mp3", mp3);
+    PlayerEngine q;
+    begin(q, mp3);
+    CHECK(until([&] { return q.status().chapters; }) && q.status().chapters->n == 3, "no chapters in an MP3");
+    take(q, 4410, 44100, false);
+    const double at = second(take(q, 44100 * 2 / 5, 44100, false));
+    CHECK(std::fabs(at) < 0.6, "it starts at %.1f s", at);
+    q.seek(8);
+    CHECK(until([&] { return q.settled() && q.status().pos_ms > 7900 && q.wants_output(); }), "not at the third");
 }
 
 int main(int argc, char** argv) {

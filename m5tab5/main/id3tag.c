@@ -18,6 +18,7 @@
 #include "feckless_image.h"     /* img_sniff() */
 
 #include "albumart.h"
+#include "id3chap.h"          /* id3_text_to_utf8() */
 #include "storage_io.h"
 
 static const char *TAG = "tab5_art";
@@ -197,119 +198,6 @@ esp_err_t albumart_extract(FILE *f, storage_io_class_t cls,
                            uint8_t **out, size_t *out_len)
 {
     return albumart_extract_at(f, cls, 0, out, out_len);
-}
-
-/*
- * Append one codepoint to a UTF-8 buffer, if it fits whole.
- *
- * "If it fits whole" is the point: a 3 byte character with 2 bytes of
- * room left has to be dropped rather than half-written, or the tag ends
- * in a truncated sequence and gfx.c draws a replacement box for it. The
- * old code could not have this bug because every character was one byte.
- *
- * Returns the number of bytes written, 0 if it did not fit.
- */
-static size_t utf8_put(char *out, size_t o, size_t out_len, uint32_t cp)
-{
-    /* Anything past the BMP is outside the font's subset by a wide
-     * margin -- emoji in a TIT2 frame, usually -- so it becomes U+FFFD
-     * here rather than costing four bytes to render as a box anyway. */
-    if (cp > 0xFFFF) cp = 0xFFFD;
-
-    size_t n = (cp < 0x80) ? 1 : (cp < 0x800) ? 2 : 3;
-    if (o + n + 1 > out_len) return 0;
-
-    if (n == 1) {
-        out[o] = (char)cp;
-    } else if (n == 2) {
-        out[o]     = (char)(0xC0 | (cp >> 6));
-        out[o + 1] = (char)(0x80 | (cp & 0x3F));
-    } else {
-        out[o]     = (char)(0xE0 | (cp >> 12));
-        out[o + 1] = (char)(0x80 | ((cp >> 6) & 0x3F));
-        out[o + 2] = (char)(0x80 | (cp & 0x3F));
-    }
-    return n;
-}
-
-/*
- * Copy an ID3 text frame body into a UTF-8 buffer.
- *
- * The first byte is the encoding: 0 latin1, 1 UTF-16 with BOM, 2 UTF-16BE,
- * 3 UTF-8. This used to flatten all four to ASCII and replace everything
- * above 0x7F with '?', because the font was ASCII. The font is now
- * ark12, which has Latin-1 Supplement and Latin Extended-A, so the
- * flattening is gone and each encoding is converted properly instead.
- *
- * Note that encoding 0 is Latin-1, not ASCII and not UTF-8: byte 0xE9 in
- * a v2.3 frame means 'é' and has to be widened to two bytes, not copied.
- * Getting this backwards is the classic ID3 mojibake, and it is silent --
- * the tag looks fine to anything that also gets it backwards.
- *
- * Surrogate pairs in UTF-16 are decoded rather than dropped so that a
- * tag containing an emoji yields one replacement box rather than two.
- */
-static void id3_text_to_utf8(const uint8_t *body, size_t len, char *out, size_t out_len)
-{
-    if (len < 1 || out_len < 1) { if (out_len) out[0] = 0; return; }
-
-    const uint8_t enc = body[0];
-    size_t i = 1, o = 0;
-
-    if (enc == 1 || enc == 2) {
-        bool le = (enc == 1);
-        if (enc == 1 && i + 1 < len) {
-            if (body[i] == 0xFF && body[i + 1] == 0xFE) { le = true;  i += 2; }
-            else if (body[i] == 0xFE && body[i + 1] == 0xFF) { le = false; i += 2; }
-        }
-        for (; i + 1 < len; i += 2) {
-            uint32_t u = le ? ((uint32_t)body[i + 1] << 8 | body[i])
-                            : ((uint32_t)body[i] << 8 | body[i + 1]);
-            if (u == 0) break;
-
-            if (u >= 0xD800 && u <= 0xDBFF && i + 3 < len) {
-                const uint32_t lo = le ? ((uint32_t)body[i + 3] << 8 | body[i + 2])
-                                       : ((uint32_t)body[i + 2] << 8 | body[i + 3]);
-                if (lo >= 0xDC00 && lo <= 0xDFFF) {
-                    u = 0x10000 + ((u - 0xD800) << 10) + (lo - 0xDC00);
-                    i += 2;
-                }
-            }
-            if (u >= 0xD800 && u <= 0xDFFF) u = 0xFFFD;  /* unpaired */
-            if (u < 0x20) continue;                      /* control codes */
-
-            const size_t n = utf8_put(out, o, out_len, u);
-            if (!n) break;
-            o += n;
-        }
-    } else if (enc == 3) {
-        /* Already UTF-8. Copied through rather than decoded and
-         * re-encoded, but stopped at a character boundary: a byte-wise
-         * memcpy into a 64 byte field is how the last character of a
-         * long title becomes a box. */
-        for (; i < len; ) {
-            const uint8_t b = body[i];
-            if (b == 0) break;
-            size_t n = (b < 0x80) ? 1 : ((b & 0xE0) == 0xC0) ? 2
-                     : ((b & 0xF0) == 0xE0) ? 3 : ((b & 0xF8) == 0xF0) ? 4 : 1;
-            if (i + n > len) break;
-            if (o + n + 1 > out_len) break;
-            memcpy(&out[o], &body[i], n);
-            o += n;
-            i += n;
-        }
-    } else {
-        /* Latin-1. Every byte is its own codepoint, by definition. */
-        for (; i < len; i++) {
-            const uint8_t c = body[i];
-            if (c == 0) break;
-            if (c < 0x20) continue;
-            const size_t n = utf8_put(out, o, out_len, c);
-            if (!n) break;
-            o += n;
-        }
-    }
-    out[o] = 0;
 }
 
 esp_err_t id3_read_tags_at(FILE *f, long base, id3_tags_t *out)
