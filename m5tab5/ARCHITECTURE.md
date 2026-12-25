@@ -2917,3 +2917,35 @@ Shift-JIS is left out, and the file's name is shown.
 *Checked:* `make -C texttest run-midifile`: times, running status, tempo, frames,
 names, and a file cut at every byte and with every byte set to all its values, under
 ASan. *Not checked:* files from the world.
+
+### 10018 -- an FM synth
+
+`fmsynth.c`: General MIDI on two-operator FM, after Yamaha's OPL3, and `midiplay.c`,
+which plays a file with it. Exact cores of the chip were measured first: on a PC
+ymfm (BSD) costs 15 times what decoding an MP3 does and Nuked-OPL3 (LGPL) 25, and
+they run at 49.7 kHz. This one takes the chip's waveforms, envelopes, key scaling,
+tremolo and vibrato, works out the slow part once in 32 frames, and leaves a frame
+of a voice two table lookups. No registers, so any number of voices, and any place
+between left and right.
+
+The instruments are DMXOPL's `GENMIDI.op2` (MIT), 6 KB in `fmbank.h`;
+`tools/gen_fmbank.py` makes it. It is written for Doom's player, an octave up.
+
+- Volume, expression, pan, pedal, bend and its range, tuning, modulation wheel, the
+  resets, master volume, and GS and XG drums on other channels. No reverb or chorus,
+  no other banks of instruments, no soft pedal, no aftertouch.
+- A drum that dies away by itself is not ended by its note: files end them at once.
+- A voice 66 dB down is free. When there is none, the one that would be missed least
+  is faded out in a block. `fmsynth_stolen()` counts those that would have been.
+- Too loud for 16 bits, a block is turned down, and the level comes back in a second.
+- A seek goes through all that is before it without the sound, envelopes too, so a
+  held note is as far along as it would be. 0.7 ms for the 21 s of file 66, on a PC.
+- The length is the last note's and 2 s for it to die away.
+
+*Checked:* each of the bank's 296 voices against ymfm at three pitches, its level
+every 20 ms: 0.3 dB apart on average. What differs more is a release slower than 20 s,
+which is not let be so slow, and effects lower than 20 Hz. That comparison is not in
+the tree. `make -C texttest run-fmsynth`: in tune, every instrument sounds and ends,
+bend, volume, pan, pedal, drums, voices cut, a skip against the time played, and
+200000 random events, under ASan. For rv32: 19 KB, 448 bytes of stack.
+*Not checked:* how it sounds to a person; a board.

@@ -427,6 +427,10 @@ $WV wvfl.wav -o "$OUT/63 wavpack-float.wv"
 printf ';FFMETADATA1\ntitle=An Episode\nartist=A Podcast\n[CHAPTER]\nTIMEBASE=1/1\nSTART=0\nEND=4\ntitle=One\n[CHAPTER]\nTIMEBASE=1/1\nSTART=4\nEND=8\ntitle=Two\n[CHAPTER]\nTIMEBASE=1/1\nSTART=8\nEND=12\ntitle=Three\n' > chapters3.txt
 $F -i chapters3.txt -map 0:a -map_metadata 1 -t 12 -c:a libmp3lame -b:a 64k "$OUT/64 mp3-chapters.mp3"
 
+# ---------------------------------------------------------------- 10018
+# 65 and 66 -- MIDI, written a byte at a time.
+python3 "$(dirname "$0")/midi.py" "$OUT"
+
 # ---------------------------------------------------------------- 6154
 # AIFF and AIFF-C, read in aiff.h. 32 is the minute, for seeking by ear.
 # 33-35 are five seconds of 01 in other layouts: 16-bit audio widened

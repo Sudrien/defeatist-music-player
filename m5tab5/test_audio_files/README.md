@@ -91,6 +91,8 @@ place; one that is wrong by more is obvious from the beep count.
 | 62 wavpack-24bit-hybrid | 24-bit, 48 kHz, `-hh -b128`: the lossy half of a hybrid, 6 s | plays, seeks; log says *lossy, very high* |
 | 63 wavpack-float | 32-bit float, 4 s | plays, seeks; log says *32-bit float* |
 | 64 mp3-chapters | a podcast's chapters, in the ID3v2 tag: 0, 4 and 8 s of 12 (10016) | plays, seeks; `1/3  One`, gaps in the bar, and next goes by chapter |
+| 65 midi | a MIDI file, format 0: the minute's first 12 s as notes of a flute, every other one bent a quarter tone, and 2 s after (10019) | plays, seeks; title *MIDI test* |
+| 66 midi-band.kar | karaoke, format 1: eight bars by seven instruments and drums (10019) | plays, seeks; title *Eight Bars*, by *Defeatist test files*; log says `midi timing` |
 | 22 cue-flac-image | cue sheet, one image, six tracks on the marks; UTF-8 BOM, CRLF | six tracks; track N opens with N beeps; track 5 reads *Fünf Signaltöne* |
 | 23 cue-pregap-htoa | INDEX 00, a hidden track, starts off the second; Windows-1252 | four tracks starting 3, 10, 25.49 and 39.99 s; performer *Café Tones* |
 | 24 cue-filename-mismatch | sheet names `CDImage.wav`, which is not there | resolves to the FLAC beside it; tracks at 0, 20, 40 |
