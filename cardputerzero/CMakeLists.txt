@@ -175,7 +175,7 @@ set(TAB5_PLAYLIST_SOURCES "${TAB5}/main/playlist.c" "${TAB5}/main/mpdqueue.c"
     "${TAB5}/main/id3tag.c" "${TAB5}/main/covertag.c" "${TAB5}/main/folderart.c")
 set_source_files_properties(${TAB5_PLAYLIST_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wno-extra")
 set_source_files_properties("${TAB5}/main/replaygain.c" PROPERTIES
-    COMPILE_OPTIONS "-Wno-extra;-include;${CMAKE_CURRENT_SOURCE_DIR}/src/platform/fat_date.h;-DREPLAYGAIN_STAT=fat_date_stat")
+    COMPILE_OPTIONS "-Wno-extra;-include;${CMAKE_CURRENT_SOURCE_DIR}/src/platform/fat_date.h;-DREPLAYGAIN_STAT=fat_date_stat;-include;${CMAKE_CURRENT_SOURCE_DIR}/src/platform/on_disk.h;-DREPLAYGAIN_ON_DISK=file_on_disk")
 add_library(defeatist_player STATIC
     ${TAB5_PLAYLIST_SOURCES}
     src/engine/effects.cpp
@@ -186,6 +186,7 @@ add_library(defeatist_player STATIC
     src/net/http.cpp
     src/net/netstream_curl.cpp
     "${cjson_SOURCE_DIR}/cJSON.c"
+    src/platform/on_disk.c
     src/app/measure.cpp
     src/app/podcasts.cpp
     src/app/settings.cpp

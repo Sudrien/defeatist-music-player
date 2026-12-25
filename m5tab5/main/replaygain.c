@@ -15,6 +15,7 @@
 #include "cuedir.h"
 #include "cuesheet.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 
 #include "storage.h"
 #include "storage_io.h"
@@ -23,6 +24,15 @@
 #ifndef REPLAYGAIN_STAT
 #define REPLAYGAIN_STAT stat
 #endif
+
+/* 10023: and its own way to be sure that a file is on the disk, before it is
+ * closed. FatFs writes all it has as it closes one. */
+#ifndef REPLAYGAIN_ON_DISK
+#define REPLAYGAIN_ON_DISK(f, path) true
+#endif
+
+/* After the sidecar's name: see append_record(). */
+#define BACKUP ".bak"
 
 /*
  * 9028: WHETHER TWO DATES ARE ONE FILE'S, READ BY TWO DEVICES.
@@ -435,6 +445,10 @@ done:
     return ok;
 }
 
+/* NOT_JSON is a file cut short; NOT_IT is none, or one about another file. */
+typedef enum { FOUND, NOT_IT, NOT_JSON } loaded_t;
+static loaded_t load_from(const char *cache_path, const struct stat *st, replaygain_t *out);
+
 bool replaygain_load(const char *path, replaygain_t *out)
 {
     if (!path || !out) return false;
@@ -458,16 +472,27 @@ bool replaygain_load(const char *path, replaygain_t *out)
         ESP_LOGW(TAG, "sidecar path too long for %s", path);
         return false;
     }
+    const loaded_t l = load_from(cache_path, &st, out);
+    /* 10023: the backup is for a sidecar that does not parse, and for nothing
+     * else: not where there is none, which may have been deleted. */
+    if (l != NOT_JSON) return l == FOUND;
+    const size_t n = strlen(cache_path);
+    if (n + sizeof(BACKUP) > sizeof(cache_path)) return false;
+    strcpy(cache_path + n, BACKUP);
+    return load_from(cache_path, &st, out) == FOUND;
+}
 
+static loaded_t load_from(const char *cache_path, const struct stat *st, replaygain_t *out)
+{
     FILE *f = storage_io_open(cache_path, "rb");
-    if (!f) return false;              /* ordinary: nothing cached yet */
+    if (!f) return NOT_IT;             /* ordinary: nothing cached yet */
 
     /* Small file by construction -- compaction keeps it so. Read it
      * whole rather than seeking around for line boundaries. */
     char *buf = malloc(REPLAYGAIN_READ_MAX + 1);
     if (!buf) {
         storage_io_close(f);
-        return false;
+        return NOT_IT;
     }
     const size_t got = fread(buf, 1, REPLAYGAIN_READ_MAX, f);
     storage_io_close(f);
@@ -479,7 +504,7 @@ bool replaygain_load(const char *path, replaygain_t *out)
      * before it is used, which is the whole reason every line repeats
      * the staleness key.
      */
-    bool found = false;
+    bool found = false, json = false;
     char *end = buf + got;
     while (end > buf && !found) {
         char *start = end;
@@ -488,8 +513,13 @@ bool replaygain_load(const char *path, replaygain_t *out)
         /* Trim the newline the terminator sits on. */
         char saved = *end;
         *end = '\0';
-        if (end > start) found = parse_line(start, (uint32_t)st.st_size,
-                                            (int64_t)st.st_mtime, out);
+        if (end > start) found = parse_line(start, (uint32_t)st->st_size,
+                                            (int64_t)st->st_mtime, out);
+        if (end > start && !found && !json) {
+            cJSON *any = cJSON_Parse(start);
+            json = any != NULL;
+            cJSON_Delete(any);
+        }
         *end = saved;
 
         end = (start > buf) ? start - 1 : buf;
@@ -508,7 +538,7 @@ bool replaygain_load(const char *path, replaygain_t *out)
                  out->format.present ? " length" : "",
                  (out->art.present || out->art.ext[0]) ? " art" : "");
     }
-    return found;
+    return found ? FOUND : json ? NOT_IT : NOT_JSON;
 }
 
 /* Same edge-based max-per-bucket rule framewalk.c's resample() uses.
@@ -529,6 +559,19 @@ static void resample_levels(const uint8_t *src, int n, uint8_t *dst, int cols)
     }
 }
 
+
+typedef enum { PUT_NONE, PUT_HALF, PUT_ALL } put_result_t;
+
+/* `line` as all there is in a file. PUT_NONE: it could not be opened, and is as
+ * it was. */
+static put_result_t put_line(const char *file, const char *line, size_t len)
+{
+    FILE *f = storage_io_open(file, "wb");
+    if (!f) return PUT_NONE;
+    const bool wrote = fwrite(line, 1, len, f) == len && fputc('\n', f) != EOF &&
+                       REPLAYGAIN_ON_DISK(f, file);
+    return storage_io_close(f) == 0 && wrote ? PUT_ALL : PUT_HALF;
+}
 
 /*
  * Serialise `rg` and write it as the sidecar's only line.
@@ -689,8 +732,7 @@ static esp_err_t append_record(const char *path, const replaygain_t *rg,
     if (!line) return ESP_ERR_NO_MEM;
 
     /*
-     * Always one line, always the whole record, written to a temp file
-     * and renamed over the old one.
+     * Always one line, always the whole record.
      *
      * Appending was the wrong call and a card showed why: a sidecar
      * written across the v1, v2 and v3 formats held six lines, four of
@@ -705,8 +747,7 @@ static esp_err_t append_record(const char *path, const replaygain_t *rg,
      * everything line N said. So an append writes the same bytes a
      * rewrite would and keeps the old copy as well. The only argument
      * for it was a torn write leaving the previous line readable, and
-     * temp-and-rename answers that better -- a crash leaves the old
-     * file whole, because the rename either happened or it did not.
+     * the backup below answers that better.
      *
      * What this buys, beyond dropping the dead lines:
      *
@@ -723,42 +764,46 @@ static esp_err_t append_record(const char *path, const replaygain_t *rg,
      *     Version handling stops needing a migration path at all.
      */
     /*
-     * Written in place. No temp file, no remove, no rename.
+     * 10023: TWICE, THE BACKUP FIRST.
      *
-     * The rotation was here so that a crash mid-write could not destroy
-     * a good record, and on a USB drive it cost more than the record is
-     * worth: three FAT metadata operations, 1.3 s measured, against a
-     * 984-byte payload. It was the whole of the gap between two tracks
-     * and then, once the write was deferred to media_task, the whole of
-     * the delay before first sound on the track after it.
+     * For a time this was one write in place, since a truncated record is a
+     * cache miss and costs a measured play. That stopped being all of it with
+     * 10005: a choice of audio track is in here, which no play finds again. And
+     * a CardputerZero's power goes 2 s after its switch, whatever is written.
      *
-     * What makes dropping it right is what this file is. A sidecar is
-     * derived data -- loudness and an envelope measured off a play, and
-     * tags read out of the file itself. A truncated one fails to parse
-     * and is treated as absent, which costs one more measured play and
-     * nothing else. The rotation was protecting a cache against an
-     * outcome identical to a cache miss.
+     * So the record goes to the backup, and when that is on the disk to the
+     * sidecar, in place, and the backup is removed. Stopped anywhere, one of the
+     * two is whole. The sidecar stays the one that is read; the backup is only
+     * for when it does not parse.
      *
-     * A failed write does remove the file, because a stale record that
-     * happens to still parse would be worse than no record: it would be
-     * believed.
+     * It is not free: with a rename instead, three FAT operations were 1.3 s on
+     * a USB drive, before the first sound of the next track. The log has what
+     * this takes.
      */
-    FILE *f = storage_io_open(cache_path, "wb");
-    if (!f) {
-        ESP_LOGW(TAG, "could not open %s for writing", cache_path);
-        cJSON_free(line);
-        return ESP_FAIL;
-    }
-
     const size_t len = strlen(line);
-    const bool wrote = (fwrite(line, 1, len, f) == len) &&
-                       (fputc('\n', f) != EOF);
-    const int cerr = storage_io_close(f);
+    const size_t end = strlen(cache_path);
+    if (end + sizeof(BACKUP) > sizeof(cache_path)) {
+        cJSON_free(line);
+        ESP_LOGW(TAG, "sidecar path too long for %s; not caching", path);
+        return ESP_ERR_INVALID_SIZE;
+    }
+    const int64_t t0 = esp_timer_get_time();
+    strcpy(cache_path + end, BACKUP);
+    put_result_t put = put_line(cache_path, line, len);
+    if (put == PUT_ALL) {
+        cache_path[end] = '\0';
+        put = put_line(cache_path, line, len);
+        strcpy(cache_path + end, BACKUP);
+        /* Half of it in the sidecar: the backup has the rest. */
+        if (put != PUT_HALF) remove(cache_path);
+    } else if (put == PUT_HALF) {
+        remove(cache_path);
+    }
+    cache_path[end] = '\0';
     cJSON_free(line);
 
-    if (!wrote || cerr != 0) {
-        ESP_LOGW(TAG, "write failed for %s; removing it", cache_path);
-        remove(cache_path);
+    if (put != PUT_ALL) {
+        ESP_LOGW(TAG, "could not write %s", cache_path);
         return ESP_FAIL;
     }
 
@@ -767,8 +812,8 @@ static esp_err_t append_record(const char *path, const replaygain_t *rg,
      * file browser on whatever the card gets plugged into next. */
     storage_mark_hidden(cache_path);
 
-    ESP_LOGI(TAG, "sidecar written: %s (%u bytes)", cache_path,
-             (unsigned)(len + 1));
+    ESP_LOGI(TAG, "sidecar written: %s (%u bytes, %u ms)", cache_path,
+             (unsigned)(len + 1), (unsigned)((esp_timer_get_time() - t0) / 1000));
     return ESP_OK;
 }
 

@@ -64,7 +64,9 @@ been on for a second. That gives each its ReplayGain too, up or down to
 -18 LUFS, from its first sample if it was measured in time, and gradually if
 not; Settings turns it off. What was measured is kept beside the file, as
 `.<file>.rgcache`: the file the Tab5 writes, with all that is in it, so a drive
-can go between the two and neither measures it again.
+can go between the two and neither measures it again. It is written to
+`.<file>.rgcache.bak` first and then to its own name, since the power switch
+does not wait for programs; the backup is read only if the other does not parse.
 
 Settings, *Crossfade*, is up to 12 s of one track going into the next, as on
 the Tab5: less if less of the first is left, and none under half a second.

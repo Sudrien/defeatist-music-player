@@ -738,6 +738,8 @@ static void fix_names(void)
                 char side[200];
                 snprintf(side, sizeof(side), "%s/.%s.rgcache", dir, old_name);
                 remove(side);
+                snprintf(side, sizeof(side), "%s/.%s.rgcache.bak", dir, old_name);
+                remove(side);                   /* 10023 */
             }
             storage_io_release();
             if (!ok) {
@@ -844,6 +846,8 @@ static void sweep_volume(storage_id_t vol)
             char side[200];
             snprintf(side, sizeof(side), "%s/.%s.rgcache", dir, names[i]);
             remove(side);
+            snprintf(side, sizeof(side), "%s/.%s.rgcache.bak", dir, names[i]);
+            remove(side);                   /* 10023 */
         }
         storage_io_release();
         if (ok) {

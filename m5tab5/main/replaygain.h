@@ -33,11 +33,14 @@
  * one, so any line is self-describing and the fallback is a real
  * fallback rather than a line with no key on it.
  *
- * The file is exactly one line. Every write serialises the whole merged
- * record to a temp file and renames it over the old one, so re-measuring
- * a track replaces its sidecar rather than extending it -- and at
- * roughly a kilobyte it sits inside a single FAT cluster and cannot
- * fragment.
+ * What is written is exactly one line, the whole merged record, so
+ * re-measuring a track replaces its sidecar rather than extending it -- and
+ * at roughly a kilobyte it sits inside a single FAT cluster and cannot
+ * fragment. A file of several lines is read as above all the same.
+ *
+ * 10023: it goes to this name and ".bak" first, then here, and then the
+ * backup is removed. The backup is read if this file is there and no line of
+ * it parses, which is a save that was cut short, and not otherwise.
  *
  * ANYTHING THAT IS NOT THIS FORMAT IS DUMPED
  *

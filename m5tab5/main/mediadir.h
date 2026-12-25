@@ -69,8 +69,10 @@ static inline bool mdir_ours_to_hide(const char *name)
 {
     if (name[0] != '.') return false;
     if (strncmp(name, ".defeatist.", 11) == 0) return true;
-    const size_t n = strlen(name), k = sizeof(".rgcache") - 1;
-    return n > k + 1 && strcmp(name + n - k, ".rgcache") == 0;
+    size_t n = strlen(name);
+    const size_t k = sizeof(".rgcache") - 1;
+    if (n > 4 && strcmp(name + n - 4, ".bak") == 0) n -= 4;     /* 10023 */
+    return n > k + 1 && strncmp(name + n - k, ".rgcache", k) == 0;
 }
 
 #ifdef __cplusplus

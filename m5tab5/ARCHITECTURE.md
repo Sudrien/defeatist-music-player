@@ -3035,3 +3035,28 @@ another thing, the ring empty, and is counted as it was.
 no bus; a thread that never rests is put back and the program goes on. PulseAudio with
 a null sink: the thread is `FF 10`, and stopping the player for 0.8 s is logged with
 its place. *Not checked:* the real rtkit; a board; that this is what skipped.
+
+### 10023 -- a sidecar and its backup
+
+A CardputerZero's power goes 2 s after its switch: M5Stack's driver has every file
+system read-only after half a second, and no program is told. A save cut short left a
+sidecar that does not parse. That was a cache miss and no more until 10005 put a
+choice of audio track there, which nothing measures again.
+
+`append_record()` now writes the record to `.<file>.rgcache.bak`, then to
+`.<file>.rgcache` in place, and removes the backup; on Linux each is on the disk
+before the next is begun, and FatFs does that when it closes a file. The sidecar
+stays the one that counts. The backup is read only if the sidecar is there and no
+line of it parses: not for one that is missing, which may have been deleted, nor for
+one about an older file. The format is as it was, JSON lines of which the last whole
+one wins.
+
+Both players. For the Tab5 it is two more files' worth of FAT for each save, on
+`media_task`; `sidecar written` in its log now says how many ms. If that is felt
+between tracks, this is where to look. The recorder's renames take the backup too,
+and `mdir_ours_to_hide()` knows it.
+
+*Checked:* `measure_check`: either file cut at every seventh byte, no sidecar, an old
+one, several lines, and a program that saves without end, killed 60 times: a whole
+record each time. `mediawalktest`. *Not checked:* a power cut; an ESP-IDF build; what
+it costs on a board.

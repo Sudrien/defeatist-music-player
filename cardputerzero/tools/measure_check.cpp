@@ -8,10 +8,13 @@
  */
 #include <chrono>
 #include <cmath>
+#include <csignal>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
 
@@ -199,6 +202,68 @@ int main(int argc, char** argv) {
         CHECK(until([&] { return q.find(film, m); }), "no answer");
         q.forget(film);
         CHECK(until([&] { return q.find(film, m); }), "no answer again");
+    }
+
+    /* 10023: a save cut short. The sidecar is read if it is whole, wherever the
+     * backup got to, and the backup if it is not. */
+    {
+        const fs::path film = dir / "57 mp4-film-tracks.mp4", its = dir / ".57 mp4-film-tracks.mp4.rgcache", bak = its.string() + ".bak";
+        const auto text = [](const fs::path& p) { std::ifstream f(p, std::ios::binary); return std::string(std::istreambuf_iterator<char>(f), {}); };
+        const auto put = [](const fs::path& p, const std::string& s) { std::ofstream(p, std::ios::binary | std::ios::trunc) << s; };
+        const auto choice = [&]() -> unsigned { return replaygain_load(film.c_str(), rg.get()) ? rg->audio_track.id : 0; };
+        const auto choose = [&](unsigned id) {
+            replaygain_load(film.c_str(), rg.get());
+            replaygain_choose_track(rg.get(), id, "eng");
+            return replaygain_write(film.c_str(), rg.get()) == ESP_OK;
+        };
+        CHECK(choose(3) && choice() == 3 && !fs::exists(bak), "a backup is left");
+        const std::string old = text(its);
+        CHECK(choose(5) && choice() == 5, "not saved");
+        const std::string now = text(its);
+        int wrong = 0;
+        for (size_t n = 0; n < now.size(); n += 7) {
+            put(its, old);                              /* in the backup */
+            put(bak, now.substr(0, n));
+            wrong += choice() != 3;
+            put(its, now.substr(0, n));                 /* in the sidecar */
+            put(bak, now);
+            /* All but its newline is whole. */
+            wrong += choice() != 5;
+        }
+        CHECK(!wrong, "%d of them lost", wrong);
+        /* Only then: not where there is no sidecar, or an old one. */
+        fs::remove(its);
+        CHECK(choice() == 0, "a deleted sidecar is back");
+        put(its, "{\"format_version\":1,\"filesize\":1,\"mtime\":1}\n");
+        CHECK(choice() == 0, "the backup of an old one is read");
+        /* Lines as they were once appended: the last that is whole. */
+        put(its, old + now + now.substr(0, 90));
+        CHECK(choice() == 5, "the last whole line is not read");
+        put(its, old + now.substr(0, 90));
+        CHECK(choice() == 3, "nor the one before a torn one");
+        CHECK(choose(3) && choice() == 3 && !fs::exists(bak), "the next save does not end it");
+
+        /* And ended for good at any time, over and over. */
+        int lost = 0, ends = 0;
+        for (int i = 0; i < 60; i++) {
+            const pid_t p = fork();
+            if (!p) for (unsigned k = 0;; k++) choose(k % 2 ? 3 : 5);
+            std::this_thread::sleep_for(std::chrono::microseconds(3000 + i * 377));
+            kill(p, SIGKILL);
+            waitpid(p, nullptr, 0);
+            const unsigned c = choice();
+            lost += c != 3 && c != 5;
+            ends += fs::exists(bak);
+        }
+        CHECK(!lost, "%d of 60 lost", lost);
+        std::printf("ended 60 times, %d with a backup left\n", ends);
+
+        /* Where the sidecar cannot be written nothing is left behind. */
+        fs::remove(its);
+        fs::remove(bak);
+        fs::create_directory(its);
+        CHECK(!choose(5) && !fs::exists(bak), "a backup of nothing");
+        fs::remove(its);
     }
 
     /* Where nothing can be written there is an answer all the same. */

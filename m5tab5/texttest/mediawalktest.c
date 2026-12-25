@@ -302,6 +302,8 @@ int main(void)
     CHECK(mdir_ours_to_hide(".defeatist.dat"), "settings hidden");
     CHECK(mdir_ours_to_hide(".defeatist.ix4"), "index hidden");
     CHECK(mdir_ours_to_hide(".01 Song.flac.rgcache"), "sidecar hidden");
+    CHECK(mdir_ours_to_hide(".01 Song.flac.rgcache.bak"), "and its backup");
+    CHECK(!mdir_ours_to_hide(".notes.bak") && !mdir_ours_to_hide(".rgcache.bak"), "someone else's backup left alone");
     CHECK(!mdir_ours_to_hide(".rgcache"), "a bare suffix is not a sidecar");
     CHECK(!mdir_ours_to_hide("defeatist.dat"), "no dot, not ours to hide");
     CHECK(!mdir_ours_to_hide(".git"), "someone else's dotfile left alone");
