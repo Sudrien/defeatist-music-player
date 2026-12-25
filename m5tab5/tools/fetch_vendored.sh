@@ -47,7 +47,20 @@ fi
 
 fetch() {
     echo "  $2"
-    curl -fsSL "$1" -o "$2"
+    # 10013: fifteen files, and GitHub answers one with a 503 now and then.
+    # Six tries, 1 to 16 s apart; and never half a file under the real name.
+    n=1
+    until curl -fsSL --connect-timeout 20 "$1" -o "$2.tmp"; do
+        if [ "$n" -ge 32 ]; then
+            rm -f "$2.tmp"
+            echo "could not fetch $1" >&2
+            return 1
+        fi
+        echo "  again in $n s" >&2
+        sleep "$n"
+        n=$((n * 2))
+    done
+    mv "$2.tmp" "$2"
 }
 
 echo "minimp3 -> components/minimp3/"

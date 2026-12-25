@@ -60,9 +60,19 @@ function(vendored_fetch url dest sha)
     # never appears and, worse, the rejected file is left in place for
     # the next configure to trip over. Verifying afterwards keeps both
     # the cleanup and the explanation.
-    file(DOWNLOAD "${url}" "${dest}.tmp" TLS_VERIFY ON STATUS status)
+    # 10013: tried again, as tools/fetch_vendored.sh does: GitHub answers with
+    # a 503 now and then. A file that came and does not match is not.
+    foreach(wait 1 2 4 8 16 0)
+        file(DOWNLOAD "${url}" "${dest}.tmp" TLS_VERIFY ON STATUS status)
+        list(GET status 0 code)
+        if(code EQUAL 0 OR wait EQUAL 0)
+            break()
+        endif()
+        list(GET status 1 reason)
+        message(STATUS "vendored: ${name}: ${reason}; again in ${wait} s")
+        execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep ${wait})
+    endforeach()
 
-    list(GET status 0 code)
     if(code EQUAL 0)
         file(SHA256 "${dest}.tmp" got)
         if(NOT got STREQUAL "${sha}")

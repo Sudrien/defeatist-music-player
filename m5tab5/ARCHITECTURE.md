@@ -2839,3 +2839,14 @@ an APE's tags after its next scan of the changed file, or a rebuild.
 
 *Checked:* `texttest`'s new `run-apetag`, ASan and UBSan, with every byte of a tag
 changed; `info_check`. *Not checked:* a board.
+
+### 10013 -- a vendored file is asked for again
+
+`v0.10.0-pre2`'s Tab5 build stopped before it compiled anything: GitHub answered
+one of `fetch_vendored.sh`'s requests with a 503. 10011 had made two files
+fifteen, each with one try. The script and `cmake/vendored.cmake` both try six
+times now, over 31 s, and the script writes to a temporary name first.
+
+*Checked:* both against a local server that answers 503 twice and then the file,
+and one that only answers 503; the real files, from an empty folder. *Not
+checked:* the workflow.
