@@ -692,6 +692,22 @@ static void chapters(const fs::path& scratch, const fs::path& files) {
     CHECK(until([&] { return q.settled() && q.status().pos_ms > 7900 && q.wants_output(); }), "not at the third");
 }
 
+/* 10019: a MIDI file is a file: it plays, is as long as it is, and seeks. */
+static void midi(const fs::path& scratch, const fs::path& files) {
+    const fs::path mid = folder(scratch, "midi") / "a.mid";
+    fs::copy_file(files / "65 midi.mid", mid);
+    PlayerEngine e;
+    begin(e, mid);
+    take(e, 4410, 44100, false);
+    const double at = second(take(e, 44100 * 2 / 5, 44100, false));
+    CHECK(std::fabs(at) < 0.6, "it starts at %.1f s", at);
+    e.seek(8);
+    CHECK(until([&] { return e.settled() && e.status().pos_ms > 7900 && e.wants_output(); }), "it does not seek");
+    take(e, 8820, 44100, false);
+    const double to = second(take(e, 44100 * 2 / 5, 44100, false));
+    CHECK(std::fabs(to - 8) < 0.6, "after the seek it is at %.1f s", to);
+}
+
 int main(int argc, char** argv) {
     if (argc != 3) return 2;
     compat_log_level = ESP_LOG_NONE;
@@ -714,6 +730,7 @@ int main(int argc, char** argv) {
     effects(scratch);
     audio_tracks(scratch, files);
     chapters(scratch, files);
+    midi(scratch, files);
     if (s_fail) std::printf("%d FAILED\n", s_fail);
     else std::printf("all passed\n");
     return s_fail != 0;

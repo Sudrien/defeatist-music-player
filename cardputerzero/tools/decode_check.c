@@ -35,7 +35,7 @@ static const struct {
     how_t  how;
     int    rate, ch;
     double sec, slack;      /* length, and how far off a codec's padding may put it */
-    int    tone;            /* 1: check the pitch */
+    int    tone;            /* 1: check the pitch; 2: but not of the last 2 s */
 } k_files[] = {
     { "01 wav-pcm16.wav",            PLAYS,   44100, 2, 60,    0,     1 },
     { "02 wav-pcm24.wav",            PLAYS,   44100, 2, 60,    0,     1 },
@@ -79,6 +79,8 @@ static const struct {
     { "62 wavpack-24bit-hybrid.wv",  PLAYS,   48000, 2, 6,     0.01,  1 },
     { "63 wavpack-float.wv",         PLAYS,   44100, 2, 4,     0,     1 },
     { "64 mp3-chapters.mp3",         PLAYS,   44100, 2, 12,    0.06,  1 },
+    { "65 midi.mid",                 PLAYS,   44100, 2, 14,    0.01,  2 },
+    { "66 midi-band.kar",            PLAYS,   44100, 2, 21.29, 0.01,  0 },
 };
 
 static int s_bad;
@@ -180,7 +182,7 @@ static void check(const char *dir, size_t i)
         bad(name, "%.5f s long, not %.5f", sec, k_files[i].sec);
     }
     if (k_files[i].tone) {
-        for (int s = 0; s < (int)k_files[i].sec; s++) {
+        for (int s = 0; s < (int)k_files[i].sec - (k_files[i].tone == 2 ? 2 : 0); s++) {
             const double hz = pitch(pcm, n, fi.channels, fi.sample_rate,
                                     (size_t)((s + 0.25) * fi.sample_rate));
             if (!is_second(hz, s)) {

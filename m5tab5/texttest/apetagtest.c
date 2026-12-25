@@ -10,6 +10,11 @@
 
 #include "../main/covertag.c"
 
+/* 10019: covertag.c's other kind, which midifiletest.c has. */
+midifile_t *midifile_load(FILE *f, storage_io_class_t cls, esp_err_t *err) { (void)f; (void)cls; *err = ESP_FAIL; return NULL; }
+void midifile_free(midifile_t *m) { (void)m; }
+void midifile_names(const midifile_t *m, char *t, size_t tn, char *a, size_t an) { (void)m; (void)t; (void)tn; (void)a; (void)an; }
+
 bool storage_io_read_at(FILE *f, int64_t off, void *dst, size_t len, storage_io_class_t cls)
 {
     (void)cls;

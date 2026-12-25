@@ -125,6 +125,9 @@ set(TAB5_DECODER_SOURCES
     "${TAB5}/main/tsseek.c"
     "${TAB5}/main/mp4seek.c"
     "${TAB5}/main/id3chap.c"
+    "${TAB5}/main/midifile.c"
+    "${TAB5}/main/fmsynth.c"
+    "${TAB5}/main/midiplay.c"
     "${TAB5}/main/duration.c"
     "${TAB5}/main/cuedir.c"
     "${TAB5}/main/tagextra.c"
@@ -157,6 +160,8 @@ target_compile_options(defeatist_decoder PRIVATE -Wall -Wextra)
 set_source_files_properties(${TAB5_DECODER_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wno-extra;-Wno-unused-function")
 set_source_files_properties("${TAB5}/main/cuedir.c" PROPERTIES
     COMPILE_OPTIONS "-Wno-extra;-Wno-unused-function;-DVFS_PATHS;-include;${CMAKE_CURRENT_SOURCE_DIR}/src/mpd/vfs.h")
+# Twice the Tab5's: a full arrangement has none cut.
+set_property(SOURCE "${TAB5}/main/decoder.c" APPEND PROPERTY COMPILE_DEFINITIONS FMSYNTH_VOICES=64)
 target_link_libraries(defeatist_decoder PUBLIC avcodec_system Threads::Threads m)
 
 # Playback: the Tab5's playlist, the engine over it, and the sound card.

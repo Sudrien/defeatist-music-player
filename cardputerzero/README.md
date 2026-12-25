@@ -55,6 +55,10 @@ its `.rgcache`, so the Tab5 has it too. AC-3, DTS and surround are not played.
 An audiobook or podcast with chapters (`.m4b`, `.mp3`) names the one it is in, `n` and `p` go by
 chapter, and the bar has a gap where each starts.
 
+MIDI files (`.mid`, `.midi`, `.kar`) play on an FM synth, with General MIDI's
+instruments and drums as a 90s sound card had them. A karaoke file has its title
+and artist; its words are not shown.
+
 Files are measured ahead: the one that plays, the next, and one the cursor has
 been on for a second. That gives each its ReplayGain too, up or down to
 -18 LUFS, from its first sample if it was measured in time, and gradually if

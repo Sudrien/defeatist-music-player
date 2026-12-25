@@ -14,8 +14,10 @@ extern "C" {
 #include <libavformat/avformat.h>
 #include <libavutil/imgutils.h>
 #include <libswscale/swscale.h>
+#include "covertag.h"
 #include "cuedir.h"
 #include "folderart.h"
+#include "storage_io.h"
 }
 
 namespace app {
@@ -123,13 +125,27 @@ const AVStream* own_picture(const AVFormatContext* f) {
     return art && art->attached_pic.size > 0 ? art : nullptr;
 }
 
+/* MIDI, which FFmpeg does not read. */
+bool midi(const std::string& path, TrackInfo& t) {
+    FILE* f = std::fopen(path.c_str(), "rb");
+    if (!f) return false;
+    char magic[4] = {};
+    const bool is = std::fread(magic, 1, 4, f) == 4 && !std::memcmp(magic, "MThd", 4);
+    if (id3_tags_t tags{}; is && covertag_read_tags(f, STORAGE_IO_BACKGROUND, &tags) == ESP_OK) {
+        t.title = tags.title;
+        t.artist = tags.artist;
+    }
+    std::fclose(f);
+    return is;
+}
+
 void read(TrackInfo& t) {
     char real[1024];
     const char* file = cuedir_file_of(t.path.c_str(), real, sizeof real);
     const std::string audio = file ? file : t.path;
     AVFormatContext* f = nullptr;
     bool drawn = false;
-    if (avformat_open_input(&f, ("file:" + audio).c_str(), nullptr, nullptr) == 0) {
+    if (!midi(audio, t) && avformat_open_input(&f, ("file:" + audio).c_str(), nullptr, nullptr) == 0) {
         const auto take = [&](const AVDictionary* d) {
             if (const std::string v = tag(d, "title"); !v.empty()) t.title = v;
             if (const std::string v = tag(d, "artist"); !v.empty()) t.artist = v;

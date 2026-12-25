@@ -2949,3 +2949,20 @@ the tree. `make -C texttest run-fmsynth`: in tune, every instrument sounds and e
 bend, volume, pan, pedal, drums, voices cut, a skip against the time played, and
 200000 random events, under ASan. For rv32: 19 KB, 448 bytes of stack.
 *Not checked:* how it sounds to a person; a board.
+
+### 10019 -- MIDI in both players
+
+`.mid`, `.midi` and `.kar` through `decoder.c`, so they are listed, queued, measured,
+sought and crossfaded as any file is. `covertag.c` has the names and `duration.c` the
+length, for which it reads the whole file.
+
+32 voices on the Tab5 and 64 on the CardputerZero (`FMSYNTH_VOICES`). File 66, seven
+instruments with three-note chords, has 193 cut of 32, 2 of 48 and none of 64. For
+the Tab5 that waits on its log: at the end of a track or a seek, `midi timing` says
+how many times realtime it ran, the most voices at once and how many were cut.
+
+Not here: a karaoke file's words, `.rmi`, SoundFonts.
+
+*Checked:* `decode_check`, `info_check` and `engine_check` with files 65 and 66: the
+pitch of each second, seeks, the end, titles. Tab5's files compile, and all they call
+is in the ABI and the box's lists. *Not checked:* an ESP-IDF build; a board of either.

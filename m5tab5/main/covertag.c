@@ -11,6 +11,7 @@
 #include "esp_log.h"
 
 #include "covertag.h"
+#include "midifile.h"         /* 10019 */
 #include "storage_io.h"
 
 static const char *TAG = "tab5_cover";
@@ -880,6 +881,7 @@ typedef enum {
     FMT_MP4,
     FMT_WAV,
     FMT_APETAG,             /* 10012: tags at the end, in APEv2 */
+    FMT_MIDI,               /* 10019 */
 } fmt_t;
 
 static fmt_t sniff(FILE *f, storage_io_class_t prio, long *base)
@@ -894,6 +896,8 @@ static fmt_t sniff(FILE *f, storage_io_class_t prio, long *base)
     if (memcmp(m, "RIFF", 4) == 0 && memcmp(m + 8, "WAVE", 4) == 0) return FMT_WAV;
     if (memcmp(m + 4, "ftyp", 4) == 0) return FMT_MP4;
     if (memcmp(m, "wvpk", 4) == 0 || memcmp(m, "MAC ", 4) == 0) return FMT_APETAG;
+
+    if (memcmp(m, "MThd", 4) == 0) return FMT_MIDI;
 
     if (memcmp(m, "ID3", 3) == 0) {
         /* Could be an MP3, or could be a tagger's ID3 bolted onto a FLAC
@@ -993,6 +997,14 @@ esp_err_t covertag_read_tags_ext(FILE *f, storage_io_class_t prio, id3_tags_t *o
         long off;
         if (!wav_find_id3(f, prio, &off)) return ESP_ERR_NOT_FOUND;
         return id3_read_tags_ext(f, off, out, extra);
+    }
+
+    case FMT_MIDI: {
+        midifile_t *m = midifile_load(f, prio, &rc);
+        if (!m) return rc;
+        midifile_names(m, out->title, sizeof(out->title), out->artist, sizeof(out->artist));
+        midifile_free(m);
+        return out->title[0] ? ESP_OK : ESP_ERR_NOT_FOUND;
     }
 
     default:

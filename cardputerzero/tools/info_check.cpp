@@ -82,6 +82,12 @@ int main(int argc, char** argv) {
     CHECK(t.title == "wavpack" && t.artist == "Defeatist test files" && t.kind == "WV", "WavPack's: '%s' '%s', %s",
           t.title.c_str(), t.artist.c_str(), t.kind.c_str());
 
+    t = ask(r, files / "66 midi-band.kar");
+    CHECK(t.title == "Eight Bars" && t.artist == "Defeatist test files" && t.kind == "KAR", "a karaoke file's: '%s' '%s', %s",
+          t.title.c_str(), t.artist.c_str(), t.kind.c_str());
+    t = ask(r, files / "65 midi.mid");
+    CHECK(t.title == "MIDI test" && t.kind == "MID", "a MIDI file's: '%s', %s", t.title.c_str(), t.kind.c_str());
+
     t = ask(r, files / "22 cue-flac-image.cue#02");
     CHECK(t.title == "Two Beeps" && t.artist == "Landmark Ensemble" && t.album == "Six Marks", "a sheet's track: '%s' '%s' '%s'",
           t.title.c_str(), t.artist.c_str(), t.album.c_str());

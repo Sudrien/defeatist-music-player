@@ -31,7 +31,8 @@ build it:
 
 - Many formats, with fallbacks: MP3, FLAC, Ogg Vorbis and Opus, WAV, AIFF,
   MP2, AAC and MP3 in MP4 (audiobooks with their chapters,
-  and a film's sound), WavPack, APE, DSD (DSF and DFF), and cue sheets
+  and a film's sound), WavPack, APE, DSD (DSF and DFF), MIDI on an FM synth,
+  and cue sheets
 - Album art, from the file or a `cover.jpg` / `folder.png` beside it
 - ReplayGain, measured on the player, with a seek-bar waveform from the same pass
 - Gapless playback, crossfade, speed and a set of filters

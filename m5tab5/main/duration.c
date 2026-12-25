@@ -22,6 +22,7 @@
 #include "mp3count.h"         /* 5263: mp3_frame_len() */
 #include "oggseek.h"
 #include "storage_io.h"
+#include "midiplay.h"         /* 10019 */
 
 static const char *TAG = "tab5_dur";
 
@@ -488,6 +489,8 @@ uint32_t duration_probe(FILE *f, storage_io_class_t cls)
             }
         } else if (memcmp(magic, "wvpk", 4) == 0) {
             sec = probe_wavpack(f, cls);            /* 10011 */
+        } else if (memcmp(magic, "MThd", 4) == 0) {
+            sec = midiplay_probe_ms(f, cls) / 1000; /* 10019: all of it is read */
         } else if (memcmp(magic + 4, "ftyp", 4) == 0) {
             sec = probe_mp4(f, cls);
         } else if (memcmp(magic, "ID3", 3) == 0 ||

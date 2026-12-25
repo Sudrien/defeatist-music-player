@@ -77,6 +77,8 @@ void *decoder_ape_alloc(size_t n);
 #endif
 #include "ape.h"
 #include "id3chap.h"          /* 10016 */
+#include "fmsynth.h"          /* 10019 */
+#include "midiplay.h"
 #include "wavpack.h"          /* 10011 */
 #include "duration.h"
 #include "cuedir.h"
@@ -106,7 +108,8 @@ static const char *TAG = "tab5_dec";
  * esp_audio_codec know it. */
 typedef enum { BACKEND_MINIMP3, BACKEND_ESP_CODEC, BACKEND_ADPCM,
                BACKEND_AIFF, BACKEND_DSD, BACKEND_APE,
-               BACKEND_WAVPACK } backend_t;         /* 10011: components/wavpack */
+               BACKEND_WAVPACK,                     /* 10011: components/wavpack */
+               BACKEND_MIDI } backend_t;            /* 10019: midiplay.h */
 
 /*
  * A cue track: one span of a real file, presented as if it were the
@@ -267,6 +270,10 @@ struct decoder {
     uint64_t    wv_us, wv_frames;       /* for wv_log_timing() */
     int         wv_bytes;               /* a sample's in the file, 1 to 4 */
     bool        wv_float;
+
+    /* 10019: MIDI. The whole file is in `midi`, and `f` is closed. */
+    midiplay_t *midi;
+    uint64_t    midi_us, midi_frames;   /* for midi_log_timing() */
 };
 
 #define ESP_IN_BUF  (8 * 1024)
@@ -344,6 +351,10 @@ static const struct {
     { ".ape",  BACKEND_APE,       0,                              "ape",  DECODER_TRIM_EXACT   },
     /* 10011. Exact for the same reason. */
     { ".wv",   BACKEND_WAVPACK,   0,                              "wv",   DECODER_TRIM_EXACT   },
+    /* 10019. Made here, so it is what it is. */
+    { ".mid",  BACKEND_MIDI,      0,                              "midi", DECODER_TRIM_EXACT   },
+    { ".midi", BACKEND_MIDI,      0,                              "midi", DECODER_TRIM_EXACT   },
+    { ".kar",  BACKEND_MIDI,      0,                              "midi", DECODER_TRIM_EXACT   },
 };
 
 const char *decoder_trim_name(decoder_trim_t t)
@@ -2445,6 +2456,74 @@ static esp_err_t wv_seek(decoder_t *d, uint32_t sec, uint32_t *landed_cs)
     return ESP_OK;
 }
 
+/* ------------------------------------------------------------------ */
+/* MIDI (10019)                                                        */
+/* ------------------------------------------------------------------ */
+
+/* Frames a read makes: 26 ms, as an MP3's. A caller's buffer has room for
+ * 200, and a synth is slower than most decoders. */
+#define MIDI_FRAMES 1152
+
+static esp_err_t midi_open(decoder_t *d, const char *path)
+{
+    FILE *f = storage_io_open(path, "rb");
+    if (!f) return ESP_ERR_NOT_FOUND;
+    esp_err_t ret;
+    const int64_t t0 = esp_timer_get_time();
+    d->midi = midiplay_open(f, STORAGE_IO_PLAYBACK, FMSYNTH_VOICES, &ret);
+    storage_io_close(f);
+    if (!d->midi) {
+        ESP_LOGE(TAG, "MIDI this does not play (%s)", esp_err_to_name(ret));
+        return ret;
+    }
+    d->info.codec = "midi";
+    d->info.trim = DECODER_TRIM_EXACT;
+    d->info.sample_rate = FMSYNTH_RATE;
+    d->info.channels = 2;
+    d->probed = true;
+    d->probe_sec = (uint32_t)(midiplay_frames(d->midi) / FMSYNTH_RATE);
+    ESP_LOGI(TAG, "MIDI, %d tracks, %" PRIu32 " s, opened in %" PRId64 " ms", midiplay_tracks(d->midi),
+             d->probe_sec, (esp_timer_get_time() - t0) / 1000);
+    return ESP_OK;
+}
+
+/* As ape_log_timing(). `most` near FMSYNTH_VOICES and many cut: it would sound
+ * fuller with more. */
+static void midi_log_timing(decoder_t *d)
+{
+    if (!d->midi || !d->midi_us || !d->midi_frames) return;
+    int most;
+    uint32_t cut;
+    midiplay_voices(d->midi, &most, &cut);
+    const uint64_t ms = d->midi_frames * 1000u / FMSYNTH_RATE;
+    const uint64_t x = ms * 100000u / d->midi_us;
+    ESP_LOGI(TAG, "midi timing: %" PRIu64 " ms of audio in %" PRIu64 " ms (%" PRIu64 ".%02" PRIu64
+                  "x realtime); %d voices at most, %" PRIu32 " cut",
+             ms, d->midi_us / 1000u, x / 100u, x % 100u, most, cut);
+    d->midi_us = d->midi_frames = 0;
+}
+
+static int midi_read(decoder_t *d, int16_t *out, int max_int16)
+{
+    const int64_t t0 = esp_timer_get_time();
+    const int n = midiplay_read(d->midi, out, max_int16 / 2 < MIDI_FRAMES ? max_int16 / 2 : MIDI_FRAMES);
+    d->midi_us += (uint64_t)(esp_timer_get_time() - t0);
+    d->midi_frames += (uint64_t)n;
+    if (!n) midi_log_timing(d);
+    return 2 * n;
+}
+
+static esp_err_t midi_seek(decoder_t *d, uint32_t sec, uint32_t *landed_cs)
+{
+    midi_log_timing(d);
+    const int64_t t0 = esp_timer_get_time();
+    const uint64_t at = midiplay_seek(d->midi, (uint64_t)sec * FMSYNTH_RATE);
+    const int64_t ms = (esp_timer_get_time() - t0) / 1000;
+    if (ms > 100) ESP_LOGW(TAG, "midi seek took %" PRId64 " ms", ms);
+    if (landed_cs) *landed_cs = (uint32_t)((at * 100 + FMSYNTH_RATE / 2) / FMSYNTH_RATE);
+    return ESP_OK;
+}
+
 static decoder_t *open_file(const char *path, const decoder_index_t *ix,
                             uint32_t track);
 static decoder_t *cue_open(const char *vpath, const decoder_index_t *ix,
@@ -2518,6 +2597,8 @@ static decoder_t *open_file(const char *path, const decoder_index_t *ix,
         ret = ape_open(d, path);
     } else if (d->backend == BACKEND_WAVPACK) {
         ret = wv_open(d, path);
+    } else if (d->backend == BACKEND_MIDI) {
+        ret = midi_open(d, path);
     } else if (d->backend == BACKEND_AIFF) {
         if (k_formats[fmt].backend == BACKEND_AIFF) ret = aiff_open(d, path, false);
     } else if (d->backend != BACKEND_ADPCM) {
@@ -2539,6 +2620,7 @@ static int read_raw(decoder_t *d, int16_t *out, int max_int16)
     if (d->backend == BACKEND_DSD) return dsd_read(d, out, max_int16);
     if (d->backend == BACKEND_APE) return ape_read(d, out, max_int16);
     if (d->backend == BACKEND_WAVPACK) return wv_read(d, out, max_int16);
+    if (d->backend == BACKEND_MIDI) return midi_read(d, out, max_int16);
     return (d->backend == BACKEND_MINIMP3)
          ? minimp3_read(d, out, max_int16)
          : esp_codec_read(d, out, max_int16);
@@ -2638,7 +2720,7 @@ bool decoder_can_seek(decoder_t *d)
 
     if (d->backend == BACKEND_ADPCM || d->backend == BACKEND_AIFF ||
         d->backend == BACKEND_DSD || d->backend == BACKEND_APE ||
-        d->backend == BACKEND_WAVPACK) {
+        d->backend == BACKEND_WAVPACK || d->backend == BACKEND_MIDI) {
         return true;
     }
 
@@ -2681,6 +2763,7 @@ static esp_err_t seek_raw(decoder_t *d, uint32_t sec, uint32_t *landed_cs)
     if (d->backend == BACKEND_DSD) return dsd_seek(d, sec, landed_cs);
     if (d->backend == BACKEND_APE) return ape_seek(d, sec, landed_cs);
     if (d->backend == BACKEND_WAVPACK) return wv_seek(d, sec, landed_cs);
+    if (d->backend == BACKEND_MIDI) return midi_seek(d, sec, landed_cs);
     if (d->backend != BACKEND_MINIMP3) return esp_codec_seek(d, sec, landed_cs);
 
     if (!d->ex.info.hz || !d->ex.info.channels) return ESP_ERR_INVALID_STATE;
@@ -2876,6 +2959,8 @@ void decoder_close(decoder_t *d)
         wv_log_timing(d);
         if (d->wv) WavpackCloseFile(d->wv);
         free(d->wv_buf);
+        midi_log_timing(d);
+        midiplay_close(d->midi);
     }
     if (d->f) storage_io_close(d->f);
     free(d->live);                      /* 8050 */
