@@ -2898,3 +2898,22 @@ built without tags in `cardputerzero/`.
 order, a picture before the title, 300 chapters, and tags cut short or with bytes
 changed. File 64 through CardputerZero's engine: three chapters, starting at its
 start, and a seek to the third. *Not checked:* an ESP-IDF build; a board.
+
+### 10017 -- MIDI files, read
+
+`midifile.c`: a Standard MIDI File as events in order of time, for the synth of
+10018. The file is held in PSRAM, 4 MB at most, and its tracks are merged as they
+are read, so there is nothing else to hold.
+
+Time is counted in microseconds times the ticks of a quarter, which a tempo
+multiplies exactly: nothing drifts, and the same file is always as long. Formats 0
+and 1, of 2 the first piece, and times in frames. A track that is damaged ends
+there and the others go on. A time more than 12 h in is damage.
+
+Names: a karaoke file's `@T` lines, else the first track's name, unless it is what
+a sequencer calls a track nobody named. Text is UTF-8 or Latin-1; what looks like
+Shift-JIS is left out, and the file's name is shown.
+
+*Checked:* `make -C texttest run-midifile`: times, running status, tempo, frames,
+names, and a file cut at every byte and with every byte set to all its values, under
+ASan. *Not checked:* files from the world.
