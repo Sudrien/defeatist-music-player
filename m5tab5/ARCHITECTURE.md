@@ -2966,3 +2966,28 @@ Not here: a karaoke file's words, `.rmi`, SoundFonts.
 *Checked:* `decode_check`, `info_check` and `engine_check` with files 65 and 66: the
 pitch of each second, seeks, the end, titles. Tab5's files compile, and all they call
 is in the ABI and the box's lists. *Not checked:* an ESP-IDF build; a board of either.
+
+### 10020 -- a synth's voices, for what is heard
+
+`canyon.mid` on a CardputerZero: 9.78x realtime, 64 voices at most, 517 cut. 121 of
+the 175 instruments take two voices, and many hold them for 2 to 5 s after the key,
+until 66 dB down whatever else was playing.
+
+- A voice that dies away is free 45 dB under the loudest there has been lately.
+- The one cut for another is the quietest as it is heard, with its channel's volume
+  in it, which was not looked at. A key that is up, and more so the tail of a note
+  whose key was played again, go a little before their level says.
+- `cut` in `midi timing` counts those that would be missed: within 24 dB of the
+  loudest, and not such a tail. It is not to be compared with 10018's count.
+
+*Checked:* against the same file with 600 voices, the difference under the signal:
+
+| | 32 before | 32 | 64 before | 64 |
+|---|---|---|---|---|
+| pretty_midi's `example.mid` | 10 dB | 21 | 19 | 43 |
+| Mozart, K. 525 (music21) | 11 | 23 | 23 | 43 |
+| `test04.mid` (music21) | 8 | 25 | 38 | 50 |
+| file 66 | 13 | 32 | all | 47 |
+
+At 64 none of the four has a cut that counts. `run-fmsynth`, `decode_check`.
+*Not checked:* `canyon.mid`, a board.

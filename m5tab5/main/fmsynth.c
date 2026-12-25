@@ -23,6 +23,12 @@
 #define CHIP_HZ     49716.0f        /* the chip's own rate, which its times are in */
 /* 66 dB down, a note that dies away has: its voice is worth more to another. */
 #define UNHEARD     352.0f
+/* And this far under the loudest there is, 45 dB, whatever its own level. */
+#define UNDER       240.0f
+/* Cut from less than 24 dB under it, one is missed. */
+#define HEARD       128.0f
+/* How soon that is forgotten: 40 dB in a second. */
+#define FORGET      (213.0f * N / FMSYNTH_RATE)
 #define DRUMS       9               /* channel 10 */
 /* Room for the voices that were cut and have a block to fade in. */
 #define FADING      8
@@ -47,13 +53,12 @@ typedef struct {
     bool     used, key, pedal, fading;
     bool     fresh;                 /* `g` is not known: a note after a skip */
     bool     adds;                  /* both are heard, and neither modulates */
-    bool     second;                /* of an instrument with two voices */
+    bool     again;                 /* its key has been played since */
     uint8_t  ch, note, vel;
     uint8_t  up;                    /* the key went up in its first block */
     int      fb;                    /* shift; 0 none */
     int32_t  h1, h2;
     float    pitch;                 /* in semitones, before the channel's */
-    uint32_t born;
 } voice_t;
 
 typedef struct {
@@ -71,10 +76,10 @@ typedef struct {
 
 struct fmsynth {
     int       n, slots;
-    uint32_t  born;
     uint32_t  clock;                /* blocks */
     uint32_t  stolen;
     float     master;               /* attenuation */
+    float     top;                  /* the loudest voice's, lately */
     int32_t   limit;                /* Q15, where the last block left it */
     bool      xg;
     channel_t ch[16];
@@ -251,15 +256,35 @@ static float played(const fmsynth_t *s, const voice_t *v)
     return s->hit[v->vel] + s->ch[v->ch].att + s->master;
 }
 
-/* One that is only a modulator is not heard, whatever it does. */
-static bool voice_over(const fmsynth_t *s, const voice_t *v)
+/* Its level now. One that is only a modulator is not heard, whatever it does. */
+static float level_of(const fmsynth_t *s, const voice_t *v)
 {
-    const float with = played(s, v);
+    float best = 4 * QUIET;
     for (int i = v->adds ? 0 : 1; i < 2; i++) {
         const op_t *o = &v->op[i];
-        if (o->stage < RELEASE || (o->stage == RELEASE && o->att + o->level + with < UNHEARD)) return false;
+        if (o->stage != OFF && o->att + o->level < best) best = o->att + o->level;
     }
-    return true;
+    return best + played(s, v);
+}
+
+/* It dies away, and is not heard, alone or under the rest. */
+static bool voice_over(const fmsynth_t *s, const voice_t *v)
+{
+    for (int i = v->adds ? 0 : 1; i < 2; i++) if (v->op[i].stage < RELEASE) return false;
+    const float at = level_of(s, v);
+    return at >= UNHEARD || at >= s->top + UNDER;
+}
+
+static void top_find(fmsynth_t *s, uint32_t blocks)
+{
+    float top = s->top + FORGET * (float)blocks;
+    for (int i = 0; i < s->slots; i++) {
+        const voice_t *v = &s->v[i];
+        if (!v->used || v->fading) continue;
+        const float at = level_of(s, v);
+        if (at < top) top = at;
+    }
+    s->top = top < 2 * QUIET ? top : 2 * QUIET;
 }
 
 /* ------------------------------------------------------------------ */
@@ -314,14 +339,14 @@ static void op_load(op_t *o, const uint8_t *b, float hz)
     o->g = 0;
 }
 
-/* How little a voice would be missed. */
+/* How much a voice would be missed. */
 static float worth(const fmsynth_t *s, const voice_t *v)
 {
-    float w = QUIET - v->op[1].att - v->op[1].level;
-    if (!v->key && !v->pedal) w -= 400;
-    if (v->second) w -= 150;
-    /* The one that has gone on longest, of two alike. */
-    return w - (float)(s->born - v->born) * 0.25f;
+    /* One that has just begun has no level yet, and all of it to come. */
+    float w = -(v->op[1].stage == ATTACK ? v->op[1].level + played(s, v) : level_of(s, v));
+    if (!v->key && !v->pedal) w -= 20;
+    if (v->again) w -= 30;              /* the new one covers it */
+    return w;
 }
 
 static voice_t *voice_find(fmsynth_t *s)
@@ -344,7 +369,7 @@ static voice_t *voice_find(fmsynth_t *s)
         }
     }
     if (used < s->n && free_one) return free_one;
-    if (least->key || least->pedal || least->op[1].att + least->op[1].level + played(s, least) < UNHEARD / 2) s->stolen++;
+    if (!least->again && level_of(s, least) < s->top + HEARD) s->stolen++;
     if (!free_one) return least;            /* more than FADING of them in one block */
     least->fading = true;
     return free_one;
@@ -378,12 +403,13 @@ static void note_on(fmsynth_t *s, int ch, int note, int vel)
         voice_t *v = &s->v[i];
         if (!v->used || v->fading || v->ch != ch) continue;
         /* The same key again; and one hi-hat ends another. */
-        if (v->note == note) key_up(v);
-        else if (c->drums && (note == 42 || note == 44 || note == 46) &&
+        if (v->note == note) {
+            key_up(v);
+            v->again = true;
+        } else if (c->drums && (note == 42 || note == 44 || note == 46) &&
                  (v->note == 42 || v->note == 44 || v->note == 46)) v->fading = true;
     }
 
-    s->born++;
     for (int k = 0; k < (flags & 4 ? 2 : 1); k++) {
         const uint8_t *p = b + 4 + 16 * k;
         voice_t *v = voice_find(s);
@@ -393,8 +419,6 @@ static void note_on(fmsynth_t *s, int ch, int note, int vel)
         v->ch = (uint8_t)ch;
         v->note = (uint8_t)note;
         v->vel = (uint8_t)vel;
-        v->born = s->born;
-        v->second = k == 1;
         /* The bank is for Doom's player, which plays a note an octave up. */
         float n = (float)(flags & 1 || c->drums ? b[3] : note) + 12.0f + (float)(int16_t)(p[14] | p[15] << 8);
         if (n < 0) n += 12.0f;
@@ -608,6 +632,7 @@ static void block(fmsynth_t *s, int16_t *out)
     const float am = triangle(s->clock, 3.7f) * 5.3f;               /* 1 dB */
     const float vib = triangle(s->clock, 6.1f) * 2 - 1;
     s->clock++;
+    top_find(s, 1);
 
     for (int i = 0; i < s->slots; i++) {
         voice_t *v = &s->v[i];
@@ -674,6 +699,7 @@ void fmsynth_skip(fmsynth_t *s, uint32_t blocks)
 {
     if (!blocks) return;
     s->clock += blocks;
+    top_find(s, blocks);
     for (int i = 0; i < s->slots; i++) {
         voice_t *v = &s->v[i];
         if (!v->used) continue;
@@ -703,8 +729,9 @@ uint32_t fmsynth_stolen(const fmsynth_t *s) { return s->stolen; }
 void fmsynth_reset(fmsynth_t *s)
 {
     memset(s->v, 0, (size_t)s->slots * sizeof(s->v[0]));
-    s->born = s->clock = s->stolen = 0;
+    s->clock = s->stolen = 0;
     s->limit = 32768;
+    s->top = 2 * QUIET;
     channels_reset(s);
 }
 

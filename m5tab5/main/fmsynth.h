@@ -44,7 +44,8 @@ void fmsynth_render(fmsynth_t *s, int16_t *out, int blocks);
 void fmsynth_skip(fmsynth_t *s, uint32_t blocks);
 
 /* How many voices sound, and how many were cut for another so far that would
- * have been missed: held, or not yet 33 dB down. */
+ * have been missed: within 24 dB of the loudest, and not the tail of a note
+ * whose key was played again. */
 int fmsynth_active(const fmsynth_t *s);
 uint32_t fmsynth_stolen(const fmsynth_t *s);
 

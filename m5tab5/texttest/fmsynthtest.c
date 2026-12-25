@@ -167,7 +167,7 @@ int main(void)
     ev(s, 0xC0, 80, 0);
     ev(s, 0xB0, 7, 127);
     for (int i = 0; i < 60; i++) { ev(s, 0x90, 30 + i, 127); fmsynth_render(s, pcm, 1); }
-    CHECK(fmsynth_active(s) <= 32 + 2 && fmsynth_stolen(s) > 60, "%d sound, %u cut", fmsynth_active(s), fmsynth_stolen(s));
+    CHECK(fmsynth_active(s) <= 32 + 2 && fmsynth_stolen(s) > 30, "%d sound, %u cut", fmsynth_active(s), fmsynth_stolen(s));
     fmsynth_render(s, pcm, SEC);
     int top = 0;
     for (int i = 0; i < SEC * 64; i++) if (abs(pcm[i]) > top) top = abs(pcm[i]);
