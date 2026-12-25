@@ -43,7 +43,8 @@ typedef struct midifile midifile_t;
 midifile_t *midifile_load(FILE *f, storage_io_class_t cls, esp_err_t *err);
 void midifile_free(midifile_t *m);
 
-/* The next event, false after the last. Tempo and text are not given out. */
+/* The next event, false after the last. Tempo and text are not given out, nor
+ * the second arrangement of a file that has two (10021). */
 bool midifile_next(midifile_t *m, midi_event_t *ev);
 void midifile_rewind(midifile_t *m);
 

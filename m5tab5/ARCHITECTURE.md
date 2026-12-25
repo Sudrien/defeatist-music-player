@@ -2991,3 +2991,24 @@ until 66 dB down whatever else was playing.
 
 At 64 none of the four has a cut that counts. `run-fmsynth`, `decode_check`.
 *Not checked:* `canyon.mid`, a board.
+
+### 10021 -- a MIDI file with two arrangements
+
+`canyon.mid` again, now here to look at: it has the piece twice. Windows 3's files
+had an arrangement on channels 1 to 10 for sampled synths, and a simpler one of the
+same on 13 to 16 for FM cards, with its drums on 16; the MIDI Mapper let one through.
+Both were played, the second's drums on a piano, for General MIDI has none on 16.
+
+Nothing in a file says so. It is taken for one if 11 and 12 have no notes and four
+in five of those on 13 to 15 start with one on 1 to 9, and of those on 16 with one
+on 10. Then 13 to 16 are left out, and the log says so. The fuller one is kept,
+though the other is the one meant for FM: this synth has the voices for it.
+
+A file of only 13 to 16 is played as General MIDI has it, its drums a piano.
+
+`.smf` is one more name for a MIDI file.
+
+*Checked:* `run-midifile`: one of these, one whose 13 to 16 are their own, and one with
+notes on 11. `canyon.mid`, which is not in the tree: 97 to 99% of each of the four
+starts with the rest. With 32 voices it had 1320 cut and has 64, with 48 it had 105 and
+has none. 130 other files sound as they did. *Not checked:* an ESP-IDF build; a board.

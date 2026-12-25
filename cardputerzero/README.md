@@ -55,7 +55,7 @@ its `.rgcache`, so the Tab5 has it too. AC-3, DTS and surround are not played.
 An audiobook or podcast with chapters (`.m4b`, `.mp3`) names the one it is in, `n` and `p` go by
 chapter, and the bar has a gap where each starts.
 
-MIDI files (`.mid`, `.midi`, `.kar`) play on an FM synth, with General MIDI's
+MIDI files (`.mid`, `.midi`, `.kar`, `.smf`) play on an FM synth, with General MIDI's
 instruments and drums as a 90s sound card had them. A karaoke file has its title
 and artist; its words are not shown.
 

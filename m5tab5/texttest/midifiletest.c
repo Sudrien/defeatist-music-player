@@ -159,6 +159,27 @@ int main(void)
     head(0, 0, 96); put("XFIH\0\0\0\2ab", 10);
     CHECK(!load(), "it has no track");
 
+    /* 10021: arranged twice, for Windows 3: 13 to 16 with 1 to 10. Not so if
+     * they are their own, or if 11 is used. */
+    for (int kind = 0; kind < 3; kind++) {
+        head(0, 1, 96);
+        track();
+        for (int i = 0; i < 20; i++) {
+            PUT(kind == 1 ? 24 : 48, 0x90, 60, 90); PUT(0, 0x99, 36, 90);
+            PUT(kind == 1 ? 24 : 0, 0x9C, 60, 90); PUT(0, 0x9F, 36, 90);
+            if (kind == 2) PUT(0, 0x9A, 67, 90);
+        }
+        PUT(96, 0x80, 60, 0); PUT(96, 0x8C, 60, 0);
+        end();
+        m = load();
+        int low = 0, high = 0;
+        midi_event_t ev;
+        while (m && midifile_next(m, &ev)) { if ((ev.status & 15) >= 12) high++; else low++; }
+        CHECK(low == (kind == 2 ? 61 : 41) && high == (kind ? 41 : 0), "kind %d: %d and %d", kind, low, high);
+        CHECK(m && (midifile_end_us(m) == 5500000) == !kind, "ends at %llu", m ? (unsigned long long)midifile_end_us(m) : 0ull);
+        midifile_free(m);
+    }
+
 #define NOTE PUT(0, 0x90, 60, 1); PUT(1, 0x80, 60, 1)
     head(1, 1, 96); track(); words(3, "  Caf\xE9 "); NOTE; end();
     names("Café", "");

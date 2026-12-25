@@ -9,8 +9,11 @@
 #include <strings.h>
 
 #include "esp_heap_caps.h"
+#include "esp_log.h"
 
 #include "midifile.h"
+
+static const char *TAG = "tab5_midi";
 
 typedef struct {
     const uint8_t *start, *end;
@@ -27,6 +30,7 @@ struct midifile {
     uint64_t div;           /* ticks in a quarter, or in a second */
     uint32_t tempo0;        /* us a quarter to begin with */
     bool     smpte;         /* a tick is a fixed time */
+    uint16_t left_out;      /* channels, a bit each: see twice() */
     /* Time is counted in us * div, which a tempo multiplies exactly. */
     uint32_t tempo;
     uint64_t tick;
@@ -150,8 +154,43 @@ bool midifile_next(midifile_t *m, midi_event_t *ev)
             const uint32_t v = (uint32_t)body[0] << 16 | (uint32_t)body[1] << 8 | body[2];
             if (v) m->tempo = v;
         }
+        if (ev->status < 0xF0 && m->left_out >> (ev->status & 15) & 1) continue;
         if (ev->status <= 0xF0) return true;
     }
+}
+
+/* Notes that start together: how many on 13 to 15 and on 16, and on which. */
+typedef struct {
+    uint64_t us;
+    int      part, drums;
+    uint32_t on;
+} together_t;
+
+typedef struct {
+    int part, part_with, drums, drums_with;
+    uint32_t on;
+} pairs_t;
+
+static void together_add(pairs_t *p, const together_t *g)
+{
+    p->part += g->part;
+    p->drums += g->drums;
+    if (g->on & 0x1FF) p->part_with += g->part;         /* 1 to 9 */
+    if (g->on & 0x200) p->drums_with += g->drums;       /* 10 */
+    p->on |= g->on;
+}
+
+/*
+ * Whether the piece is in it twice. Windows 3's files had an arrangement on
+ * channels 1 to 10 for good synths, and on 13 to 16, its drums on 16, a simpler
+ * one of the same for FM cards. Its MIDI Mapper let one of them through. Nothing
+ * in a file says so: it has nothing on 11 and 12, and what is on 13 to 16 starts
+ * with what the rest has.
+ */
+static bool twice(const pairs_t *p)
+{
+    return !(p->on & 0xC00) && p->part >= 16 && p->drums >= 16 &&
+           p->part_with * 10 >= p->part * 8 && p->drums_with * 10 >= p->drums * 8;
 }
 
 midifile_t *midifile_load(FILE *f, storage_io_class_t cls, esp_err_t *err)
@@ -226,9 +265,29 @@ midifile_t *midifile_load(FILE *f, storage_io_class_t cls, esp_err_t *err)
     if (!m->div) goto fail;
 
     midifile_rewind(m);
-    midi_event_t ev;
-    while (midifile_next(m, &ev)) {
-        if (ev.status < 0xA0) m->end_us = ev.us;        /* notes, on and off */
+    for (;;) {
+        midi_event_t ev;
+        together_t g = { 0 };
+        pairs_t pairs = { 0 };
+        m->end_us = 0;
+        while (midifile_next(m, &ev)) {
+            if (ev.status >= 0xA0) continue;
+            m->end_us = ev.us;                          /* notes, on and off */
+            if (ev.status < 0x90 || !ev.b) continue;
+            if (ev.us != g.us) {
+                together_add(&pairs, &g);
+                g = (together_t){ .us = ev.us };
+            }
+            const int ch = ev.status & 15;
+            g.on |= 1u << ch;
+            if (ch == 15) g.drums++;
+            else if (ch >= 12) g.part++;
+        }
+        together_add(&pairs, &g);
+        if (m->left_out || !twice(&pairs)) break;
+        m->left_out = 0xF000;
+        ESP_LOGI(TAG, "arranged twice: channels 13 to 16 are left out");
+        midifile_rewind(m);
     }
     if (!m->end_us) goto fail;                          /* there are none */
     midifile_rewind(m);

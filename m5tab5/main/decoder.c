@@ -355,6 +355,7 @@ static const struct {
     { ".mid",  BACKEND_MIDI,      0,                              "midi", DECODER_TRIM_EXACT   },
     { ".midi", BACKEND_MIDI,      0,                              "midi", DECODER_TRIM_EXACT   },
     { ".kar",  BACKEND_MIDI,      0,                              "midi", DECODER_TRIM_EXACT   },
+    { ".smf",  BACKEND_MIDI,      0,                              "midi", DECODER_TRIM_EXACT   },
 };
 
 const char *decoder_trim_name(decoder_trim_t t)
