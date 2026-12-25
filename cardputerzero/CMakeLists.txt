@@ -198,6 +198,7 @@ add_library(defeatist_player STATIC
     src/app/flac_file.cpp
     src/platform/alsa_ctl.cpp
     src/platform/audio_play.cpp
+    src/platform/realtime.cpp
     src/platform/audio_record.cpp
     src/platform/bluealsa.cpp
     src/platform/bluetooth.cpp
@@ -400,6 +401,13 @@ target_link_libraries(bluetooth_check PRIVATE defeatist_player)
 find_program(DBUS_DAEMON dbus-daemon)
 if(DBUS_DAEMON)
     add_test(NAME bluetooth COMMAND bluetooth_check "${DBUS_DAEMON}")
+endif()
+
+add_executable(realtime_check tools/realtime_check.cpp)
+target_compile_options(realtime_check PRIVATE -Wall -Wextra)
+target_link_libraries(realtime_check PRIVATE defeatist_player)
+if(DBUS_DAEMON)
+    add_test(NAME realtime COMMAND realtime_check "${DBUS_DAEMON}")
 endif()
 
 add_executable(hotspot_check tools/hotspot_check.cpp)

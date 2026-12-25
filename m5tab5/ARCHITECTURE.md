@@ -3012,3 +3012,26 @@ A file of only 13 to 16 is played as General MIDI has it, its drums a piano.
 notes on 11. `canyon.mid`, which is not in the tree: 97 to 99% of each of the four
 starts with the rest. With 32 voices it had 1320 cut and has 64, with 48 it had 105 and
 has none. 130 other files sound as they did. *Not checked:* an ESP-IDF build; a board.
+
+### 10022 -- CardputerZero: a realtime thread for the sound
+
+Three skips in one playthrough of `canyon.mid`, none in the next, and no underruns:
+the ring had sound, and nobody came for it in time. PipeWire's threads are realtime
+there, at 20, and ours was as any other.
+
+`realtime.cpp` asks for 10, under PipeWire's, which must take what ours gives: of the
+system first, then of rtkit over D-Bus, as PipeWire does. Refused, it plays as
+before. The thread is miniaudio's, new each time a device is opened.
+
+A realtime thread that never rests is ended by the system with its program, and
+miniaudio's does not rest when its card is unplugged. At half of rtkit's limit, 0.1 s,
+a signal comes, and its handler puts the thread back.
+
+When two askings for sound are further apart than what the device holds, the log has
+the time of day, the place in the track and how long: *likely a skip*. An underrun is
+another thing, the ring empty, and is counted as it was.
+
+*Checked:* `realtime_check`, new: what rtkit is asked, by one in its place, a refusal,
+no bus; a thread that never rests is put back and the program goes on. PulseAudio with
+a null sink: the thread is `FF 10`, and stopping the player for 0.8 s is logged with
+its place. *Not checked:* the real rtkit; a board; that this is what skipped.

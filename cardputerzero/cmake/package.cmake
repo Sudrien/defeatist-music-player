@@ -50,4 +50,6 @@ string(JOIN ", " CPACK_DEBIAN_PACKAGE_DEPENDS
     "libcurl4t64 | libcurl4" ca-certificates "libssl3t64 | libssl3" libsystemd0
     "libasound2t64 | libasound2" libfreetype6 "libpng16-16t64 | libpng16-16" zlib1g
     fonts-dejavu-core fonts-noto-cjk applaunch)
+# For a realtime thread. Without it there is sound, and it can skip.
+set(CPACK_DEBIAN_PACKAGE_RECOMMENDS rtkit)
 include(CPack)

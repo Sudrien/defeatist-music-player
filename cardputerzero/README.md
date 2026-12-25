@@ -296,6 +296,11 @@ board, then:
 
 `DEFEATIST_LOG=3` before either prints the decoder's log.
 
+If the sound skips, start the player in a terminal: *likely a skip* there says
+when, where in the track and for how long the device was not given any. With
+`DEFEATIST_LOG=3` it says too whether its thread is realtime, for which the
+package recommends `rtkit`.
+
 ## What is whose
 
 - `../m5tab5/main`: the decoder and its seeking, shared with the Tab5.

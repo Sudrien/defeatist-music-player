@@ -9,6 +9,7 @@
 
 #include "bluealsa.h"
 #include "esp_log.h"
+#include "realtime.h"
 
 #define MA_NO_DECODING
 #define MA_NO_ENCODING
@@ -47,6 +48,10 @@ constexpr auto kStall = std::chrono::milliseconds(1500);
  * amplifier off, and free for another program. */
 constexpr auto kIdle = std::chrono::seconds(5);
 
+/* src: chosen. A device just opened takes much at once and then nothing for
+ * longer than it says it holds. */
+constexpr auto kSettle = std::chrono::seconds(1);
+
 struct Candidate {
     std::string key;
     OutputKind kind;
@@ -78,6 +83,10 @@ struct AudioPlay::Impl {
     std::atomic<uint64_t> frames{0};
     std::atomic<uint32_t> silent{0};        /* frames since the last sound */
     bool told = false;                      /* the callback's: woken for this silence */
+    /* 10022. The callback's thread, once it has run, and when it last did. */
+    std::atomic<pid_t> thread{0};
+    Clock::time_point first{}, last{};
+    std::atomic<uint32_t> late{0};          /* ms between two, if it was too long */
     sem_t wake;                             /* a semaphore: the callback may post it */
 
     Impl() { sem_init(&wake, 0, 0); }
@@ -88,6 +97,17 @@ struct AudioPlay::Impl {
 
     static void data_cb(ma_device* device, void* out, const void*, ma_uint32 count) {
         auto* self = static_cast<Impl*>(device->pUserData);
+        const auto now = Clock::now();
+        if (self->last == Clock::time_point{}) {
+            self->first = now;
+            self->thread = gettid();
+            sem_post(&self->wake);
+        } else if (const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - self->last).count();
+                   ms * self->rate >= int64_t{self->latency} * 1000 && self->last - self->first > kSettle) {
+            self->late = static_cast<uint32_t>(ms);
+            sem_post(&self->wake);
+        }
+        self->last = now;
         const size_t n = self->engine->render(static_cast<int32_t*>(out), count, self->rate);
         self->frames.fetch_add(count, std::memory_order_relaxed);
         if (n) {
@@ -147,6 +167,9 @@ struct AudioPlay::Impl {
         silent = 0;
         told = false;
         latency = UINT32_MAX;
+        thread = 0;
+        first = last = {};
+        late = 0;
         info.error.clear();
         /* The card itself, then through the mixer, if something has it. */
         if (!(which && try_open(which, ma_share_mode_exclusive)) && !try_open(which, ma_share_mode_shared)) {
@@ -212,6 +235,7 @@ void AudioPlay::run() {
     auto looked = Clock::time_point{};
     auto progressed = Clock::now(), needed = Clock::now();
     uint64_t seen = 0;
+    int realtime = -1;                      /* 1 it can be, 0 it cannot, -1 not tried */
 
     while (!stop_) {
         const auto now = Clock::now();
@@ -288,6 +312,22 @@ void AudioPlay::run() {
             chosen = outputs[static_cast<size_t>(std::clamp(place() + by, 0, static_cast<int>(outputs.size()) - 1))].key;
         }
         const Candidate* want = wanted();
+
+        if (const pid_t t = m.thread.exchange(0)) {
+            /* Refused, it is likely to be so the next time. */
+            if (realtime != 0) realtime = make_realtime(t);
+            ESP_LOGI(TAG, "its thread is %s", realtime ? "realtime" : "as any other: another program can make it late");
+        }
+        if (const uint32_t ms = m.late.exchange(0); ms && engine_.wants_output()) {
+            const engine::PlayerStatus s = engine_.status();
+            const std::time_t at = std::time(nullptr);
+            std::tm here{};
+            char clock[16];
+            std::strftime(clock, sizeof clock, "%H:%M:%S", localtime_r(&at, &here));
+            ESP_LOGW(TAG, "%s: likely a skip, %u:%02u into %s: %u ms between two askings for sound, and the device holds %u", clock,
+                     static_cast<unsigned>(s.pos_ms / 60000), static_cast<unsigned>(s.pos_ms / 1000 % 60),
+                     s.path.c_str() + s.path.rfind('/') + 1, ms, static_cast<unsigned>(uint64_t{m.latency} * 1000 / m.rate));
+        }
 
         const uint64_t frames = m.frames;
         if (frames != seen || !m.open_) {
