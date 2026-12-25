@@ -2850,3 +2850,16 @@ times now, over 31 s, and the script writes to a temporary name first.
 *Checked:* both against a local server that answers 503 twice and then the file,
 and one that only answers 503; the real files, from an empty folder. *Not
 checked:* the workflow.
+
+### 10014 -- WavPack into the ELF (fixes 10011's build)
+
+The ABI check stopped on fourteen `Wavpack...` names. 10011 made the library a
+component that `main` requires, which compiles it, but the ELF's link takes only
+`main` and `ELF_COMPONENTS`, and leaves the rest to the launcher. minimp3 never
+met this, being a header in `decoder.c`. `wavpack` is in `ELF_COMPONENTS` now. Not
+in feckless-libs: nothing but this player calls it.
+
+*Checked:* the nine files compiled for rv32imafc with `-fPIC` (GCC 13, picolibc),
+38 KB; each of their 21 imports, libc and soft double, is in the ABI's
+`exports.txt` and in the box's lists. *Not checked:* an ESP-IDF build, with its
+own compiler; the 3 MB slot; a board.

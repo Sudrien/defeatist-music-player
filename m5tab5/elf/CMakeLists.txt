@@ -3,7 +3,7 @@
 #
 # 8087: the player as an ELF for esp_elf -- main/'s sources, linked
 # position-independent with the libraries that are not the ABI's linked in
-# (minimp3 is a header in decoder.c; cJSON; feckless_image_handler's
+# (minimp3 is a header in decoder.c; WavPack; cJSON; feckless_image_handler's
 # decoders) and every other call left
 # undefined: the feckless ABI's, with its storage, nvs, network, image,
 # crypto and audio sections (feckless_abi, feckless_abi_storage, feckless_abi_nvs,
@@ -100,6 +100,10 @@ list(APPEND ELF_COMPONENTS feckless_keyboard)
 # only esp_restart is left to the ABI, which a box answers. Without this the
 # ABI check stops on feckless_launcher_present / feckless_launcher_exit.
 list(APPEND ELF_COMPONENTS feckless_launcher)
+# 10014: WavPack's decoder, ../components/wavpack. Only this player calls it,
+# so it is no business of the ABI's; compiled from source here, so it is
+# position-independent as the rest is.
+list(APPEND ELF_COMPONENTS wavpack)
 idf_build_get_property(_comps BUILD_COMPONENTS)
 foreach(_c IN LISTS _comps)
     if(_c MATCHES "(^|__)(c?json|esp_jpeg)$")
