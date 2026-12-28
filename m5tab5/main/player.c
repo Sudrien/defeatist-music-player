@@ -11770,6 +11770,18 @@ static track_end_t play_file(const char *path)
          * VISUALS_GATE. */
         VISUALS_GATE();
 
+        /*
+         * 10025: a tick off four times a second. While the ring fills, 20 s of
+         * it, nothing here waits but a card read, and a MIDI file has none: it
+         * is in memory. The idle task of this core did not run for 5 s and the
+         * task watchdog said so.
+         */
+        static TickType_t s_rested;
+        if (xTaskGetTickCount() - s_rested >= pdMS_TO_TICKS(250)) {
+            vTaskDelay(1);
+            s_rested = xTaskGetTickCount();
+        }
+
         const TickType_t t_read = xTaskGetTickCount();
 
         decoder_info_t info;

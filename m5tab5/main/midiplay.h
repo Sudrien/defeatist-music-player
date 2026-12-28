@@ -6,6 +6,7 @@
  */
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 
@@ -36,6 +37,7 @@ uint64_t midiplay_frames(const midiplay_t *p);
 uint32_t midiplay_probe_ms(FILE *f, storage_io_class_t cls);
 
 int midiplay_tracks(const midiplay_t *p);
+bool midiplay_twice(const midiplay_t *p);        /* midifile_twice() */
 /* The most voices at once so far, and how many were cut for another. */
 void midiplay_voices(const midiplay_t *p, int *most, uint32_t *cut);
 

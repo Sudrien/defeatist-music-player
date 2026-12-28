@@ -2485,6 +2485,7 @@ static esp_err_t midi_open(decoder_t *d, const char *path)
     d->probe_sec = (uint32_t)(midiplay_frames(d->midi) / FMSYNTH_RATE);
     ESP_LOGI(TAG, "MIDI, %d tracks, %" PRIu32 " s, opened in %" PRId64 " ms", midiplay_tracks(d->midi),
              d->probe_sec, (esp_timer_get_time() - t0) / 1000);
+    if (midiplay_twice(d->midi)) ESP_LOGI(TAG, "MIDI arranged twice: channels 13 to 16 are left out");
     return ESP_OK;
 }
 

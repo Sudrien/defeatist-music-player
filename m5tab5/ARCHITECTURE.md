@@ -3086,3 +3086,23 @@ patch if a drive goes between them.
 append leaves what was there; torn lines, a record far from the end, a file that is
 not ours; and a program that saves without end, killed 90 times, two in three of them
 as the file is started again. *Not checked:* an ESP-IDF build; a board; a power cut.
+
+### 10025 -- MIDI on a Tab5, from its log
+
+`canyon.mid` on a Tab5: 6.04x realtime with 32 voices, 64 cut, first sound after
+158 ms, no hole; and `task_wdt: IDLE1` 5 s after it began.
+
+- **The watchdog.** The ring takes 20 s of sound, and filling it at 6x with the
+  loudness and the envelope beside is about 5 s in which the decode loop never waits:
+  other formats read a card. It takes a tick off four times a second now, whatever it
+  decodes.
+- **48 voices.** On a PC they are 3 to 24% more work than 32 on four files, most of
+  the time not all being in use. `canyon.mid` has none cut and the other three 54, 0
+  and 20, of 758, 496 and 629.
+- *Arranged twice* was in the log for each reading of the file, for its length and
+  its names too: six times. It is said once, by the decoder as it opens.
+
+And 10024's save, on a USB drive: 58 ms, where three renames had been 1.3 s.
+
+*Checked:* `run-midifile`, `run-fmsynth`; `player.c` compiles. *Not checked:* that the
+watchdog is quiet, and what 48 cost: a board says.

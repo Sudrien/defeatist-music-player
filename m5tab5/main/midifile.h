@@ -51,6 +51,8 @@ void midifile_rewind(midifile_t *m);
 /* When the last note starts or ends, found as it was loaded; never 0. */
 uint64_t midifile_end_us(const midifile_t *m);
 int midifile_tracks(const midifile_t *m);
+/* It has two arrangements, and channels 13 to 16 are left out. */
+bool midifile_twice(const midifile_t *m);
 
 /* What it says it is called, in UTF-8, or "". A karaoke file's @T lines, else
  * the first track's name, unless it is a sequencer's own word for that track

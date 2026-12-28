@@ -21,9 +21,10 @@ extern "C" {
 
 #define FMSYNTH_RATE    44100
 #define FMSYNTH_BLOCK   32          /* 0.73 ms */
-/* Of two operators, and many instruments use two of them. */
+/* Of two operators, and many instruments use two of them. With 32 a Tab5 made
+ * canyon.mid at 6 times realtime, and 48 are at most a third more work. */
 #ifndef FMSYNTH_VOICES
-#define FMSYNTH_VOICES  32
+#define FMSYNTH_VOICES  48
 #endif
 
 typedef struct fmsynth fmsynth_t;

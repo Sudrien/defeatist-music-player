@@ -9,11 +9,8 @@
 #include <strings.h>
 
 #include "esp_heap_caps.h"
-#include "esp_log.h"
 
 #include "midifile.h"
-
-static const char *TAG = "tab5_midi";
 
 typedef struct {
     const uint8_t *start, *end;
@@ -286,7 +283,6 @@ midifile_t *midifile_load(FILE *f, storage_io_class_t cls, esp_err_t *err)
         together_add(&pairs, &g);
         if (m->left_out || !twice(&pairs)) break;
         m->left_out = 0xF000;
-        ESP_LOGI(TAG, "arranged twice: channels 13 to 16 are left out");
         midifile_rewind(m);
     }
     if (!m->end_us) goto fail;                          /* there are none */
@@ -309,6 +305,7 @@ void midifile_free(midifile_t *m)
 
 uint64_t midifile_end_us(const midifile_t *m) { return m->end_us; }
 int midifile_tracks(const midifile_t *m) { return m->n; }
+bool midifile_twice(const midifile_t *m) { return m->left_out != 0; }
 
 /* ------------------------------------------------------------------ */
 /* Names                                                               */

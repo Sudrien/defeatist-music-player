@@ -140,6 +140,7 @@ uint64_t midiplay_seek(midiplay_t *p, uint64_t frame)
 
 uint64_t midiplay_frames(const midiplay_t *p) { return p->end * N; }
 int midiplay_tracks(const midiplay_t *p) { return midifile_tracks(p->m); }
+bool midiplay_twice(const midiplay_t *p) { return midifile_twice(p->m); }
 
 void midiplay_voices(const midiplay_t *p, int *most, uint32_t *cut)
 {
