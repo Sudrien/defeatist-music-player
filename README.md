@@ -1,17 +1,15 @@
-# Defeatist Music Player
+# Defeatist Music Player *for M5Stack CardputerZero and Tab5*
 
-A music player for small M5Stack hardware that plays your files as they
-are. Don't convert them first.
+A music & audio file player for M5Stack hardware that plays the files you have. 
 
-![](screenshots/IMG_20261001_151110_126.jpg)
+![M5Tab5](screenshots/IMG_20261001_151110_126.jpg)
 
 ## The players
 
 | | [M5Stack Tab5](m5tab5/README.md) | [CardputerZero](cardputerzero/README.md) |
 | --- | --- | --- |
 | Runs on | ESP32-P4, ESP-IDF 6.1 | Linux, on the board's own system |
-| Controls | Touch screen, on-screen keyboard | Its keyboard |
-| Status | Runs on the board | Builds and runs on a PC; not yet tried on a board |
+| Controls | Touch screen, on-screen keyboard | Built in keyboard |
 | Folder | [`m5tab5/`](m5tab5/) | [`cardputerzero/`](cardputerzero/) |
 
 Both players share the same decoders, playlist, MPD server, web page,
@@ -31,7 +29,7 @@ build it:
 
 - Many formats, with fallbacks: MP3, FLAC, Ogg Vorbis and Opus, WAV, AIFF,
   MP2, AAC and MP3 in MP4 (audiobooks with their chapters,
-  and a film's sound), WavPack, APE, DSD (DSF and DFF), MIDI on an FM synth,
+  and a film's sound), WavPack, APE, DSD (DSF and DFF), MIDI via an FM synth,
   and cue sheets
 - Album art, from the file or a `cover.jpg` / `folder.png` beside it
 - ReplayGain, measured on the player, with a seek-bar waveform from the same pass
