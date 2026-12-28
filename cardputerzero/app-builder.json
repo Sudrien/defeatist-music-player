@@ -1,5 +1,5 @@
 {
-  "app_name": "Defeatist",
+  "app_name": "Defeatist Audio Player",
   "package_name": "defeatist-music-player",
   "bin_name": "defeatist-music-player",
   "description": "Music player for the CardputerZero",
@@ -36,27 +36,27 @@
     },
     "locales": {
       "zh-CN": {
-        "title": "Defeatist",
+        "title": "Defeatist Audio Player",
         "summary": "直接播放你的音乐文件、播客和网络电台，无需先转换格式。"
       },
       "ja": {
-        "title": "Defeatist",
+        "title": "Defeatist Audio Player",
         "summary": "音楽ファイルを変換せずそのまま再生。ポッドキャストとネットラジオも。"
       },
       "es": {
-        "title": "Defeatist",
+        "title": "Defeatist Audio Player",
         "summary": "Reproduce tus archivos tal como están, pódcasts y radio por internet."
       },
       "pt": {
-        "title": "Defeatist",
+        "title": "Defeatist Audio Player",
         "summary": "Toca seus arquivos como estão, podcasts e rádio pela internet."
       },
       "fr": {
-        "title": "Defeatist",
+        "title": "Defeatist Audio Player",
         "summary": "Lit tes fichiers tels quels, les podcasts et la radio par internet."
       },
       "it": {
-        "title": "Defeatist",
+        "title": "Defeatist Audio Player",
         "summary": "Riproduce i tuoi file così come sono, i podcast e la radio via internet."
       }
     }

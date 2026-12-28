@@ -3106,3 +3106,12 @@ And 10024's save, on a USB drive: 58 ms, where three renames had been 1.3 s.
 
 *Checked:* `run-midifile`, `run-fmsynth`; `player.c` compiles. *Not checked:* that the
 watchdog is quiet, and what 48 cost: a board says.
+
+### 10026 -- CardputerZero: the store has its whole name
+
+*Defeatist Audio Player*, in every language. The store's title is `app_name` in
+`cardputerzero/app-builder.json`, and its `locales` have their own. The package, the
+program and the launcher's label are as they were: a label there has little room.
+
+*Checked:* `czdev`'s own function makes the listing with it, and no other app has the
+name. *Not checked:* the store: `czdev publish --meta-only` puts it there.
