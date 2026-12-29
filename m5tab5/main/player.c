@@ -135,6 +135,7 @@
 #include "approve.h"         /* 8002 */
 #include "podindex.h"        /* 8006 */
 #include "musicsrv.h"        /* 10031 */
+#include "musicdl.h"         /* 10032 */
 #include "mpd.h"             /* 5158 */
 #include "uireq.h"           /* MPD.md step 5 */
 #include "m3uline.h"         /* 5198 */
@@ -8729,6 +8730,7 @@ static void ui_task(void *arg)
          * address it was waiting for.
          */
         hotspot_poll();                 /* u-defeatist-0049: before the servers, which look for its address */
+        musicdl_poll();                 /* 10032: the next song, whatever is on the screen */
         {
             /* 8149: the card's fonts -- loaded when it goes in -- and how
              * a download of them went. */
