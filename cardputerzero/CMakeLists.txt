@@ -188,11 +188,13 @@ add_library(defeatist_player STATIC
     "${cjson_SOURCE_DIR}/cJSON.c"
     src/platform/on_disk.c
     src/app/measure.cpp
+    src/app/music_server.cpp
     src/app/podcasts.cpp
     src/app/settings.cpp
     src/app/track_info.cpp
     src/net/downloads.cpp
     src/net/lan.cpp
+    src/net/music_source.cpp
     src/net/pod_source.cpp
     src/net/podparse.c
     "${TAB5}/main/flacenc.c"
@@ -370,6 +372,11 @@ add_executable(podcast_check tools/podcast_check.cpp)
 target_compile_options(podcast_check PRIVATE -Wall -Wextra)
 target_link_libraries(podcast_check PRIVATE defeatist_player)
 add_test(NAME podcast COMMAND podcast_check "${TAB5}/test_audio_files" "${CMAKE_CURRENT_BINARY_DIR}/podcast_check.tmp")
+
+add_executable(music_check tools/music_check.cpp)
+target_compile_options(music_check PRIVATE -Wall -Wextra)
+target_link_libraries(music_check PRIVATE defeatist_player)
+add_test(NAME music COMMAND music_check "${TAB5}/test_audio_files" "${CMAKE_CURRENT_BINARY_DIR}/music_check.tmp")
 
 add_executable(record_check tools/record_check.cpp)
 target_compile_options(record_check PRIVATE -Wall -Wextra)

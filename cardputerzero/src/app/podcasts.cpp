@@ -5,7 +5,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <dirent.h>
-#include <fcntl.h>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -14,6 +13,7 @@
 
 #include "podparse.h"
 #include "settings.h"
+#include "text_file.h"
 
 namespace app {
 namespace {
@@ -30,28 +30,6 @@ std::string env_folder(const char* name, const char* under_home) {
     if (x && *x == '/') return x;
     const char* h = std::getenv("HOME");
     return std::string(h && *h == '/' ? h : "/tmp") + under_home;
-}
-
-/* Beside it and moved over; its folder is made. */
-bool write_file(const std::string& at, const std::string& text, mode_t mode) {
-    std::error_code ec;
-    fs::create_directories(fs::path(at).parent_path(), ec);
-    const std::string tmp = at + ".new";
-    std::remove(tmp.c_str());
-    const int fd = ::open(tmp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, mode);
-    if (fd < 0) return false;
-    bool ok = ::write(fd, text.data(), text.size()) == static_cast<ssize_t>(text.size()) && fsync(fd) == 0;
-    ok = close(fd) == 0 && ok;
-    if (ok && std::rename(tmp.c_str(), at.c_str()) == 0) return true;
-    std::remove(tmp.c_str());
-    return false;
-}
-
-std::string read_file(const std::string& at) {
-    std::ifstream f(at, std::ios::binary);
-    std::stringstream s;
-    s << f.rdbuf();
-    return s.str();
 }
 
 std::string positions_path() { return env_folder("XDG_STATE_HOME", "/.local/state") + "/defeatist/positions"; }
