@@ -46,6 +46,8 @@ zh-CN:
     "Allow this MPD app?": "允许此 MPD 应用？"
     # ui/browser_page.cpp
     "Allow this browser?": "允许此浏览器？"
+    # ui/music_page.cpp
+    "An artist or an album, then Enter:": "艺人或专辑名，然后按 Enter："
     # ui/podcast_page.cpp
     "And its secret, then Enter:": "再输入密钥对应的 secret，然后按 Enter："
     # ui/podcast_page.cpp
@@ -54,6 +56,8 @@ zh-CN:
     "Asking for its feed": "正在获取订阅源"
     # ui/radio_page.cpp
     "Asking radio-browser.info": "正在询问 radio-browser.info"
+    # ui/music_page.cpp
+    "Asking the music server": "正在询问音乐服务器"
     # ui/shell.cpp
     "Audio track": "音轨"
     # ui/fx_page.cpp
@@ -140,7 +144,7 @@ zh-CN:
     "Microphone on the jack": "耳机孔麦克风"
     # ui/hotspot_page.cpp
     "Name": "名称"
-    # ui/podcast_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp
     "No answer. Is there a network?": "没有响应。网络连接了吗？"
     # ui/shell.cpp
     "No longer kept": "已取消保存"
@@ -154,6 +158,8 @@ zh-CN:
     "Nothing here to play.": "这里没有可播放的内容。"
     # ui/playback_page.cpp
     "Nothing playing": "未在播放"
+    # ui/music_page.cpp
+    "Nothing there.": "那里什么都没有。"
     # ui/radio_page.cpp
     "Only an http:// or https:// address.": "只接受 http:// 或 https:// 地址。"
     # ui/shell.cpp
@@ -209,11 +215,25 @@ zh-CN:
     # ui/shell.cpp
     "The key works, and is kept": "密钥有效，已保存"
     # ui/shell.cpp
+    "The music server answers, and is kept": "音乐服务器有响应，已保存"
+    # ui/music_page.cpp
+    "The music server no longer has it.": "音乐服务器上已没有它。"
+    # ui/music_page.cpp
+    "The music server refused the user or the password.": "音乐服务器拒绝了用户名或密码。"
+    # ui/music_page.cpp
+    "The password, then Enter:": "密码，然后按 Enter："
+    # ui/shell.cpp
     "The recording could not be written": "无法写入录音"
     # ui/shell.cpp
     "The screenshot could not be saved": "截图无法保存"
+    # ui/music_page.cpp
+    "The server's address, then Enter:": "服务器地址，然后按 Enter："
     # ui/record_page.cpp
     "The system's microphone": "系统麦克风"
+    # ui/music_page.cpp
+    "The user, then Enter:": "用户名，然后按 Enter："
+    # ui/music_page.cpp
+    "There is no music server at that address.": "该地址没有音乐服务器。"
     # ui/shell.cpp
     "There is no other output.": "没有其他输出。"
     # ui/shell.cpp
@@ -248,10 +268,16 @@ zh-CN:
     "Wow": "晃动"
     # ui/podcast_page.cpp, ui/radio_page.cpp
     "add by address": "按地址添加"
+    # ui/music_page.cpp
+    "address": "地址"
+    # ui/music_page.cpp
+    "address and user": "地址和用户"
     # ui/list_view.cpp
     "all start with  %s": "全部以 %s 开头"
     # ui/radio_page.cpp
     "ambient": "氛围"
+    # ui/music_page.cpp
+    "artists": "艺人"
     # ui/shell.cpp
     "as the system": "跟随系统"
     # ui/shell.cpp
@@ -260,9 +286,9 @@ zh-CN:
     "built in": "内置"
     # ui/browser_page.cpp, ui/shell.cpp
     "cannot be opened": "无法打开"
-    # ui/podcast_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp
     "check and keep": "检查并保存"
-    # ui/podcast_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp
     "checking": "正在检查"
     # ui/radio_page.cpp
     "classical": "古典"
@@ -278,6 +304,8 @@ zh-CN:
     "electronic": "电子"
     # ui/shell.cpp
     "favorites": "收藏"
+    # ui/music_page.cpp
+    "fetch all": "全部下载"
     # ui/shell.cpp
     "files": "文件"
     # ui/bluetooth_page.cpp
@@ -300,18 +328,24 @@ zh-CN:
     "most voted": "得票最多"
     # ui/bluetooth_page.cpp
     "music": "音乐"
+    # ui/music_page.cpp, ui/shell.cpp
+    "music server": "音乐服务器"
     # ui/shell.cpp
     "mute, quieter, louder": "静音、减小、增大音量"
+    # ui/music_page.cpp
+    "newest albums": "最新专辑"
     # ui/radio_page.cpp
     "news": "新闻"
     # ui/hotspot_page.cpp
     "no NetworkManager": "无 NetworkManager"
     # ui/hotspot_page.cpp
     "no Wi-Fi": "无 Wi-Fi"
-    # ui/podcast_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp
     "no answer: is there a network?": "无响应：有网络吗？"
     # ui/bluetooth_page.cpp
     "no music": "无音乐"
+    # ui/music_page.cpp
+    "no music server there": "那里没有音乐服务器"
     # ui/browser_page.cpp, ui/mpd_page.cpp
     "no network": "无网络"
     # ui/shell.cpp
@@ -340,6 +374,10 @@ zh-CN:
     "pair": "配对"
     # ui/bluetooth_page.cpp
     "pairing": "正在配对"
+    # ui/music_page.cpp
+    "password": "密码"
+    # ui/music_page.cpp
+    "play all": "全部播放"
     # ui/shell.cpp
     "play, open, change": "播放、打开、更改"
     # ui/shell.cpp
@@ -356,6 +394,8 @@ zh-CN:
     "radio-browser.info does not answer. Is there a network?": "radio-browser.info 没有响应。网络连接了吗？"
     # ui/shell.cpp
     "record": "录音"
+    # ui/music_page.cpp
+    "refused": "被拒绝"
     # ui/podcast_page.cpp
     "refused: is the clock right?": "被拒绝：时钟准确吗？"
     # ui/shell.cpp
@@ -370,7 +410,7 @@ zh-CN:
     "room for %u min": "还可录 %u 分钟"
     # ui/bluetooth_page.cpp
     "search": "搜索"
-    # ui/podcast_page.cpp, ui/radio_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp, ui/radio_page.cpp
     "search by name": "按名称搜索"
     # ui/bluetooth_page.cpp
     "searching": "正在搜索"
@@ -386,6 +426,8 @@ zh-CN:
     "starting": "正在开启"
     # ui/record_page.cpp
     "stereo": "立体声"
+    # ui/music_page.cpp
+    "stop fetching": "停止下载"
     # ui/shell.cpp
     "system default": "系统默认"
     # ui/radio_page.cpp
@@ -402,6 +444,8 @@ zh-CN:
     "this Wi-Fi cannot": "此 Wi-Fi 不支持"
     # ui/shell.cpp
     "up, down, left, right": "上、下、左、右"
+    # ui/music_page.cpp
+    "user": "用户"
     # ui/shell.cpp
     "what is playing, and back": "正在播放，再按返回"
     # ui/shell.cpp

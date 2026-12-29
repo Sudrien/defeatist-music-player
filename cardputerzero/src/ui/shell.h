@@ -22,7 +22,8 @@
  *     K                              on a station, podcast or favorite: keep it,
  *                                    or no longer
  *     Fn and Del                     on an episode: stop its download, or
- *                                    delete it, if pressed twice
+ *                                    delete it, if pressed twice; on a music
+ *                                    server's song: stop its download
  *     Esc, Backspace                 out of a folder; Esc from the top of a list
  *                                    to what is playing; held 3 s on any page, exits,
  *                                    and says so after half a second
@@ -57,6 +58,7 @@
 #include "lvgl.h"
 #include "measure.h"
 #include "mpd_page.h"
+#include "music_page.h"
 #include "playback_page.h"
 #include "player_engine.h"
 #include "podcast_page.h"
@@ -104,9 +106,11 @@ private:
     void play_file(const std::string& path);
     void choose_file(const std::string& path);
     bool inside() const;
+    bool on_server() const;     /* the Files page is at the music server */
     bool typing() const;
     void look_at_levels(const engine::PlayerStatus& s);
     void look_at_podcasts(const engine::PlayerStatus& s);
+    void look_at_music(const engine::PlayerStatus& s);
     void play_station(const station_t* s);
     void activate();
     void change(int by, bool round = false);
@@ -174,6 +178,7 @@ private:
     std::string last_track_;
     RadioPage radio_;
     PodcastPage podcast_;
+    MusicPage music_;
     BluetoothPage bluetooth_;
     web::Remote remote_{podcast_.downloads()};
     mutable BrowserPage browser_{remote_};

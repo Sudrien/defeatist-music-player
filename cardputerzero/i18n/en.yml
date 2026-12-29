@@ -46,6 +46,8 @@ en:
     "Allow this MPD app?": ~
     # ui/browser_page.cpp
     "Allow this browser?": ~
+    # ui/music_page.cpp
+    "An artist or an album, then Enter:": ~
     # ui/podcast_page.cpp
     "And its secret, then Enter:": ~
     # ui/podcast_page.cpp
@@ -54,6 +56,8 @@ en:
     "Asking for its feed": ~
     # ui/radio_page.cpp
     "Asking radio-browser.info": ~
+    # ui/music_page.cpp
+    "Asking the music server": ~
     # ui/shell.cpp
     "Audio track": ~
     # ui/fx_page.cpp
@@ -140,7 +144,7 @@ en:
     "Microphone on the jack": ~
     # ui/hotspot_page.cpp
     "Name": ~
-    # ui/podcast_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp
     "No answer. Is there a network?": ~
     # ui/shell.cpp
     "No longer kept": ~
@@ -154,6 +158,8 @@ en:
     "Nothing here to play.": ~
     # ui/playback_page.cpp
     "Nothing playing": ~
+    # ui/music_page.cpp
+    "Nothing there.": ~
     # ui/radio_page.cpp
     "Only an http:// or https:// address.": ~
     # ui/shell.cpp
@@ -209,11 +215,25 @@ en:
     # ui/shell.cpp
     "The key works, and is kept": ~
     # ui/shell.cpp
+    "The music server answers, and is kept": ~
+    # ui/music_page.cpp
+    "The music server no longer has it.": ~
+    # ui/music_page.cpp
+    "The music server refused the user or the password.": ~
+    # ui/music_page.cpp
+    "The password, then Enter:": ~
+    # ui/shell.cpp
     "The recording could not be written": ~
     # ui/shell.cpp
     "The screenshot could not be saved": ~
+    # ui/music_page.cpp
+    "The server's address, then Enter:": ~
     # ui/record_page.cpp
     "The system's microphone": ~
+    # ui/music_page.cpp
+    "The user, then Enter:": ~
+    # ui/music_page.cpp
+    "There is no music server at that address.": ~
     # ui/shell.cpp
     "There is no other output.": ~
     # ui/shell.cpp
@@ -248,10 +268,16 @@ en:
     "Wow": ~
     # ui/podcast_page.cpp, ui/radio_page.cpp
     "add by address": ~
+    # ui/music_page.cpp
+    "address": ~
+    # ui/music_page.cpp
+    "address and user": ~
     # ui/list_view.cpp
     "all start with  %s": ~
     # ui/radio_page.cpp
     "ambient": ~
+    # ui/music_page.cpp
+    "artists": ~
     # ui/shell.cpp
     "as the system": ~
     # ui/shell.cpp
@@ -260,9 +286,9 @@ en:
     "built in": ~
     # ui/browser_page.cpp, ui/shell.cpp
     "cannot be opened": ~
-    # ui/podcast_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp
     "check and keep": ~
-    # ui/podcast_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp
     "checking": ~
     # ui/radio_page.cpp
     "classical": ~
@@ -278,6 +304,8 @@ en:
     "electronic": ~
     # ui/shell.cpp
     "favorites": ~
+    # ui/music_page.cpp
+    "fetch all": ~
     # ui/shell.cpp
     "files": ~
     # ui/bluetooth_page.cpp
@@ -300,18 +328,24 @@ en:
     "most voted": ~
     # ui/bluetooth_page.cpp
     "music": ~
+    # ui/music_page.cpp, ui/shell.cpp
+    "music server": ~
     # ui/shell.cpp
     "mute, quieter, louder": ~
+    # ui/music_page.cpp
+    "newest albums": ~
     # ui/radio_page.cpp
     "news": ~
     # ui/hotspot_page.cpp
     "no NetworkManager": ~
     # ui/hotspot_page.cpp
     "no Wi-Fi": ~
-    # ui/podcast_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp
     "no answer: is there a network?": ~
     # ui/bluetooth_page.cpp
     "no music": ~
+    # ui/music_page.cpp
+    "no music server there": ~
     # ui/browser_page.cpp, ui/mpd_page.cpp
     "no network": ~
     # ui/shell.cpp
@@ -340,6 +374,10 @@ en:
     "pair": ~
     # ui/bluetooth_page.cpp
     "pairing": ~
+    # ui/music_page.cpp
+    "password": ~
+    # ui/music_page.cpp
+    "play all": ~
     # ui/shell.cpp
     "play, open, change": ~
     # ui/shell.cpp
@@ -356,6 +394,8 @@ en:
     "radio-browser.info does not answer. Is there a network?": ~
     # ui/shell.cpp
     "record": ~
+    # ui/music_page.cpp
+    "refused": ~
     # ui/podcast_page.cpp
     "refused: is the clock right?": ~
     # ui/shell.cpp
@@ -370,7 +410,7 @@ en:
     "room for %u min": ~
     # ui/bluetooth_page.cpp
     "search": ~
-    # ui/podcast_page.cpp, ui/radio_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp, ui/radio_page.cpp
     "search by name": ~
     # ui/bluetooth_page.cpp
     "searching": ~
@@ -386,6 +426,8 @@ en:
     "starting": ~
     # ui/record_page.cpp
     "stereo": ~
+    # ui/music_page.cpp
+    "stop fetching": ~
     # ui/shell.cpp
     "system default": ~
     # ui/radio_page.cpp
@@ -402,6 +444,8 @@ en:
     "this Wi-Fi cannot": ~
     # ui/shell.cpp
     "up, down, left, right": ~
+    # ui/music_page.cpp
+    "user": ~
     # ui/shell.cpp
     "what is playing, and back": ~
     # ui/shell.cpp

@@ -302,6 +302,7 @@ if(DEFEATIST_APP)
         src/ui/level_bar.cpp
         src/ui/list_view.cpp
         src/ui/mpd_page.cpp
+        src/ui/music_page.cpp
         src/ui/playback_page.cpp
         src/ui/podcast_page.cpp
         src/ui/radio_page.cpp

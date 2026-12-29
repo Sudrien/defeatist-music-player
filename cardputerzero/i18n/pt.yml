@@ -46,6 +46,8 @@ pt:
     "Allow this MPD app?": "Permitir este app MPD?"
     # ui/browser_page.cpp
     "Allow this browser?": "Permitir este navegador?"
+    # ui/music_page.cpp
+    "An artist or an album, then Enter:": "Um artista ou um álbum, depois Enter:"
     # ui/podcast_page.cpp
     "And its secret, then Enter:": "E o segredo, depois Enter:"
     # ui/podcast_page.cpp
@@ -54,6 +56,8 @@ pt:
     "Asking for its feed": "Pedindo o feed"
     # ui/radio_page.cpp
     "Asking radio-browser.info": "Consultando radio-browser.info"
+    # ui/music_page.cpp
+    "Asking the music server": "Consultando o servidor de música"
     # ui/shell.cpp
     "Audio track": "Faixa de áudio"
     # ui/fx_page.cpp
@@ -140,7 +144,7 @@ pt:
     "Microphone on the jack": "Microfone do conector"
     # ui/hotspot_page.cpp
     "Name": "Nome"
-    # ui/podcast_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp
     "No answer. Is there a network?": "Sem resposta. Há rede?"
     # ui/shell.cpp
     "No longer kept": "Não está mais guardada"
@@ -154,6 +158,8 @@ pt:
     "Nothing here to play.": "Nada para tocar aqui."
     # ui/playback_page.cpp
     "Nothing playing": "Nada tocando"
+    # ui/music_page.cpp
+    "Nothing there.": "Não há nada."
     # ui/radio_page.cpp
     "Only an http:// or https:// address.": "Só um endereço http:// ou https://."
     # ui/shell.cpp
@@ -209,11 +215,25 @@ pt:
     # ui/shell.cpp
     "The key works, and is kept": "A chave funciona e foi guardada"
     # ui/shell.cpp
+    "The music server answers, and is kept": "O servidor de música responde e foi guardado"
+    # ui/music_page.cpp
+    "The music server no longer has it.": "O servidor de música já não o tem."
+    # ui/music_page.cpp
+    "The music server refused the user or the password.": "O servidor de música recusou o usuário ou a senha."
+    # ui/music_page.cpp
+    "The password, then Enter:": "A senha, depois Enter:"
+    # ui/shell.cpp
     "The recording could not be written": "Não foi possível salvar a gravação"
     # ui/shell.cpp
     "The screenshot could not be saved": "Não foi possível salvar a captura"
+    # ui/music_page.cpp
+    "The server's address, then Enter:": "O endereço do servidor, depois Enter:"
     # ui/record_page.cpp
     "The system's microphone": "Microfone do sistema"
+    # ui/music_page.cpp
+    "The user, then Enter:": "O usuário, depois Enter:"
+    # ui/music_page.cpp
+    "There is no music server at that address.": "Não há servidor de música nesse endereço."
     # ui/shell.cpp
     "There is no other output.": "Não há outra saída."
     # ui/shell.cpp
@@ -248,10 +268,16 @@ pt:
     "Wow": "Wow"
     # ui/podcast_page.cpp, ui/radio_page.cpp
     "add by address": "adicionar por endereço"
+    # ui/music_page.cpp
+    "address": "endereço"
+    # ui/music_page.cpp
+    "address and user": "endereço e usuário"
     # ui/list_view.cpp
     "all start with  %s": "todos começam com  %s"
     # ui/radio_page.cpp
     "ambient": "ambiente"
+    # ui/music_page.cpp
+    "artists": "artistas"
     # ui/shell.cpp
     "as the system": "o do sistema"
     # ui/shell.cpp
@@ -260,9 +286,9 @@ pt:
     "built in": "integrada"
     # ui/browser_page.cpp, ui/shell.cpp
     "cannot be opened": "não abre"
-    # ui/podcast_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp
     "check and keep": "verificar e guardar"
-    # ui/podcast_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp
     "checking": "verificando"
     # ui/radio_page.cpp
     "classical": "clássica"
@@ -278,6 +304,8 @@ pt:
     "electronic": "eletrônica"
     # ui/shell.cpp
     "favorites": "favoritos"
+    # ui/music_page.cpp
+    "fetch all": "baixar tudo"
     # ui/shell.cpp
     "files": "arquivos"
     # ui/bluetooth_page.cpp
@@ -300,18 +328,24 @@ pt:
     "most voted": "mais votadas"
     # ui/bluetooth_page.cpp
     "music": "música"
+    # ui/music_page.cpp, ui/shell.cpp
+    "music server": "servidor de música"
     # ui/shell.cpp
     "mute, quieter, louder": "mudo, mais baixo, mais alto"
+    # ui/music_page.cpp
+    "newest albums": "álbuns mais recentes"
     # ui/radio_page.cpp
     "news": "notícias"
     # ui/hotspot_page.cpp
     "no NetworkManager": "sem NetworkManager"
     # ui/hotspot_page.cpp
     "no Wi-Fi": "sem Wi-Fi"
-    # ui/podcast_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp
     "no answer: is there a network?": "sem resposta: há rede?"
     # ui/bluetooth_page.cpp
     "no music": "sem música"
+    # ui/music_page.cpp
+    "no music server there": "não há servidor de música aí"
     # ui/browser_page.cpp, ui/mpd_page.cpp
     "no network": "sem rede"
     # ui/shell.cpp
@@ -340,6 +374,10 @@ pt:
     "pair": "parear"
     # ui/bluetooth_page.cpp
     "pairing": "pareando"
+    # ui/music_page.cpp
+    "password": "senha"
+    # ui/music_page.cpp
+    "play all": "tocar tudo"
     # ui/shell.cpp
     "play, open, change": "tocar, abrir, mudar"
     # ui/shell.cpp
@@ -356,6 +394,8 @@ pt:
     "radio-browser.info does not answer. Is there a network?": "radio-browser.info não responde. Há rede?"
     # ui/shell.cpp
     "record": "gravar"
+    # ui/music_page.cpp
+    "refused": "recusado"
     # ui/podcast_page.cpp
     "refused: is the clock right?": "recusada: a hora está certa?"
     # ui/shell.cpp
@@ -370,7 +410,7 @@ pt:
     "room for %u min": "cabem %u min"
     # ui/bluetooth_page.cpp
     "search": "buscar"
-    # ui/podcast_page.cpp, ui/radio_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp, ui/radio_page.cpp
     "search by name": "buscar por nome"
     # ui/bluetooth_page.cpp
     "searching": "buscando"
@@ -386,6 +426,8 @@ pt:
     "starting": "iniciando"
     # ui/record_page.cpp
     "stereo": "estéreo"
+    # ui/music_page.cpp
+    "stop fetching": "parar de baixar"
     # ui/shell.cpp
     "system default": "a do sistema"
     # ui/radio_page.cpp
@@ -402,6 +444,8 @@ pt:
     "this Wi-Fi cannot": "este Wi-Fi não pode"
     # ui/shell.cpp
     "up, down, left, right": "cima, baixo, esquerda, direita"
+    # ui/music_page.cpp
+    "user": "usuário"
     # ui/shell.cpp
     "what is playing, and back": "o que está tocando, e voltar"
     # ui/shell.cpp

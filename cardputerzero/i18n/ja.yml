@@ -46,6 +46,8 @@ ja:
     "Allow this MPD app?": "この MPD アプリを許可しますか？"
     # ui/browser_page.cpp
     "Allow this browser?": "このブラウザを許可しますか？"
+    # ui/music_page.cpp
+    "An artist or an album, then Enter:": "アーティストかアルバムの名前を入力して Enter："
     # ui/podcast_page.cpp
     "And its secret, then Enter:": "続いてシークレットを入力して Enter："
     # ui/podcast_page.cpp
@@ -54,6 +56,8 @@ ja:
     "Asking for its feed": "フィードを取得中"
     # ui/radio_page.cpp
     "Asking radio-browser.info": "radio-browser.info に問い合わせ中"
+    # ui/music_page.cpp
+    "Asking the music server": "音楽サーバーに問い合わせ中"
     # ui/shell.cpp
     "Audio track": "音声"
     # ui/fx_page.cpp
@@ -140,7 +144,7 @@ ja:
     "Microphone on the jack": "ジャックのマイク"
     # ui/hotspot_page.cpp
     "Name": "名前"
-    # ui/podcast_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp
     "No answer. Is there a network?": "応答がありません。ネットワークにつながっていますか？"
     # ui/shell.cpp
     "No longer kept": "保存をやめました"
@@ -154,6 +158,8 @@ ja:
     "Nothing here to play.": "ここには再生できるものがありません。"
     # ui/playback_page.cpp
     "Nothing playing": "再生していません"
+    # ui/music_page.cpp
+    "Nothing there.": "何もありません。"
     # ui/radio_page.cpp
     "Only an http:// or https:// address.": "http:// か https:// のアドレスのみです。"
     # ui/shell.cpp
@@ -209,11 +215,25 @@ ja:
     # ui/shell.cpp
     "The key works, and is kept": "キーを確認し、保存しました"
     # ui/shell.cpp
+    "The music server answers, and is kept": "音楽サーバーにつながり、保存しました"
+    # ui/music_page.cpp
+    "The music server no longer has it.": "音楽サーバーにもうありません。"
+    # ui/music_page.cpp
+    "The music server refused the user or the password.": "音楽サーバーがユーザー名かパスワードを拒否しました。"
+    # ui/music_page.cpp
+    "The password, then Enter:": "パスワードを入力して Enter："
+    # ui/shell.cpp
     "The recording could not be written": "録音を書き込めませんでした"
     # ui/shell.cpp
     "The screenshot could not be saved": "画面を保存できませんでした"
+    # ui/music_page.cpp
+    "The server's address, then Enter:": "サーバーのアドレスを入力して Enter："
     # ui/record_page.cpp
     "The system's microphone": "システムのマイク"
+    # ui/music_page.cpp
+    "The user, then Enter:": "ユーザー名を入力して Enter："
+    # ui/music_page.cpp
+    "There is no music server at that address.": "そのアドレスに音楽サーバーはありません。"
     # ui/shell.cpp
     "There is no other output.": "ほかの出力はありません。"
     # ui/shell.cpp
@@ -248,10 +268,16 @@ ja:
     "Wow": "ワウ"
     # ui/podcast_page.cpp, ui/radio_page.cpp
     "add by address": "アドレスで追加"
+    # ui/music_page.cpp
+    "address": "アドレス"
+    # ui/music_page.cpp
+    "address and user": "アドレスとユーザー"
     # ui/list_view.cpp
     "all start with  %s": "すべて %s で始まる"
     # ui/radio_page.cpp
     "ambient": "アンビエント"
+    # ui/music_page.cpp
+    "artists": "アーティスト"
     # ui/shell.cpp
     "as the system": "システムと同じ"
     # ui/shell.cpp
@@ -260,9 +286,9 @@ ja:
     "built in": "内蔵"
     # ui/browser_page.cpp, ui/shell.cpp
     "cannot be opened": "開けません"
-    # ui/podcast_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp
     "check and keep": "確認して保存"
-    # ui/podcast_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp
     "checking": "確認中"
     # ui/radio_page.cpp
     "classical": "クラシック"
@@ -278,6 +304,8 @@ ja:
     "electronic": "エレクトロニック"
     # ui/shell.cpp
     "favorites": "お気に入り"
+    # ui/music_page.cpp
+    "fetch all": "すべて取得"
     # ui/shell.cpp
     "files": "ファイル"
     # ui/bluetooth_page.cpp
@@ -300,18 +328,24 @@ ja:
     "most voted": "投票の多い局"
     # ui/bluetooth_page.cpp
     "music": "音楽"
+    # ui/music_page.cpp, ui/shell.cpp
+    "music server": "音楽サーバー"
     # ui/shell.cpp
     "mute, quieter, louder": "消音、音量を下げる、上げる"
+    # ui/music_page.cpp
+    "newest albums": "新しいアルバム"
     # ui/radio_page.cpp
     "news": "ニュース"
     # ui/hotspot_page.cpp
     "no NetworkManager": "NetworkManager なし"
     # ui/hotspot_page.cpp
     "no Wi-Fi": "Wi-Fi なし"
-    # ui/podcast_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp
     "no answer: is there a network?": "応答なし。ネットワークは？"
     # ui/bluetooth_page.cpp
     "no music": "音楽なし"
+    # ui/music_page.cpp
+    "no music server there": "音楽サーバーがありません"
     # ui/browser_page.cpp, ui/mpd_page.cpp
     "no network": "ネットワークなし"
     # ui/shell.cpp
@@ -340,6 +374,10 @@ ja:
     "pair": "ペアリング"
     # ui/bluetooth_page.cpp
     "pairing": "ペアリング中"
+    # ui/music_page.cpp
+    "password": "パスワード"
+    # ui/music_page.cpp
+    "play all": "すべて再生"
     # ui/shell.cpp
     "play, open, change": "再生、開く、変更"
     # ui/shell.cpp
@@ -356,6 +394,8 @@ ja:
     "radio-browser.info does not answer. Is there a network?": "radio-browser.info が応答しません。ネットワークにつながっていますか？"
     # ui/shell.cpp
     "record": "録音"
+    # ui/music_page.cpp
+    "refused": "拒否されました"
     # ui/podcast_page.cpp
     "refused: is the clock right?": "拒否されました。時計は合っていますか？"
     # ui/shell.cpp
@@ -370,7 +410,7 @@ ja:
     "room for %u min": "残り約 %u 分"
     # ui/bluetooth_page.cpp
     "search": "検索"
-    # ui/podcast_page.cpp, ui/radio_page.cpp
+    # ui/music_page.cpp, ui/podcast_page.cpp, ui/radio_page.cpp
     "search by name": "名前で検索"
     # ui/bluetooth_page.cpp
     "searching": "検索中"
@@ -386,6 +426,8 @@ ja:
     "starting": "開始中"
     # ui/record_page.cpp
     "stereo": "ステレオ"
+    # ui/music_page.cpp
+    "stop fetching": "取得を中止"
     # ui/shell.cpp
     "system default": "システムの既定"
     # ui/radio_page.cpp
@@ -402,6 +444,8 @@ ja:
     "this Wi-Fi cannot": "この Wi-Fi は不可"
     # ui/shell.cpp
     "up, down, left, right": "上、下、左、右"
+    # ui/music_page.cpp
+    "user": "ユーザー"
     # ui/shell.cpp
     "what is playing, and back": "再生画面と元の画面"
     # ui/shell.cpp

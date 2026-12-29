@@ -49,6 +49,7 @@ constexpr std::array<int, 6> kKeyX = {54, 109, 162, 213, 266, 310};
 
 /* Files' own folder, of nowhere. */
 constexpr const char* kFavorites = "favorites:";
+constexpr const char* kMusicServer = "music server:";
 
 constexpr std::array<play_order_t, 6> kOrders = {PLAY_ORDER_ALL, PLAY_ORDER_REPEAT_ALL, PLAY_ORDER_EAT, PLAY_ORDER_SHUFFLE,
                                                  PLAY_ORDER_ONE, PLAY_ORDER_REPEAT_ONE};
@@ -196,7 +197,7 @@ Shell::Shell(engine::PlayerEngine& engine, platform::AudioPlay& output, platform
     mpd_.look(true);
 
     const std::string dir = settings.folder;
-    if (dir != kFavorites && (dir.empty() || !app::read_folder(dir, entries_))) enter_folder("", "");
+    if (dir != kFavorites && dir != kMusicServer && (dir.empty() || !app::read_folder(dir, entries_))) enter_folder("", "");
     else enter_folder(dir, last_track_);
     show(Files);
     refresh_status();
@@ -292,6 +293,11 @@ std::vector<Row> Shell::rows_for(Tab t, const engine::PlayerStatus& s) {
     std::vector<Row> v;
     switch (t) {
     case Files:
+        if (folder_ == kMusicServer) {
+            v = music_.rows(s);
+            list_->set_empty(music_.empty());
+            break;
+        }
         for (const auto& e : entries_) {
             if (!e.device.empty()) {
                 v.push_back({e.name, mounting_.valid() ? _("opening") : _("not ready yet"), false});
@@ -381,6 +387,7 @@ void Shell::refresh_page(const engine::PlayerStatus& s) {
 void Shell::refresh_title() {
     std::string t = "Defeatist";
     if (tab_ == Files && !folder_.empty()) t = folder_ == kFavorites ? _("favorites") : base(folder_).empty() ? folder_ : base(folder_);
+    if (on_server()) t = music_.title();
     if (tab_ == Radio && !radio_.title().empty()) t = radio_.title();
     if (tab_ == Podcast && !podcast_.title().empty()) t = podcast_.title();
     if (tab_ == SettingsTab && bluetooth_.inside()) t = bluetooth_.title();
@@ -391,9 +398,9 @@ void Shell::refresh_title() {
     bool left = false, right = false;
     const size_t i = static_cast<size_t>(list_->selected());
     /* A value's are beside it, in the list. */
-    if ((tab_ == Files && !folder_.empty()) || (inside() && !typing())) left = true;
+    if ((tab_ == Files && !folder_.empty() && !typing()) || (inside() && !typing())) left = true;
     if ((tab_ == Files && i < entries_.size() && entries_[i].folder) || (tab_ == Radio && !radio_.inside()) ||
-        (tab_ == Podcast && podcast_.opens() && !list_->rows().empty())) right = true;
+        (tab_ == Podcast && podcast_.opens() && !list_->rows().empty()) || (on_server() && music_.opens() && !list_->rows().empty())) right = true;
     if (tab_ == Record) left = right = record_.status().inputs > 1 && !record_.busy();
     std::array<bool, 4> on = {rows, rows, left, right};
     if (playback_->shown()) {
@@ -569,6 +576,7 @@ void Shell::tick() {
         }
     }
     look_at_podcasts(s);
+    look_at_music(s);
     asked();
     look_at_levels(s);
     eat();
@@ -899,7 +907,9 @@ void Shell::toggle_star() {
 /* The favorites after the music, if there are any. */
 std::vector<app::Entry> Shell::places() const {
     auto v = app::places();
-    if (!app::read_favorites().empty()) v.insert(v.begin() + (v.empty() ? 0 : 1), {_("favorites"), kFavorites, true, ""});
+    const auto after_music = v.begin() + (v.empty() ? 0 : 1);       /* and before the drives, which come and go */
+    const auto at = v.insert(after_music, {_("music server"), kMusicServer, true, ""});
+    if (!app::read_favorites().empty()) v.insert(at, {_("favorites"), kFavorites, true, ""});
     return v;
 }
 
@@ -964,6 +974,9 @@ void Shell::enter_folder(const std::string& dir, const std::string& select) {
     } else if (dir == kFavorites) {
         entries_.clear();
         for (const auto& p : app::read_favorites()) entries_.push_back({base(p), p, false, ""});
+    } else if (dir == kMusicServer) {
+        entries_.clear();
+        music_.shown();
     }
     else if (!app::read_folder(dir, entries_)) unreadable_ = dir;
     folder_ = dir;
@@ -1004,7 +1017,7 @@ void Shell::look_at_drives() {
 void Shell::up() {
     if (folder_.empty()) return;
     const std::string from = folder_;
-    if (from == kFavorites || app::is_place(from)) {
+    if (from == kFavorites || from == kMusicServer || app::is_place(from)) {
         enter_folder("", from);
     } else {
         const size_t slash = from.rfind('/');
@@ -1039,11 +1052,13 @@ void Shell::choose_file(const std::string& path) {
     show_playback(true);
 }
 
-/* The Radio and Podcast tabs' further levels. */
+/* The Radio and Podcast tabs' further levels, and the music server's. */
 bool Shell::inside() const {
+    if (on_server()) return music_.inside();
     return tab_ == Radio ? radio_.inside() : tab_ == Podcast ? podcast_.inside() : tab_ == SettingsTab && (bluetooth_.inside() || settings_page());
 }
-bool Shell::typing() const { return tab_ == Radio ? radio_.typing() : tab_ == Podcast ? podcast_.typing() : settings_page() && settings_page()->typing(); }
+bool Shell::on_server() const { return tab_ == Files && folder_ == kMusicServer; }
+bool Shell::typing() const { return on_server() ? music_.typing() : tab_ == Radio ? radio_.typing() : tab_ == Podcast ? podcast_.typing() : settings_page() && settings_page()->typing(); }
 
 void Shell::look_at_podcasts(const engine::PlayerStatus& s) {
     if (s.state != engine::PlayState::Stopped && !s.live) positions_.note(s.path, s.pos_ms, s.len_sec);
@@ -1068,6 +1083,35 @@ void Shell::look_at_podcasts(const engine::PlayerStatus& s) {
     }
 }
 
+/* Songs of the music server's, as they come. One of the album that plays
+ * joins it, at the end; and if that has run out waiting for it, it is gone
+ * on with. */
+void Shell::look_at_music(const engine::PlayerStatus& s) {
+    if (!engine_.settled()) return;     /* the list is about to be another */
+    const auto n = music_.news();
+    if (n.login) {
+        toast(n.kept ? _("The music server answers, and is kept") : _("It could not be kept"), 2500);
+        if (on_server()) list_->select(0);
+    }
+    if (n.state == net::Downloads::State::Done) {
+        const bool stopped = s.state == engine::PlayState::Stopped;
+        const auto of_album = [&](const std::string& path) { return path.rfind(n.folder + "/", 0) == 0; };
+        if (stopped && (n.chosen || of_album(last_track_))) {
+            play_file(n.path);
+        } else if (!stopped && !s.live && of_album(s.path)) {
+            bool there = false;
+            char path[1024];
+            for (int i = 0; !there && playlist_path_copy(i, path, sizeof path); i++) there = n.path == path;
+            if (!there) engine_.edit(engine::PlayerEngine::Edit::Add, 0, -1, n.path);
+        }
+        if (!n.album.empty()) toast(std::string(LV_SYMBOL_DOWNLOAD "  ") + n.album, 2500);
+    } else if (n.state == net::Downloads::State::Full) {
+        toast(_("There is no room for it"), 3000);
+    } else if (n.state == net::Downloads::State::Failed) {
+        toast(_("The download failed"), 3000);
+    }
+}
+
 void Shell::page_up() {
     int row = 0;
     if (tab_ == SettingsTab) {
@@ -1075,7 +1119,7 @@ void Shell::page_up() {
         row = p ? p->up() : bluetooth_.up();
         if (!inside()) row = p == &browser_ ? kBrowserRow : p == &hotspot_page_ ? kHotspotRow : p ? kMpdRow : kBluetoothRow;
     } else {
-        row = tab_ == Radio ? radio_.up() : podcast_.up();
+        row = on_server() ? music_.up() : tab_ == Radio ? radio_.up() : podcast_.up();
     }
     platform::set_text_entry(false);
     refresh_page(engine_.status());
@@ -1085,6 +1129,15 @@ void Shell::page_up() {
 
 void Shell::activate() {
     const int i = list_->selected();
+    if (on_server()) {
+        const bool was = music_.typing(), top = music_.inside();
+        const std::string before = music_.title();
+        if (const std::string file = music_.activate(i); !file.empty()) choose_file(file);
+        platform::set_text_entry(typing());
+        refresh_page(engine_.status());
+        if (music_.title() != before || music_.typing() != was || music_.inside() != top) list_->select(music_.row());
+        return;
+    }
     if (tab_ == Radio || tab_ == Podcast) {
         const std::string before = tab_ == Radio ? radio_.title() : podcast_.title();
         if (tab_ == Radio) play_station(radio_.activate(i));
@@ -1294,12 +1347,13 @@ void Shell::key(uint32_t k, bool held) {
         return;
     }
     if (typing() && k < 0x80) {
-        if (tab_ == Radio) radio_.type(k);
+        if (on_server()) music_.type(k);
+        else if (tab_ == Radio) radio_.type(k);
         else if (tab_ == Podcast) podcast_.type(k);
         else if (const std::string say = settings_page()->type(k); !say.empty()) toast(say, 2500);
         platform::set_text_entry(typing());
         refresh_page(engine_.status());
-        if (!typing()) list_->select(tab_ == Podcast ? podcast_.row() : settings_page() ? settings_page()->row() : 0);
+        if (!typing()) list_->select(on_server() ? music_.row() : tab_ == Podcast ? podcast_.row() : settings_page() ? settings_page()->row() : 0);
         return;
     }
     if (k == '3') {
@@ -1348,8 +1402,8 @@ void Shell::key(uint32_t k, bool held) {
     case 'f': case LV_KEY_UP:    list_->move(-1); refresh_title(); break;
     case 'x': case LV_KEY_DOWN:  list_->move(1); refresh_title(); break;
     case 'z': case LV_KEY_LEFT:
-        if (tab_ == Files) up();
-        else if (inside()) page_up();
+        if (inside()) page_up();
+        else if (tab_ == Files) up();
         else if (tab_ == Record) record_.next_input(-1);
         else if (tab_ == Fx) fx_.change(list_->selected(), -1, status.live), refresh_page(status);
         else if (tab_ == SettingsTab && list_->selected() != kBluetoothRow && list_->selected() != kBrowserRow && list_->selected() != kMpdRow) change(-1);
@@ -1360,16 +1414,20 @@ void Shell::key(uint32_t k, bool held) {
         else if (tab_ == Record) record_.next_input(1);
         else if (tab_ == Fx) fx_.change(list_->selected(), 1, status.live), refresh_page(status);
         else if (tab_ == Files && i < entries_.size() && entries_[i].folder) activate();
-        else if ((tab_ == Radio && !radio_.inside()) || (tab_ == Podcast && podcast_.opens())) activate();
+        else if ((tab_ == Radio && !radio_.inside()) || (tab_ == Podcast && podcast_.opens()) || (on_server() && music_.opens())) activate();
         break;
     }
     case LV_KEY_ENTER:     activate(); break;
     case LV_KEY_BACKSPACE:
-        if (tab_ == Files) up();
-        else if (inside()) page_up();
+        if (inside()) page_up();
+        else if (tab_ == Files) up();
         break;
     case LV_KEY_DEL: {
         std::string path;
+        if (on_server() && music_.stop(list_->selected())) {
+            toast(_("Stopped"), 1000);
+            refresh_page(engine_.status());
+        }
         if (tab_ != Podcast) break;
         switch (podcast_.remove(list_->selected(), path)) {
         case PodcastPage::Remove::Ask:     toast(_("Again, to delete it"), 3000); break;

@@ -208,6 +208,32 @@ kept once Podcast Index has accepted it. Or put the two on two lines in
 The folder is laid out as the Tab5's `Podcasts` is, and may be copied
 between the two.
 
+## Music server
+
+*Music server*, after Music in Files' places, is one of your own that speaks
+Subsonic's language, as [Navidrome](https://www.navidrome.org) does. Type its
+address, the user and the password; it is kept once the server has accepted
+them. Without `http://` or `https://` an address on the home network
+(`192.168.1.5:4533`, `nas.local`) is `http://` and any other `https://`, whose
+certificate must be a valid one. The password is not kept, only the token
+the protocol makes from it, in `~/.config/defeatist/musicserver`; whoever has
+that file can use the server as you until you change the password.
+
+There are its artists, the hundred newest albums, and a search. Songs are
+fetched as they are on the server, not converted, to
+`~/Music/<artist>/<album>`, and are then files like any other: they need no
+network, and are in the Files page, a browser's and MPD's. *Fetch all* is
+the first row of an album. Enter on a song fetches it, and plays it when it
+has come, if nothing else plays by then; those of the same album that come
+later go on after it. Fn and Del stops one. A song with a cross is of a kind
+this does not play.
+
+Playlists, stars and what was played are not exchanged with the server.
+
+    DEFEATIST_PASSWORD=... build/pc/music_check 192.168.1.5:4533 <user>
+
+says what a server answers.
+
 ## Recording
 
 7, then Enter, records a microphone or a line in, and Enter ends it. It is a
