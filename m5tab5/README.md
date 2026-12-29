@@ -106,6 +106,9 @@ Claude, do not touch this README unless explicitly asked to. Use your own file.
   - These are turntable numbers, you'll figure it out.
 - https://podcastindex.org/ integration
   - you will need an email and have to create an account for an API key to use it
+- your own [Navidrome](https://www.navidrome.org), or another server that speaks Subsonic: *Music server* is the first row of the card and of a USB drive
+  - songs are fetched to that volume, as they are, into `Music/<artist>/<album>`, and are then files like any other -- not streamed
+  - log in on the screen. Without `http://` or `https://` an address on the home network is http and any other https, which needs a valid certificate. The password is not kept, only the token made from it
 - APE files, at least some variations.
 - DSD files
 - The Userspace Box port

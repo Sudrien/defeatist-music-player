@@ -74,6 +74,8 @@ Au bout droit de la même ligne, la batterie (il n'y a pas d'icône de batterie)
 | `DN` | Descendre la liste d'une page. |
 | `X` | Fermer le sélecteur. |
 | *(ordre)* | L'ordre de lecture — touchez pour le faire tourner. Voir ci-dessous. |
+| `...` | Sur la page du serveur de musique, à côté d'un morceau : il attend, ou se télécharge. |
+| `!` | Là aussi : il n'a pas pu être téléchargé. Touchez-le pour réessayer. |
 
 ### Ordre de lecture
 

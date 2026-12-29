@@ -74,6 +74,8 @@ En el extremo derecho de la misma línea, la batería (no hay icono de batería)
 | `DN` | Bajar una página la lista. |
 | `X` | Cerrar el selector. |
 | *(orden)* | El orden de reproducción — toca para rotar. Ver abajo. |
+| `...` | En la página del servidor de música, junto a una canción: espera o se está descargando. |
+| `!` | Ahí mismo: no se pudo descargar. Tócala para reintentar. |
 
 ### Orden de reproducción
 

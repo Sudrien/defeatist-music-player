@@ -79,6 +79,8 @@ icon):
 | `DN` | Scroll the list down a page. |
 | `X` | Close the chooser. |
 | *(order)* | The play order -- tap to cycle. See below. |
+| `...` | On the music server's page, beside a song: it waits, or is being fetched. |
+| `!` | There too: it could not be fetched. Tap it to try again. |
 
 ### Play order
 

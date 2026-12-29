@@ -12,6 +12,8 @@ fr:
     "%d h": "%d h"
     # remote.html
     "%d min": "%d min"
+    # musicpage.c
+    "%d of %d on %s": "%d sur %d sur %s"
     # panel.c, remote.html
     "%d s": "%d s"
     # browser.c
@@ -104,8 +106,10 @@ fr:
     "Added to %s on the card. The name is optional — without one the station is listed by its address.": "Ajoutée à %s sur la carte. Le nom est facultatif : sans nom, la radio apparaît sous son adresse."
     # remote.html
     "Adding…": "Ajout…"
-    # stationform.c
+    # serverform.c, stationform.c
     "Address": "Adresse"
+    # musicpage.c
+    "Address and user": "Adresse et utilisateur"
     # sleeppage.c
     "After this long with nothing playing, recording or touched. Not while music plays.": "Après ce délai sans lecture, enregistrement ni toucher. Jamais pendant la musique."
     # sleeppage.c
@@ -126,14 +130,22 @@ fr:
     "Already on the card (%d):": "Déjà sur la carte (%d) :"
     # recorder.c
     "Already recording.": "Déjà en cours."
+    # musicpage.c
+    "An artist or an album": "Un artiste ou un album"
     # remote.html
     "Another download is running. Pause or cancel it first.": "Un autre téléchargement est en cours. Mettez-le en pause ou annulez-le d'abord."
+    # musicpage.c
+    "Artists": "Artistes"
+    # serverform.c
+    "As 192.168.1.5:4533. A server of your own that speaks Subsonic, as Navidrome does.": "Comme 192.168.1.5:4533. Un serveur à vous qui parle Subsonic, comme Navidrome."
     # remote.html
     "Ask again": "Redemander"
     # remote.html
     "Ask the player": "Demander au lecteur"
     # remote.html
     "Asking Podcast Index…": "Interrogation de Podcast Index…"
+    # musicpage.c
+    "Asking the server...": "Interrogation du serveur..."
     # panel.c
     "Audio track": "Piste audio"
     # panel.c
@@ -172,7 +184,7 @@ fr:
     "CHRG %d%%": "CHRG %d%%"
     # panel.c, sleeppage.c
     "CLOSE": "FERMER"
-    # netform.c, stationform.c, ui.c
+    # netform.c, serverform.c, stationform.c
     "Cancel": "Annuler"
     # remote.html
     "Cancel and delete": "Annuler et supprimer"
@@ -228,7 +240,7 @@ fr:
     "Crossfade seconds": "Secondes de fondu enchaîné"
     # remote.html
     "Crossfade within an album": "Fondu enchaîné dans un album"
-    # browser.c
+    # browser.c, musicpage.c
     "DN": "PG BAS"
     # ui.c
     "DUST": "CRAQ"
@@ -280,6 +292,8 @@ fr:
     "Fades out, pauses, and turns the screen off.": "Baisse le son, met en pause et éteint l'écran."
     # player.c
     "Favourites are full": "Favoris pleins"
+    # musicpage.c
+    "Fetch all": "Tout télécharger"
     # remote.html
     "Files": "Fichiers"
     # panel.c
@@ -320,6 +334,8 @@ fr:
     "Insert a card or a USB drive to record to.": "Insérez une carte ou une\nclé USB pour enregistrer."
     # panel.c
     "It comes back when setup closes.": "Il revient à la fin de la configuration."
+    # musicpage.c
+    "It could not be kept.": "Impossible de le garder."
     # recorder.c
     "It reached 4 GB, the most one file can hold.": "4 Go atteints, le maximum\npour un fichier."
     # netform.c, portal.c, remote.html
@@ -360,6 +376,8 @@ fr:
     "Move down": "Descendre"
     # remote.html
     "Move up": "Monter"
+    # browser.c, musicpage.c, serverform.c
+    "Music server": "Serveur de musique"
     # ui.c
     "NO BATT": "SANS BATT"
     # portal.c, stationform.c, remote.html
@@ -376,12 +394,16 @@ fr:
     "Network time": "Heure réseau"
     # powerdown.h, screendim.h
     "Never": "Jamais"
+    # musicpage.c
+    "Newest albums": "Albums les plus récents"
     # remote.html
     "Next": "Suivant"
     # recorder.c
     "No USB microphone is plugged in.": "Aucun micro USB\nn'est branché."
     # portal.c
     "No answer from that network. Try again.": "Ce réseau ne répond pas. Réessayez."
+    # musicpage.c
+    "No answer. Is the network up, and the address right?": "Pas de réponse. Le réseau marche-t-il, l'adresse est-elle bonne ?"
     # panel.c
     "No app connected.": "Aucune app connectée."
     # remote.html
@@ -458,7 +480,7 @@ fr:
     "Other or hidden network (type it below)": "Autre réseau ou réseau masqué (saisissez-le ci-dessous)"
     # panel.c
     "Over Wi-Fi or a USB Ethernet cable.": "Par Wi-Fi ou par un câble Ethernet USB."
-    # netform.c, portal.c, remote.html
+    # netform.c, portal.c, serverform.c
     "Password": "Mot de passe"
     # remote.html
     "Pause": "Pause"
@@ -470,6 +492,8 @@ fr:
     "Phones allowed: %d -- new ones are asked here": "Téléphones admis : %d ; les nouveaux, ici"
     # remote.html
     "Play": "Lire"
+    # musicpage.c
+    "Play all": "Tout lire"
     # browser.c
     "Play it while it downloads": "Lire pendant le téléchargement"
     # remote.html
@@ -570,7 +594,7 @@ fr:
     "Same Wi-Fi as the player. %u:%02u left": "Même Wi-Fi que le lecteur. Reste %u:%02u"
     # panel.c
     "Same album": "Même album"
-    # stationform.c
+    # serverform.c, stationform.c
     "Save": "Enregistrer"
     # panel.c
     "Saved %.32s.": "%.32s enregistré."
@@ -584,7 +608,7 @@ fr:
     "Screen": "Écran"
     # sleeppage.c
     "Screen off": "Écran éteint"
-    # remote.html
+    # musicpage.c, remote.html
     "Search": "Rechercher"
     # remote.html
     "Search Podcast Index": "Rechercher dans Podcast Index"
@@ -626,6 +650,8 @@ fr:
     "Station needs %d -- that is %d%%": "La radio demande %d, soit %d%%"
     # player.c
     "Station not answering": "Radio muette"
+    # musicpage.c
+    "Stop fetching": "Arrêter le téléchargement"
     # panel.c
     "Stop playback first.": "Arrêtez d'abord la lecture."
     # portal.c, remote.html
@@ -720,6 +746,8 @@ fr:
     "The player's screen has since asked for another podcast's episodes. Ask again, then download.": "L'écran du lecteur a demandé depuis les épisodes d'un autre podcast. Redemandez, puis téléchargez."
     # browser.c
     "The remote is off. Turn on Remote control on the NET tab, and its address shows here.": "La télécommande est coupée. Activez Télécommande dans l'onglet NET, et son adresse s'affichera ici."
+    # musicpage.c
+    "The server refused the user or the password.": "Le serveur a refusé l'utilisateur ou le mot de passe."
     # portal.c, remote.c
     "The station could not be saved. The card may be full, absent, or write-protected, or the list may already be full.": "La radio n'a pas pu être enregistrée. La carte est peut-être pleine, absente ou protégée en écriture, ou la liste déjà pleine."
     # bench.c
@@ -744,6 +772,8 @@ fr:
     "There is no card or drive in the player to download to.": "Il n'y a ni carte ni clé dans le lecteur où télécharger."
     # remote.html
     "There is no download to do that to.": "Il n'y a aucun téléchargement concerné."
+    # musicpage.c
+    "There is no music server at that address.": "Il n'y a pas de serveur de musique à cette adresse."
     # remote.html
     "This browser has not been allowed on the player yet.": "Ce navigateur n'est pas encore autorisé sur le lecteur."
     # panel.c
@@ -770,9 +800,9 @@ fr:
     "Type a station's address…": "Taper l'adresse d'une radio…"
     # netform.c
     "Type the network's name, then its password.": "Tapez le nom du réseau, puis son mot de passe."
-    # browser.c
+    # browser.c, musicpage.c
     "UP": "MONTER"
-    # browser.c
+    # browser.c, musicpage.c
     "UP^": "PG HAUT"
     # panel.c
     "USB audio": "audio USB"
@@ -782,6 +812,8 @@ fr:
     "USB port on - waiting for a drive": "Port USB actif - en attente d'une clé"
     # panel.c
     "Up; waiting for its address.": "Actif ; en attente de son adresse."
+    # serverform.c
+    "User": "Utilisateur"
     # ui.c
     "VOX": "VOIX"
     # remote.html
@@ -806,6 +838,10 @@ fr:
     "Working. The key and secret are saved on the player.": "Ça fonctionne. La clé et le secret sont enregistrés sur le lecteur."
     # remote.html
     "You are reaching the player over Wi-Fi. Joining a different network drops this page; the player's NET tab shows which network it ended up on, and if the join fails it goes back to its saved networks within a minute.": "Vous joignez le lecteur par le Wi-Fi. Rejoindre un autre réseau coupe cette page ; l'onglet NET du lecteur indique sur quel réseau il a fini, et si la connexion échoue, il revient à ses réseaux enregistrés en moins d'une minute."
+    # serverform.c
+    "Your password there. It is not kept, only a token made from it.": "Votre mot de passe là-bas. Il n'est pas gardé, seulement un jeton qui en est tiré."
+    # serverform.c
+    "Your user there.": "Votre utilisateur là-bas."
     # panel.c
     "a guess": "estimé"
     # browser.c
@@ -816,6 +852,8 @@ fr:
     "another episode is downloading": "un autre épisode se télécharge"
     # panel.c
     "app": "app"
+    # musicpage.c
+    "asking the music server": "interrogation du serveur de musique"
     # panel.c
     "built": "compilé"
     # panel.c
@@ -880,6 +918,8 @@ fr:
     "no cover art": "pas de pochette"
     # browser.c
     "no episodes listed": "aucun épisode listé"
+    # musicpage.c
+    "no network": "pas de réseau"
     # player.c
     "no network - check Wi-Fi or the cable, then tap again": "pas de réseau - vérifiez Wi-Fi/câble, retouchez"
     # player.c
@@ -892,6 +932,8 @@ fr:
     "not run this session": "pas lancé cette session"
     # player.c
     "nothing starred yet - tap a star to keep one": "aucun favori - touchez une étoile"
+    # musicpage.c
+    "nothing there": "il n'y a rien"
     # browser.c
     "nothing trending in %s": "rien en tendance dans %s"
     # panel.c, sleeppage.c, ui.c
@@ -948,7 +990,9 @@ fr:
     "sector": "secteur"
     # player.c
     "slide or tap to cancel": "glissez/touchez : annuler"
-    # netform.c, stationform.c
+    # musicpage.c
+    "songs are fetched to %s": "les morceaux sont téléchargés sur %s"
+    # musicpage.c, netform.c, serverform.c
     "space": "espace"
     # panel.c
     "speaker": "haut-parleur"
@@ -980,6 +1024,12 @@ fr:
     "the directory has nothing there": "l'annuaire n'a rien ici"
     # browser.c
     "the download did not start": "le téléchargement n'a pas démarré"
+    # musicpage.c
+    "the music server did not answer; UP, then try again": "le serveur de musique n'a pas répondu ; remontez et réessayez"
+    # musicpage.c
+    "the music server no longer has it": "le serveur de musique ne l'a plus"
+    # musicpage.c
+    "the music server refused the user or the password": "le serveur de musique a refusé l'utilisateur ou le mot de passe"
     # panel.c
     "the setup network": "le réseau de configuration"
     # panel.c
@@ -988,6 +1038,8 @@ fr:
     "the stream did not start": "le flux n'a pas démarré"
     # player.c
     "then http://%s/": "puis http://%s/"
+    # musicpage.c
+    "there is no music server at that address": "il n'y a pas de serveur de musique à cette adresse"
     # browser.c
     "this episode's download": "le téléchargement de cet épisode"
     # panel.c

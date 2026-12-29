@@ -38,6 +38,7 @@
 #include "poddl.h"            /* 8020 */
 #include "podpath.h"          /* 8020 */
 #include "stationform.h"      /* 9058 */
+#include "musicpage.h"        /* 10033 */
 
 static const char *TAG = "tab5_browser";
 
@@ -353,6 +354,12 @@ static void sf_open(void)
     ESP_LOGI(TAG, "add a station: the form");
 }
 
+/* 10033: the music server's page, over the chooser as the form above is,
+ * and whether row 0 of the volume's first folder is the way to it. */
+static bool s_ms_open;
+static bool s_ms_row;
+#define MS_ROW ".musicserver"          /* its name, which is no file's */
+
 static int rows_visible(void)
 {
     return (gfx_h() - FOOT_H - LIST_TOP) / ROW_H;
@@ -553,6 +560,30 @@ static void pod_link_row(const char *dir)
     s_dir_link = true;
 }
 
+/*
+ * 10033: a volume's first folder begins with the music server, whose songs
+ * go to that volume: a row there rather than a tab, since four tabs fill
+ * the strip and it needs somewhere to put them. As pod_link_row()'s.
+ */
+static void music_row(const char *dir)
+{
+    s_ms_row = false;
+    if (strcmp(dir, storage_mount_path((storage_id_t)s_tab)) != 0 || s_dir_link || s_count >= MAX_ENTRIES) return;
+    memmove(&s_entries[1], &s_entries[0], (size_t)s_count * sizeof(entry_t));
+    s_entries[0] = (entry_t){ 0 };
+    s_entries[0].name = strdup(MS_ROW);
+    s_entries[0].label = strdup(_("Music server"));
+    s_entries[0].is_dir = true;
+    if (!s_entries[0].name || !s_entries[0].label) {
+        free(s_entries[0].name);
+        free(s_entries[0].label);
+        memmove(&s_entries[0], &s_entries[1], (size_t)s_count * sizeof(entry_t));
+        return;
+    }
+    s_count++;
+    s_ms_row = true;
+}
+
 /* 8125: what the browser keeps of a folder's entries (see load_dir_locked). */
 typedef struct {
     const cuedir_t *cues;
@@ -627,6 +658,7 @@ static void load_dir_locked(const char *dir)
     }
     storage_list_free(&list);
     pod_link_row(dir);                  /* 8021: before the prefix, which skips labels */
+    music_row(dir);                     /* 10033 */
     find_common_prefix();
     stars_resolve();
 
@@ -1303,6 +1335,7 @@ void browser_close(void)
 {
     s_open = false;
     s_sf_open = false;                  /* 9058 */
+    s_ms_open = false;                  /* 10033 */
     entries_free();
 }
 
@@ -1542,6 +1575,7 @@ void browser_set_playing(const char *path)
     if (strcmp(s_playing, p) == 0) return;
 
     snprintf(s_playing, sizeof(s_playing), "%s", p);
+    musicpage_playing(p);                               /* 10033 */
 
     /* The redraw goes with it. Every other thing that moves the marker
      * is a press, which dirties the list on its own; this one arrives
@@ -1716,6 +1750,15 @@ void browser_draw(void)
         }
         }
     }
+
+    /* 10033: the music server's page has the whole screen while it is open,
+     * and goes with the volume it fills. */
+    if (s_ms_open && storage_present((storage_id_t)s_tab)) {
+        s_dirty = false;
+        (void)musicpage_draw();
+        return;
+    }
+    s_ms_open = false;
 
     /* 5067: the spinner moves on the clock, so a new step is a repaint. */
     const bool spin = (s_radio && s_radio_busy) ||
@@ -1961,7 +2004,7 @@ void browser_draw(void)
          */
         const bool starrable = s_radio ? !s_radio_menu : !s_pod;   /* 8014: nothing to star yet */
         /* 8021: nor the way back to a podcast. */
-        const bool is_link = !s_radio && !s_pod && s_dir_link && i == 0;
+        const bool is_link = !s_radio && !s_pod && (s_dir_link || s_ms_row) && i == 0;    /* 10033 */
         /* 8024: an episode's length and size at the row's right end. */
         char meta[40] = "";
         if (s_pod && s_pod_level == 2 && i < s_pod_en) {
@@ -2147,6 +2190,24 @@ browser_result_t browser_touch(bool down, int x, int y)
             break;
         }
         s_dirty = true;
+        return res;
+    }
+
+    /* 10033: likewise the music server's page. */
+    if (s_ms_open) {
+        if (!tapped) return res;
+        const musicpage_result_t m = musicpage_tap(x, y);
+        if (m == MUSICPAGE_QUIT) {
+            res.kind = BROWSER_CANCELLED;
+        } else if (m == MUSICPAGE_PLAY) {
+            snprintf(s_result, sizeof(s_result), "%s", musicpage_path());
+            ESP_LOGI(TAG, "music server: playing %s", s_result);
+            res.kind = BROWSER_PLAY_FILE;
+            res.path = s_result;
+        } else if (m == MUSICPAGE_CLOSE) {
+            s_ms_open = false;
+            load_dir(tab_root());       /* the Music folder may be new */
+        }
         return res;
     }
 
@@ -2557,6 +2618,13 @@ browser_result_t browser_touch(bool down, int x, int y)
         s_top = 0;
         s_dirty = true;
         pod_fetch_eps();
+        return res;
+    }
+
+    /* 10033: the music server, ahead of the star's strip as well. */
+    if (s_ms_row && i == 0) {
+        musicpage_open(tab_root(), storage_label((storage_id_t)s_tab));
+        s_ms_open = true;
         return res;
     }
 

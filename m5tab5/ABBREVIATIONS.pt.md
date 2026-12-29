@@ -74,6 +74,8 @@ Na ponta direita da mesma linha, a bateria (não há ícone de bateria):
 | `DN` | Desce a lista uma página. |
 | `X` | Fecha o seletor. |
 | *(ordem)* | A ordem de reprodução — toque para alternar. Veja abaixo. |
+| `...` | Na página do servidor de música, ao lado de uma música: à espera ou sendo baixada. |
+| `!` | Ali também: não foi possível baixar. Toque para tentar de novo. |
 
 ### Ordem de reprodução
 

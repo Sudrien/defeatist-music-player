@@ -12,6 +12,8 @@ ja:
     "%d h": "%d 時間"
     # remote.html
     "%d min": "%d 分"
+    # musicpage.c
+    "%d of %d on %s": "%d / %d（%s）"
     # panel.c, remote.html
     "%d s": "%d 秒"
     # browser.c
@@ -104,8 +106,10 @@ ja:
     "Added to %s on the card. The name is optional — without one the station is listed by its address.": "カードの %s に追加されます。名前は省略できます。省略すると局はアドレスで表示されます。"
     # remote.html
     "Adding…": "追加中…"
-    # stationform.c
+    # serverform.c, stationform.c
     "Address": "アドレス"
+    # musicpage.c
+    "Address and user": "アドレスとユーザー"
     # sleeppage.c
     "After this long with nothing playing, recording or touched. Not while music plays.": "再生・録音・タッチがない状態がこの時間続いたとき。音楽の再生中は切れない。"
     # sleeppage.c
@@ -126,14 +130,22 @@ ja:
     "Already on the card (%d):": "カードに登録済み（%d）："
     # recorder.c
     "Already recording.": "録音中です。"
+    # musicpage.c
+    "An artist or an album": "アーティストかアルバムの名前"
     # remote.html
     "Another download is running. Pause or cancel it first.": "別のダウンロードが進行中です。先に一時停止かキャンセルをしてください。"
+    # musicpage.c
+    "Artists": "アーティスト"
+    # serverform.c
+    "As 192.168.1.5:4533. A server of your own that speaks Subsonic, as Navidrome does.": "例：192.168.1.5:4533。Navidrome など、Subsonic に対応した自分のサーバー。"
     # remote.html
     "Ask again": "もう一度問い合わせ"
     # remote.html
     "Ask the player": "プレーヤーに尋ねる"
     # remote.html
     "Asking Podcast Index…": "Podcast Index に問い合わせ中…"
+    # musicpage.c
+    "Asking the server...": "サーバーに問い合わせ中..."
     # panel.c
     "Audio track": "音声"
     # panel.c
@@ -172,7 +184,7 @@ ja:
     "CHRG %d%%": "充電 %d%%"
     # panel.c, sleeppage.c
     "CLOSE": "閉じる"
-    # netform.c, stationform.c, ui.c
+    # netform.c, serverform.c, stationform.c
     "Cancel": "キャンセル"
     # remote.html
     "Cancel and delete": "キャンセルして削除"
@@ -228,7 +240,7 @@ ja:
     "Crossfade seconds": "クロスフェードの秒数"
     # remote.html
     "Crossfade within an album": "同じアルバム内でもクロスフェード"
-    # browser.c
+    # browser.c, musicpage.c
     "DN": "次頁"
     # ui.c
     "DUST": "パチパチ"
@@ -280,6 +292,8 @@ ja:
     "Fades out, pauses, and turns the screen off.": "フェードアウトして一時停止し、画面を消す。"
     # player.c
     "Favourites are full": "お気に入りが満杯"
+    # musicpage.c
+    "Fetch all": "すべて取得"
     # remote.html
     "Files": "ファイル"
     # panel.c
@@ -320,6 +334,8 @@ ja:
     "Insert a card or a USB drive to record to.": "カードかUSBドライブを\n入れて録音を。"
     # panel.c
     "It comes back when setup closes.": "設定が閉じると戻る。"
+    # musicpage.c
+    "It could not be kept.": "保存できませんでした。"
     # recorder.c
     "It reached 4 GB, the most one file can hold.": "4 GB に達した。\n1ファイルの上限。"
     # netform.c, portal.c, remote.html
@@ -360,6 +376,8 @@ ja:
     "Move down": "下へ移動"
     # remote.html
     "Move up": "上へ移動"
+    # browser.c, musicpage.c, serverform.c
+    "Music server": "音楽サーバー"
     # ui.c
     "NO BATT": "電池なし"
     # portal.c, stationform.c, remote.html
@@ -376,12 +394,16 @@ ja:
     "Network time": "ネット時刻"
     # powerdown.h, screendim.h
     "Never": "しない"
+    # musicpage.c
+    "Newest albums": "新しいアルバム"
     # remote.html
     "Next": "次へ"
     # recorder.c
     "No USB microphone is plugged in.": "USBマイクが\nつながっていない。"
     # portal.c
     "No answer from that network. Try again.": "そのネットワークから応答がありません。もう一度お試しください。"
+    # musicpage.c
+    "No answer. Is the network up, and the address right?": "応答がありません。ネットワークとアドレスを確認してください。"
     # panel.c
     "No app connected.": "接続中のアプリなし。"
     # remote.html
@@ -458,7 +480,7 @@ ja:
     "Other or hidden network (type it below)": "その他・非公開のネットワーク（下に入力）"
     # panel.c
     "Over Wi-Fi or a USB Ethernet cable.": "Wi-Fi でも USB イーサネットのケーブルでも。"
-    # netform.c, portal.c, remote.html
+    # netform.c, portal.c, serverform.c
     "Password": "パスワード"
     # remote.html
     "Pause": "一時停止"
@@ -470,6 +492,8 @@ ja:
     "Phones allowed: %d -- new ones are asked here": "許可済み: %d台 -- 新規はここで確認"
     # remote.html
     "Play": "再生"
+    # musicpage.c
+    "Play all": "すべて再生"
     # browser.c
     "Play it while it downloads": "ダウンロードしながら再生"
     # remote.html
@@ -570,7 +594,7 @@ ja:
     "Same Wi-Fi as the player. %u:%02u left": "本機と同じWi-Fi。残り %u:%02u"
     # panel.c
     "Same album": "同じアルバム"
-    # stationform.c
+    # serverform.c, stationform.c
     "Save": "保存"
     # panel.c
     "Saved %.32s.": "%.32s を保存。"
@@ -584,7 +608,7 @@ ja:
     "Screen": "画面"
     # sleeppage.c
     "Screen off": "画面オフ"
-    # remote.html
+    # musicpage.c, remote.html
     "Search": "検索"
     # remote.html
     "Search Podcast Index": "Podcast Index を検索"
@@ -626,6 +650,8 @@ ja:
     "Station needs %d -- that is %d%%": "局の必要量 %d、その %d%%"
     # player.c
     "Station not answering": "局が応答しない"
+    # musicpage.c
+    "Stop fetching": "取得を中止"
     # panel.c
     "Stop playback first.": "先に再生を止める。"
     # portal.c, remote.html
@@ -720,6 +746,8 @@ ja:
     "The player's screen has since asked for another podcast's episodes. Ask again, then download.": "その後プレーヤーの画面が別のポッドキャストのエピソードを要求しました。もう一度問い合わせてからダウンロードしてください。"
     # browser.c
     "The remote is off. Turn on Remote control on the NET tab, and its address shows here.": "リモコンはオフです。NET タブでリモコンをオンにすると、ここにアドレスが出ます。"
+    # musicpage.c
+    "The server refused the user or the password.": "サーバーがユーザー名かパスワードを拒否しました。"
     # portal.c, remote.c
     "The station could not be saved. The card may be full, absent, or write-protected, or the list may already be full.": "局を保存できませんでした。カードがいっぱい、未挿入、書き込み禁止か、リストがすでにいっぱいの可能性があります。"
     # bench.c
@@ -744,6 +772,8 @@ ja:
     "There is no card or drive in the player to download to.": "保存先のカードやドライブがプレーヤーにありません。"
     # remote.html
     "There is no download to do that to.": "対象のダウンロードがありません。"
+    # musicpage.c
+    "There is no music server at that address.": "そのアドレスに音楽サーバーはありません。"
     # remote.html
     "This browser has not been allowed on the player yet.": "このブラウザはまだプレーヤーで許可されていません。"
     # panel.c
@@ -770,9 +800,9 @@ ja:
     "Type a station's address…": "局のアドレスを入力…"
     # netform.c
     "Type the network's name, then its password.": "ネットワーク名、次にパスワードを入力。"
-    # browser.c
+    # browser.c, musicpage.c
     "UP": "上へ"
-    # browser.c
+    # browser.c, musicpage.c
     "UP^": "前頁"
     # panel.c
     "USB audio": "USBオーディオ"
@@ -782,6 +812,8 @@ ja:
     "USB port on - waiting for a drive": "USBポートオン - ドライブ待ち"
     # panel.c
     "Up; waiting for its address.": "起動済み。アドレス待ち。"
+    # serverform.c
+    "User": "ユーザー"
     # ui.c
     "VOX": "声"
     # remote.html
@@ -806,6 +838,10 @@ ja:
     "Working. The key and secret are saved on the player.": "使えます。キーとシークレットはプレーヤーに保存されました。"
     # remote.html
     "You are reaching the player over Wi-Fi. Joining a different network drops this page; the player's NET tab shows which network it ended up on, and if the join fails it goes back to its saved networks within a minute.": "あなたはWi-Fi経由でプレーヤーに接続しています。別のネットワークに接続するとこのページは切れます。プレーヤーのNETタブに接続先が表示され、接続に失敗した場合は1分以内に保存済みのネットワークに戻ります。"
+    # serverform.c
+    "Your password there. It is not kept, only a token made from it.": "そこでのパスワード。保存されるのはパスワードではなく、それから作ったトークンだけです。"
+    # serverform.c
+    "Your user there.": "そこでのユーザー名。"
     # panel.c
     "a guess": "推定"
     # browser.c
@@ -816,6 +852,8 @@ ja:
     "another episode is downloading": "別のエピソードをダウンロード中"
     # panel.c
     "app": "アプリ"
+    # musicpage.c
+    "asking the music server": "音楽サーバーに問い合わせ中"
     # panel.c
     "built": "ビルド日時"
     # panel.c
@@ -880,6 +918,8 @@ ja:
     "no cover art": "カバーなし"
     # browser.c
     "no episodes listed": "エピソードなし"
+    # musicpage.c
+    "no network": "ネットワークなし"
     # player.c
     "no network - check Wi-Fi or the cable, then tap again": "ネットなし - Wi-Fiかケーブルを確認して再タップ"
     # player.c
@@ -892,6 +932,8 @@ ja:
     "not run this session": "この起動では未実行"
     # player.c
     "nothing starred yet - tap a star to keep one": "まだお気に入りなし - 星をタップで保存"
+    # musicpage.c
+    "nothing there": "何もありません"
     # browser.c
     "nothing trending in %s": "%s の人気はなし"
     # panel.c, sleeppage.c, ui.c
@@ -948,7 +990,9 @@ ja:
     "sector": "セクタ"
     # player.c
     "slide or tap to cancel": "スライドかタップで中止"
-    # netform.c, stationform.c
+    # musicpage.c
+    "songs are fetched to %s": "曲は %s に取得されます"
+    # musicpage.c, netform.c, serverform.c
     "space": "スペース"
     # panel.c
     "speaker": "スピーカー"
@@ -980,6 +1024,12 @@ ja:
     "the directory has nothing there": "ディレクトリに何もない"
     # browser.c
     "the download did not start": "ダウンロードが始まらなかった"
+    # musicpage.c
+    "the music server did not answer; UP, then try again": "音楽サーバーが応答しません。上へ戻って、もう一度お試しください"
+    # musicpage.c
+    "the music server no longer has it": "音楽サーバーにもうありません"
+    # musicpage.c
+    "the music server refused the user or the password": "音楽サーバーがユーザー名かパスワードを拒否しました"
     # panel.c
     "the setup network": "設定用ネットワーク"
     # panel.c
@@ -988,6 +1038,8 @@ ja:
     "the stream did not start": "ストリームが始まらない"
     # player.c
     "then http://%s/": "次に http://%s/"
+    # musicpage.c
+    "there is no music server at that address": "そのアドレスに音楽サーバーはありません"
     # browser.c
     "this episode's download": "このエピソードのダウンロード"
     # panel.c

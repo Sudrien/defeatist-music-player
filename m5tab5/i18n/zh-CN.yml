@@ -12,6 +12,8 @@ zh-CN:
     "%d h": "%d 小时"
     # remote.html
     "%d min": "%d 分钟"
+    # musicpage.c
+    "%d of %d on %s": "%d / %d 在 %s 上"
     # panel.c, remote.html
     "%d s": "%d 秒"
     # browser.c
@@ -104,8 +106,10 @@ zh-CN:
     "Added to %s on the card. The name is optional — without one the station is listed by its address.": "添加到卡上的 %s。名称可不填——不填时以地址列出该电台。"
     # remote.html
     "Adding…": "正在添加…"
-    # stationform.c
+    # serverform.c, stationform.c
     "Address": "地址"
+    # musicpage.c
+    "Address and user": "地址和用户"
     # sleeppage.c
     "After this long with nothing playing, recording or touched. Not while music plays.": "在无播放、无录音、无触摸达到该时长后。播放音乐时不会关机。"
     # sleeppage.c
@@ -126,14 +130,22 @@ zh-CN:
     "Already on the card (%d):": "卡上已有（%d）："
     # recorder.c
     "Already recording.": "正在录音。"
+    # musicpage.c
+    "An artist or an album": "艺人或专辑名"
     # remote.html
     "Another download is running. Pause or cancel it first.": "另一个下载正在进行。请先暂停或取消它。"
+    # musicpage.c
+    "Artists": "艺人"
+    # serverform.c
+    "As 192.168.1.5:4533. A server of your own that speaks Subsonic, as Navidrome does.": "例如 192.168.1.5:4533。你自己的支持 Subsonic 的服务器，如 Navidrome。"
     # remote.html
     "Ask again": "重新询问"
     # remote.html
     "Ask the player": "询问播放器"
     # remote.html
     "Asking Podcast Index…": "正在询问 Podcast Index…"
+    # musicpage.c
+    "Asking the server...": "正在询问服务器..."
     # panel.c
     "Audio track": "音轨"
     # panel.c
@@ -172,7 +184,7 @@ zh-CN:
     "CHRG %d%%": "充电 %d%%"
     # panel.c, sleeppage.c
     "CLOSE": "关闭"
-    # netform.c, stationform.c, ui.c
+    # netform.c, serverform.c, stationform.c
     "Cancel": "取消"
     # remote.html
     "Cancel and delete": "取消并删除"
@@ -228,7 +240,7 @@ zh-CN:
     "Crossfade seconds": "交叉淡化秒数"
     # remote.html
     "Crossfade within an album": "同一专辑内也交叉淡化"
-    # browser.c
+    # browser.c, musicpage.c
     "DN": "下页"
     # ui.c
     "DUST": "底噪"
@@ -280,6 +292,8 @@ zh-CN:
     "Fades out, pauses, and turns the screen off.": "淡出、暂停并关闭屏幕。"
     # player.c
     "Favourites are full": "收藏已满"
+    # musicpage.c
+    "Fetch all": "全部下载"
     # remote.html
     "Files": "文件"
     # panel.c
@@ -320,6 +334,8 @@ zh-CN:
     "Insert a card or a USB drive to record to.": "请插入存储卡或 U 盘\n再录音。"
     # panel.c
     "It comes back when setup closes.": "设置关闭后恢复。"
+    # musicpage.c
+    "It could not be kept.": "无法保存。"
     # recorder.c
     "It reached 4 GB, the most one file can hold.": "已达 4 GB，\n单个文件的上限。"
     # netform.c, portal.c, remote.html
@@ -360,6 +376,8 @@ zh-CN:
     "Move down": "下移"
     # remote.html
     "Move up": "上移"
+    # browser.c, musicpage.c, serverform.c
+    "Music server": "音乐服务器"
     # ui.c
     "NO BATT": "无电池"
     # portal.c, stationform.c, remote.html
@@ -376,12 +394,16 @@ zh-CN:
     "Network time": "网络时间"
     # powerdown.h, screendim.h
     "Never": "从不"
+    # musicpage.c
+    "Newest albums": "最新专辑"
     # remote.html
     "Next": "下一首"
     # recorder.c
     "No USB microphone is plugged in.": "未插入 USB 麦克风。"
     # portal.c
     "No answer from that network. Try again.": "该网络没有响应。请重试。"
+    # musicpage.c
+    "No answer. Is the network up, and the address right?": "没有响应。网络是否正常，地址是否正确？"
     # panel.c
     "No app connected.": "没有应用连接。"
     # remote.html
@@ -458,7 +480,7 @@ zh-CN:
     "Other or hidden network (type it below)": "其他或隐藏网络（在下方输入）"
     # panel.c
     "Over Wi-Fi or a USB Ethernet cable.": "通过 Wi-Fi 或 USB 以太网线均可。"
-    # netform.c, portal.c, remote.html
+    # netform.c, portal.c, serverform.c
     "Password": "密码"
     # remote.html
     "Pause": "暂停"
@@ -470,6 +492,8 @@ zh-CN:
     "Phones allowed: %d -- new ones are asked here": "已允许手机：%d -- 新手机在此确认"
     # remote.html
     "Play": "播放"
+    # musicpage.c
+    "Play all": "全部播放"
     # browser.c
     "Play it while it downloads": "边下边播"
     # remote.html
@@ -570,7 +594,7 @@ zh-CN:
     "Same Wi-Fi as the player. %u:%02u left": "与本机同一 Wi-Fi。剩余 %u:%02u"
     # panel.c
     "Same album": "同一专辑"
-    # stationform.c
+    # serverform.c, stationform.c
     "Save": "保存"
     # panel.c
     "Saved %.32s.": "已保存 %.32s。"
@@ -584,7 +608,7 @@ zh-CN:
     "Screen": "屏幕"
     # sleeppage.c
     "Screen off": "关闭屏幕"
-    # remote.html
+    # musicpage.c, remote.html
     "Search": "搜索"
     # remote.html
     "Search Podcast Index": "搜索 Podcast Index"
@@ -626,6 +650,8 @@ zh-CN:
     "Station needs %d -- that is %d%%": "电台需要 %d，达到 %d%%"
     # player.c
     "Station not answering": "电台无响应"
+    # musicpage.c
+    "Stop fetching": "停止下载"
     # panel.c
     "Stop playback first.": "请先停止播放。"
     # portal.c, remote.html
@@ -720,6 +746,8 @@ zh-CN:
     "The player's screen has since asked for another podcast's episodes. Ask again, then download.": "播放器屏幕此后请求了另一个播客的单集。请重新询问，再下载。"
     # browser.c
     "The remote is off. Turn on Remote control on the NET tab, and its address shows here.": "远程控制已关闭。在 NET 标签页打开远程控制，地址会显示在这里。"
+    # musicpage.c
+    "The server refused the user or the password.": "服务器拒绝了用户名或密码。"
     # portal.c, remote.c
     "The station could not be saved. The card may be full, absent, or write-protected, or the list may already be full.": "无法保存电台。卡可能已满、未插入或写保护，或者列表已满。"
     # bench.c
@@ -744,6 +772,8 @@ zh-CN:
     "There is no card or drive in the player to download to.": "播放器中没有可下载到的存储卡或驱动器。"
     # remote.html
     "There is no download to do that to.": "没有可执行此操作的下载。"
+    # musicpage.c
+    "There is no music server at that address.": "该地址没有音乐服务器。"
     # remote.html
     "This browser has not been allowed on the player yet.": "此浏览器尚未在播放器上获得允许。"
     # panel.c
@@ -770,9 +800,9 @@ zh-CN:
     "Type a station's address…": "输入电台地址…"
     # netform.c
     "Type the network's name, then its password.": "输入网络名称，再输入密码。"
-    # browser.c
+    # browser.c, musicpage.c
     "UP": "上级"
-    # browser.c
+    # browser.c, musicpage.c
     "UP^": "上页"
     # panel.c
     "USB audio": "USB 音频"
@@ -782,6 +812,8 @@ zh-CN:
     "USB port on - waiting for a drive": "USB 端口已开 - 等待驱动器"
     # panel.c
     "Up; waiting for its address.": "已启动；等待地址。"
+    # serverform.c
+    "User": "用户"
     # ui.c
     "VOX": "人声"
     # remote.html
@@ -806,6 +838,10 @@ zh-CN:
     "Working. The key and secret are saved on the player.": "可用。密钥和密文已保存在播放器上。"
     # remote.html
     "You are reaching the player over Wi-Fi. Joining a different network drops this page; the player's NET tab shows which network it ended up on, and if the join fails it goes back to its saved networks within a minute.": "你正通过 Wi-Fi 连接播放器。连接其他网络会使此页面断开；播放器的 NET 标签页会显示它最终连接的网络，如果连接失败，它会在一分钟内回到已保存的网络。"
+    # serverform.c
+    "Your password there. It is not kept, only a token made from it.": "你在那里的密码。不会保存密码，只保存由它生成的令牌。"
+    # serverform.c
+    "Your user there.": "你在那里的用户名。"
     # panel.c
     "a guess": "估计值"
     # browser.c
@@ -816,6 +852,8 @@ zh-CN:
     "another episode is downloading": "另一集正在下载"
     # panel.c
     "app": "应用"
+    # musicpage.c
+    "asking the music server": "正在询问音乐服务器"
     # panel.c
     "built": "构建时间"
     # panel.c
@@ -880,6 +918,8 @@ zh-CN:
     "no cover art": "无封面"
     # browser.c
     "no episodes listed": "没有列出单集"
+    # musicpage.c
+    "no network": "无网络"
     # player.c
     "no network - check Wi-Fi or the cable, then tap again": "无网络 - 请检查 Wi-Fi 或网线后再点"
     # player.c
@@ -892,6 +932,8 @@ zh-CN:
     "not run this session": "本次启动未运行"
     # player.c
     "nothing starred yet - tap a star to keep one": "还没有收藏 - 点星标就能保存"
+    # musicpage.c
+    "nothing there": "那里什么都没有"
     # browser.c
     "nothing trending in %s": "%s 暂无排行"
     # panel.c, sleeppage.c, ui.c
@@ -948,7 +990,9 @@ zh-CN:
     "sector": "扇区"
     # player.c
     "slide or tap to cancel": "滑动或轻点以取消"
-    # netform.c, stationform.c
+    # musicpage.c
+    "songs are fetched to %s": "歌曲下载到 %s"
+    # musicpage.c, netform.c, serverform.c
     "space": "空格"
     # panel.c
     "speaker": "扬声器"
@@ -980,6 +1024,12 @@ zh-CN:
     "the directory has nothing there": "目录中没有内容"
     # browser.c
     "the download did not start": "下载未能开始"
+    # musicpage.c
+    "the music server did not answer; UP, then try again": "音乐服务器没有响应；按“上级”后重试"
+    # musicpage.c
+    "the music server no longer has it": "音乐服务器上已没有它"
+    # musicpage.c
+    "the music server refused the user or the password": "音乐服务器拒绝了用户名或密码"
     # panel.c
     "the setup network": "设置网络"
     # panel.c
@@ -988,6 +1038,8 @@ zh-CN:
     "the stream did not start": "音频流未能开始"
     # player.c
     "then http://%s/": "再打开 http://%s/"
+    # musicpage.c
+    "there is no music server at that address": "该地址没有音乐服务器"
     # browser.c
     "this episode's download": "本集的下载"
     # panel.c

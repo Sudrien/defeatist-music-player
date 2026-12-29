@@ -74,6 +74,8 @@ All'estremità destra della stessa riga, la batteria (non c'è un'icona della ba
 | `DN` | Scorre l'elenco giù di una pagina. |
 | `X` | Chiude il selettore. |
 | *(ordine)* | L'ordine di riproduzione — tocca per cambiarlo. Vedi sotto. |
+| `...` | Nella pagina del server musicale, accanto a un brano: in attesa, o in scaricamento. |
+| `!` | Anche lì: non è stato possibile scaricarlo. Toccalo per riprovare. |
 
 ### Ordine di riproduzione
 

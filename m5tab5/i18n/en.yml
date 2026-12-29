@@ -12,6 +12,8 @@ en:
     "%d h": ~
     # remote.html
     "%d min": ~
+    # musicpage.c
+    "%d of %d on %s": ~
     # panel.c, remote.html
     "%d s": ~
     # browser.c
@@ -104,8 +106,10 @@ en:
     "Added to %s on the card. The name is optional — without one the station is listed by its address.": ~
     # remote.html
     "Adding…": ~
-    # stationform.c
+    # serverform.c, stationform.c
     "Address": ~
+    # musicpage.c
+    "Address and user": ~
     # sleeppage.c
     "After this long with nothing playing, recording or touched. Not while music plays.": ~
     # sleeppage.c
@@ -126,14 +130,22 @@ en:
     "Already on the card (%d):": ~
     # recorder.c
     "Already recording.": ~
+    # musicpage.c
+    "An artist or an album": ~
     # remote.html
     "Another download is running. Pause or cancel it first.": ~
+    # musicpage.c
+    "Artists": ~
+    # serverform.c
+    "As 192.168.1.5:4533. A server of your own that speaks Subsonic, as Navidrome does.": ~
     # remote.html
     "Ask again": ~
     # remote.html
     "Ask the player": ~
     # remote.html
     "Asking Podcast Index…": ~
+    # musicpage.c
+    "Asking the server...": ~
     # panel.c
     "Audio track": ~
     # panel.c
@@ -172,7 +184,7 @@ en:
     "CHRG %d%%": ~
     # panel.c, sleeppage.c
     "CLOSE": ~
-    # netform.c, stationform.c, ui.c
+    # netform.c, serverform.c, stationform.c
     "Cancel": ~
     # remote.html
     "Cancel and delete": ~
@@ -228,7 +240,7 @@ en:
     "Crossfade seconds": ~
     # remote.html
     "Crossfade within an album": ~
-    # browser.c
+    # browser.c, musicpage.c
     "DN": ~
     # ui.c
     "DUST": ~
@@ -280,6 +292,8 @@ en:
     "Fades out, pauses, and turns the screen off.": ~
     # player.c
     "Favourites are full": ~
+    # musicpage.c
+    "Fetch all": ~
     # remote.html
     "Files": ~
     # panel.c
@@ -320,6 +334,8 @@ en:
     "Insert a card or a USB drive to record to.": "Insert a card or a USB\ndrive to record to."
     # panel.c
     "It comes back when setup closes.": ~
+    # musicpage.c
+    "It could not be kept.": ~
     # recorder.c
     "It reached 4 GB, the most one file can hold.": "It reached 4 GB, the\nmost one file can hold."
     # netform.c, portal.c, remote.html
@@ -360,6 +376,8 @@ en:
     "Move down": ~
     # remote.html
     "Move up": ~
+    # browser.c, musicpage.c, serverform.c
+    "Music server": ~
     # ui.c
     "NO BATT": ~
     # portal.c, stationform.c, remote.html
@@ -376,12 +394,16 @@ en:
     "Network time": ~
     # powerdown.h, screendim.h
     "Never": ~
+    # musicpage.c
+    "Newest albums": ~
     # remote.html
     "Next": ~
     # recorder.c
     "No USB microphone is plugged in.": "No USB microphone is\nplugged in."
     # portal.c
     "No answer from that network. Try again.": ~
+    # musicpage.c
+    "No answer. Is the network up, and the address right?": ~
     # panel.c
     "No app connected.": ~
     # remote.html
@@ -458,7 +480,7 @@ en:
     "Other or hidden network (type it below)": ~
     # panel.c
     "Over Wi-Fi or a USB Ethernet cable.": ~
-    # netform.c, portal.c, remote.html
+    # netform.c, portal.c, serverform.c
     "Password": ~
     # remote.html
     "Pause": ~
@@ -470,6 +492,8 @@ en:
     "Phones allowed: %d -- new ones are asked here": ~
     # remote.html
     "Play": ~
+    # musicpage.c
+    "Play all": ~
     # browser.c
     "Play it while it downloads": ~
     # remote.html
@@ -570,7 +594,7 @@ en:
     "Same Wi-Fi as the player. %u:%02u left": ~
     # panel.c
     "Same album": ~
-    # stationform.c
+    # serverform.c, stationform.c
     "Save": ~
     # panel.c
     "Saved %.32s.": ~
@@ -584,7 +608,7 @@ en:
     "Screen": ~
     # sleeppage.c
     "Screen off": ~
-    # remote.html
+    # musicpage.c, remote.html
     "Search": ~
     # remote.html
     "Search Podcast Index": ~
@@ -626,6 +650,8 @@ en:
     "Station needs %d -- that is %d%%": ~
     # player.c
     "Station not answering": "Station silent"
+    # musicpage.c
+    "Stop fetching": ~
     # panel.c
     "Stop playback first.": ~
     # portal.c, remote.html
@@ -720,6 +746,8 @@ en:
     "The player's screen has since asked for another podcast's episodes. Ask again, then download.": ~
     # browser.c
     "The remote is off. Turn on Remote control on the NET tab, and its address shows here.": ~
+    # musicpage.c
+    "The server refused the user or the password.": ~
     # portal.c, remote.c
     "The station could not be saved. The card may be full, absent, or write-protected, or the list may already be full.": ~
     # bench.c
@@ -744,6 +772,8 @@ en:
     "There is no card or drive in the player to download to.": ~
     # remote.html
     "There is no download to do that to.": ~
+    # musicpage.c
+    "There is no music server at that address.": ~
     # remote.html
     "This browser has not been allowed on the player yet.": ~
     # panel.c
@@ -770,9 +800,9 @@ en:
     "Type a station's address…": ~
     # netform.c
     "Type the network's name, then its password.": ~
-    # browser.c
+    # browser.c, musicpage.c
     "UP": ~
-    # browser.c
+    # browser.c, musicpage.c
     "UP^": ~
     # panel.c
     "USB audio": ~
@@ -782,6 +812,8 @@ en:
     "USB port on - waiting for a drive": ~
     # panel.c
     "Up; waiting for its address.": ~
+    # serverform.c
+    "User": ~
     # ui.c
     "VOX": ~
     # remote.html
@@ -806,6 +838,10 @@ en:
     "Working. The key and secret are saved on the player.": ~
     # remote.html
     "You are reaching the player over Wi-Fi. Joining a different network drops this page; the player's NET tab shows which network it ended up on, and if the join fails it goes back to its saved networks within a minute.": ~
+    # serverform.c
+    "Your password there. It is not kept, only a token made from it.": ~
+    # serverform.c
+    "Your user there.": ~
     # panel.c
     "a guess": ~
     # browser.c
@@ -816,6 +852,8 @@ en:
     "another episode is downloading": ~
     # panel.c
     "app": ~
+    # musicpage.c
+    "asking the music server": ~
     # panel.c
     "built": ~
     # panel.c
@@ -880,6 +918,8 @@ en:
     "no cover art": ~
     # browser.c
     "no episodes listed": ~
+    # musicpage.c
+    "no network": ~
     # player.c
     "no network - check Wi-Fi or the cable, then tap again": "no network - check Wi-Fi or cable, tap again"
     # player.c
@@ -892,6 +932,8 @@ en:
     "not run this session": ~
     # player.c
     "nothing starred yet - tap a star to keep one": ~
+    # musicpage.c
+    "nothing there": ~
     # browser.c
     "nothing trending in %s": ~
     # panel.c, sleeppage.c, ui.c
@@ -948,7 +990,9 @@ en:
     "sector": ~
     # player.c
     "slide or tap to cancel": ~
-    # netform.c, stationform.c
+    # musicpage.c
+    "songs are fetched to %s": ~
+    # musicpage.c, netform.c, serverform.c
     "space": ~
     # panel.c
     "speaker": ~
@@ -980,6 +1024,12 @@ en:
     "the directory has nothing there": ~
     # browser.c
     "the download did not start": ~
+    # musicpage.c
+    "the music server did not answer; UP, then try again": ~
+    # musicpage.c
+    "the music server no longer has it": ~
+    # musicpage.c
+    "the music server refused the user or the password": ~
     # panel.c
     "the setup network": ~
     # panel.c
@@ -988,6 +1038,8 @@ en:
     "the stream did not start": ~
     # player.c
     "then http://%s/": ~
+    # musicpage.c
+    "there is no music server at that address": ~
     # browser.c
     "this episode's download": ~
     # panel.c
