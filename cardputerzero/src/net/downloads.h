@@ -30,12 +30,13 @@ public:
         int percent = -1;           /* -1: the server did not say how long */
         std::string path;           /* when done */
         int64_t got = 0, whole = -1;    /* bytes */
+        std::string ext;            /* the file's, where it is known; empty: from the address or the reply */
     };
 
     Downloads();
     ~Downloads();
 
-    void add(const std::string& url, const std::string& folder, const std::string& file);
+    void add(const std::string& url, const std::string& folder, const std::string& file, const std::string& ext = "");
     /* Waiting, running or failed: no longer. */
     void cancel(const std::string& url);
     Item look(const std::string& url);

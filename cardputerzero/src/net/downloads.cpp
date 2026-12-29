@@ -25,6 +25,13 @@ namespace {
 namespace fs = std::filesystem;
 const char* TAG = "download";
 
+/* A page, or a server saying in 200's words what went wrong (Subsonic's
+ * does): no recording is any of these. */
+bool is_words(const std::string& type) {
+    for (const char* t : {"text/", "application/json", "application/xml"}) if (!strncasecmp(type.c_str(), t, strlen(t))) return true;
+    return false;
+}
+
 } // namespace
 
 Downloads::Downloads() : thread_([this] { run(); }) {}
@@ -38,14 +45,14 @@ Downloads::~Downloads() {
     thread_.join();
 }
 
-void Downloads::add(const std::string& url, const std::string& folder, const std::string& file) {
+void Downloads::add(const std::string& url, const std::string& folder, const std::string& file, const std::string& ext) {
     std::lock_guard<std::mutex> l(m_);
     const auto i = std::find_if(items_.begin(), items_.end(), [&](const Item& x) { return x.url == url; });
     if (i != items_.end()) {
         if (i->state == State::Waiting || i->state == State::Running) return;
         items_.erase(i);
     }
-    items_.push_back({url, folder, file, State::Waiting, -1, "", 0, -1});
+    items_.push_back({url, folder, file, State::Waiting, -1, "", 0, -1, ext});
     cv_.notify_all();
 }
 
@@ -144,7 +151,7 @@ Downloads::State Downloads::fetch(const Item& item, std::string& path) {
         const Reply r = get(ask, stop_, [&](const Reply& r, const uint8_t* p, size_t n) {
             if (first) {
                 first = false;
-                if (!strncasecmp(r.type.c_str(), "text/", 5)) {
+                if (is_words(r.type)) {
                     page = true;
                     return false;
                 }
@@ -156,7 +163,7 @@ Downloads::State Downloads::fetch(const Item& item, std::string& path) {
                 /* A weak ETag does not promise the same bytes. */
                 same = !r.etag.empty() && r.etag[0] == '"' ? r.etag : r.modified;
                 char e[8];
-                ext = podparse_ext(item.url.c_str(), r.type.c_str(), e);
+                ext = !item.ext.empty() ? item.ext : podparse_ext(item.url.c_str(), r.type.c_str(), e);
             }
             for (size_t i = 0; i < n && !write_error;) {
                 const ssize_t w = ::write(fd, p + i, n - i);
@@ -182,7 +189,7 @@ Downloads::State Downloads::fetch(const Item& item, std::string& path) {
             else ESP_LOGW(TAG, "%s: %s", path.c_str(), std::strerror(errno));
             break;
         }
-        ESP_LOGW(TAG, "%s: %s", item.url.c_str(), page ? "a page, not a recording" : r.error.empty() ? ("HTTP " + std::to_string(r.status)).c_str() : r.error.c_str());
+        ESP_LOGW(TAG, "%s: %s", shown(item.url).c_str(), page ? "a page, not a recording" : r.error.empty() ? ("HTTP " + std::to_string(r.status)).c_str() : r.error.c_str());
         if (page || r.bad_url || (r.status && netplan_action(r.status) == NETPLAN_FATAL)) break;
         if (have > before) failed = 0;
         if (same.empty()) have = 0;             /* then there is no going on */

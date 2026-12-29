@@ -40,6 +40,9 @@ struct Reply {
     bool whole = false;         /* the body came to its end */
 };
 
+/* An address as it may be logged: without its query, where a token is. */
+inline std::string shown(const std::string& url) { return url.substr(0, url.find('?')); }
+
 /* Blocks. `body` gets a 200's or a 206's bytes as they come, and may wait;
  * false from it ends the transfer. `cancel` does within a second. */
 Reply get(const Ask& ask, const std::atomic<bool>& cancel,

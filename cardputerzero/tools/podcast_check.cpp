@@ -19,6 +19,7 @@
 #include "check_server.h"
 #include "downloads.h"
 #include "esp_log.h"
+#include "http.h"
 #include "player_engine.h"
 #include "pod_source.h"
 #include "podcasts.h"
@@ -167,6 +168,17 @@ int main(int argc, char** argv) {
         CHECK(ended(d).state == Downloads::State::Failed && web.asked(p) == 1, "%s: not given up at once", p);
         d.cancel(web.base + p);
     }
+    /* A server's words for what went wrong, sent as if they were the file. */
+    web.on("/words?t=1", [&](int fd, const std::string&, int) { say(fd, ok + "Content-Type: application/xml\r\n\r\n<subsonic-response status=\"failed\"/>"); });
+    d.add(web.base + "/words?t=1", folder, "no", "flac");
+    CHECK(ended(d).state == Downloads::State::Failed && web.asked("/words?t=1") == 1 && !fs::exists(folder + "/no.flac"), "an error was kept as a file");
+    d.cancel(web.base + "/words?t=1");
+    /* A kind podpath.h does not know, by the caller's word for it. */
+    web.on("/id?t=1", [&](int fd, const std::string&, int) { say(fd, ok + "Content-Type: application/octet-stream\r\nContent-Length: " + std::to_string(mp3.size()) + "\r\n\r\n" + mp3); });
+    d.add(web.base + "/id?t=1", (home / "Music/A").string(), "1", "ape");
+    i = ended(d);
+    CHECK(i.state == Downloads::State::Done && i.path == (home / "Music/A/1.ape").string(), "\"%s\"", i.path.c_str());
+    CHECK(net::shown("http://a/b?t=1") == "http://a/b" && net::shown("http://a/b") == "http://a/b", "shown");
     /* Stopped halfway, and the one behind it goes on. */
     web.on("/slow", [&](int fd, const std::string&, int) {
         say(fd, ok + sized + "\r\n" + mp3.substr(0, mp3.size() / 2));
