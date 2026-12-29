@@ -77,11 +77,15 @@
  *   podindex              = 1      podindex.c, a list
  *   poddl                 = 3      poddl.c, DL_CONNS: a download in
  *                                  three segments (8043); a picture is
- *                                  fetched after, on none of those
+ *                                  fetched after, on none of those;
+ *                                  musicdl.c's songs (10032) are the
+ *                                  same fetch, one at a time with it
+ *   musicsrv              = 1      musicsrv.c, a list (10031)
  */
 #define NETBUDGET_PODINDEX          (1)
 #define NETBUDGET_PODDL             (3)
-#define NETBUDGET_CLIENTS_WORST     (3 + NETBUDGET_PODINDEX + NETBUDGET_PODDL)
+#define NETBUDGET_MUSICSRV          (1)
+#define NETBUDGET_CLIENTS_WORST     (3 + NETBUDGET_PODINDEX + NETBUDGET_PODDL + NETBUDGET_MUSICSRV)
 
 /*
  * MPD's share: the listener, plus the clients it will serve.
@@ -108,6 +112,8 @@
                                      NETBUDGET_MPD)
 
 /*
+ * 10031: 27 with musicsrv.c's, which still fits the 28.
+ *
  * 8043: 26, and `sdkconfig.defaults` sets 28 (it was 22 and 24 before
  * the podcast clients were counted). The rest of this paragraph, from
  * 5157, holds for the new numbers.

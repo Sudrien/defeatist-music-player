@@ -356,7 +356,7 @@ LEVELHIST_BIN := levelhisttest
 # ../test_audio_files so the bytes under test are the bytes on the card.
 CUE_BIN := cuesheettest
 
-all: run-mp3walk run-remote run-ctrl run-clock run-rotate run-cardtime run-mediaindex run-medialist run-mediasearch run-mpdqueue run-mpdproto run-mpduri run-mpdfilter run-mpdmode run-mpdidle run-uireq run-m3uline run-urlclean run-playlist run-screendimplace run-mediawalk run-mediasync run-menuscroll run-fade run-tail run-portal run-old check-ui check-netbudget run-sleep run-sniff run-icy run-netplan run-stations run-pcmfold run-imaadpcm run-mp4opus run-mp4mp3 run-mp4track run-aiff run-dsd run-ape run-flacseek run-bufplan run-oggseek run-addrpin run-codec run-hlsplay run-hlsseg run-tsdemux run-folderart run-mp3 run-framewin run-streamplan run-stationnav run-radiobrowser run-levelhist run-favmatch run-podauth run-subsonic run-podcats run-podfeeds run-podeps run-podrss run-podweb run-podpath run-podhtml run-lanpeer run-approve run-cue run-tagextra run-apetag run-id3chap run-midifile run-fmsynth run-flacenc run-beam run-i18n run-netform run-stationform run-varispeed run-speedring run-fx
+all: run-mp3walk run-remote run-ctrl run-clock run-rotate run-cardtime run-mediaindex run-medialist run-mediasearch run-mpdqueue run-mpdproto run-mpduri run-mpdfilter run-mpdmode run-mpdidle run-uireq run-m3uline run-urlclean run-playlist run-screendimplace run-mediawalk run-mediasync run-menuscroll run-fade run-tail run-portal run-old check-ui check-netbudget run-sleep run-sniff run-icy run-netplan run-stations run-pcmfold run-imaadpcm run-mp4opus run-mp4mp3 run-mp4track run-aiff run-dsd run-ape run-flacseek run-bufplan run-oggseek run-addrpin run-codec run-hlsplay run-hlsseg run-tsdemux run-folderart run-mp3 run-framewin run-streamplan run-stationnav run-radiobrowser run-levelhist run-favmatch run-podauth run-subsonic run-songpath run-podcats run-podfeeds run-podeps run-podrss run-podweb run-podpath run-podhtml run-lanpeer run-approve run-cue run-tagextra run-apetag run-id3chap run-midifile run-fmsynth run-flacenc run-beam run-i18n run-netform run-stationform run-varispeed run-speedring run-fx
 
 $(CTRL_BIN): ctrltest.c
 	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread -o $@ ctrltest.c $(LDFLAGS) -pthread
@@ -627,6 +627,16 @@ $(SUBSONIC_BIN): subsonictest.c ../main/subsonic.h
 run-subsonic: $(SUBSONIC_BIN)
 	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./$(SUBSONIC_BIN)
 
+# Where its songs go (10031).
+SONGPATH_BIN := songpathtest
+
+$(SONGPATH_BIN): songpathtest.c ../main/songpath.h ../main/podpath.h
+	$(CC) $(WARNCFLAGS) -c songpathtest.c -o /dev/null
+	$(CC) $(CFLAGS) -o $@ songpathtest.c $(LDFLAGS)
+
+run-songpath: $(SONGPATH_BIN)
+	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 ./$(SONGPATH_BIN)
+
 # 8014: categories/list as rows. Header-only, as podauth.h is.
 PODCATS_BIN := podcatstest
 
@@ -834,7 +844,7 @@ run-old: $(OLD_BINS)
 	done
 
 clean:
-	rm -f netbudget_probe.c $(CTRL_BIN) $(I18N_BIN) $(I18N_BIN)-fixture $(NETFORM_BIN) $(STATIONFORM_BIN) $(CLOCK_BIN) $(FADE_BIN) $(VARISPEED_BIN) $(SPEEDRING_BIN) $(FX_BIN) $(TAIL_BIN) $(PORTAL_BIN) $(REMOTE_BIN) $(OLD_BINS) $(SLEEP_BIN) $(SNIFF_BIN) $(ICY_BIN) $(NETPLAN_BIN) $(STATION_BIN) $(BUFPLAN_BIN) $(CODEC_BIN) $(HLSPLAY_BIN) $(HLSSEG_BIN) $(TSDEMUX_BIN) $(FOLDERART_BIN) $(MP3_BIN) $(FRAMEWIN_BIN) $(STREAMPLAN_BIN) $(STATIONNAV_BIN) $(RADIOBROWSER_BIN) $(LEVELHIST_BIN) $(SGAIN_BIN) $(JSONPICK_BIN) $(PODAUTH_BIN) $(SUBSONIC_BIN) $(PODCATS_BIN) $(PODFEEDS_BIN) $(PODEPS_BIN) $(PODWEB_BIN) $(PODPATH_BIN) $(PODHTML_BIN) $(FAVMATCH_BIN) $(LANPEER_BIN) $(APPROVE_BIN) $(FLACENC_BIN) $(BEAM_BIN) $(CUE_BIN) $(TAGEXTRA_BIN) $(ROTATE_BIN) $(CARDTIME_BIN) $(MEDIAINDEX_BIN) $(MEDIALIST_BIN) $(MEDIASEARCH_BIN) $(MPDQUEUE_BIN) $(MPDPROTO_BIN) $(MPDURI_BIN) $(MPDFILTER_BIN) $(MPDMODE_BIN) $(MPDIDLE_BIN) $(UIREQ_BIN) $(M3ULINE_BIN) $(URLCLEAN_BIN) $(PLAYLIST_BIN) $(SCREENDIM_BIN) $(ARTPLACE_BIN) $(MEDIAWALK_BIN) $(MEDIASYNC_BIN) $(MENUSCROLL_BIN) $(OGGSEEK_BIN) $(ADDRPIN_BIN) $(IMAADPCM_BIN) $(MP4OPUS_BIN) $(MP4MP3_BIN) $(MP4TRACK_BIN) $(APETAG_BIN) $(ID3CHAP_BIN) $(MIDIFILE_BIN) $(FMSYNTH_BIN) $(MP3WALK_BIN) mp3walk_lifted.inc $(AIFF_BIN) $(DSD_BIN) $(DSD_BIN)-pie $(APE_BIN) $(APE_BIN)-pie $(FLACSEEK_BIN)
+	rm -f netbudget_probe.c $(CTRL_BIN) $(I18N_BIN) $(I18N_BIN)-fixture $(NETFORM_BIN) $(STATIONFORM_BIN) $(CLOCK_BIN) $(FADE_BIN) $(VARISPEED_BIN) $(SPEEDRING_BIN) $(FX_BIN) $(TAIL_BIN) $(PORTAL_BIN) $(REMOTE_BIN) $(OLD_BINS) $(SLEEP_BIN) $(SNIFF_BIN) $(ICY_BIN) $(NETPLAN_BIN) $(STATION_BIN) $(BUFPLAN_BIN) $(CODEC_BIN) $(HLSPLAY_BIN) $(HLSSEG_BIN) $(TSDEMUX_BIN) $(FOLDERART_BIN) $(MP3_BIN) $(FRAMEWIN_BIN) $(STREAMPLAN_BIN) $(STATIONNAV_BIN) $(RADIOBROWSER_BIN) $(LEVELHIST_BIN) $(SGAIN_BIN) $(JSONPICK_BIN) $(PODAUTH_BIN) $(SUBSONIC_BIN) $(SONGPATH_BIN) $(PODCATS_BIN) $(PODFEEDS_BIN) $(PODEPS_BIN) $(PODWEB_BIN) $(PODPATH_BIN) $(PODHTML_BIN) $(FAVMATCH_BIN) $(LANPEER_BIN) $(APPROVE_BIN) $(FLACENC_BIN) $(BEAM_BIN) $(CUE_BIN) $(TAGEXTRA_BIN) $(ROTATE_BIN) $(CARDTIME_BIN) $(MEDIAINDEX_BIN) $(MEDIALIST_BIN) $(MEDIASEARCH_BIN) $(MPDQUEUE_BIN) $(MPDPROTO_BIN) $(MPDURI_BIN) $(MPDFILTER_BIN) $(MPDMODE_BIN) $(MPDIDLE_BIN) $(UIREQ_BIN) $(M3ULINE_BIN) $(URLCLEAN_BIN) $(PLAYLIST_BIN) $(SCREENDIM_BIN) $(ARTPLACE_BIN) $(MEDIAWALK_BIN) $(MEDIASYNC_BIN) $(MENUSCROLL_BIN) $(OGGSEEK_BIN) $(ADDRPIN_BIN) $(IMAADPCM_BIN) $(MP4OPUS_BIN) $(MP4MP3_BIN) $(MP4TRACK_BIN) $(APETAG_BIN) $(ID3CHAP_BIN) $(MIDIFILE_BIN) $(FMSYNTH_BIN) $(MP3WALK_BIN) mp3walk_lifted.inc $(AIFF_BIN) $(DSD_BIN) $(DSD_BIN)-pie $(APE_BIN) $(APE_BIN)-pie $(FLACSEEK_BIN)
 	rm -rf $(CTRL_BIN).dSYM $(CLOCK_BIN).dSYM $(FADE_BIN).dSYM $(TAIL_BIN).dSYM $(PORTAL_BIN).dSYM
 	rm -rf $(addsuffix .dSYM,$(OLD_BINS))
 
@@ -1076,14 +1086,14 @@ check-ui:
 # fires and an #error that always passes look identical from a green
 # build.
 #
-# NETBUDGET_NEEDED is 26 (8043); the boundary is checked at 25 and 26 rather than
+# NETBUDGET_NEEDED is 27 (10031); the boundary is checked at 26 and 27 rather than
 # at a round number, and unset is checked because unset is the stale case.
 NETBUDGET_H := ../main/netbudget.h
 
 check-netbudget: $(NETBUDGET_H)
 	@echo '#include "netbudget.h"' > netbudget_probe.c
 	@echo 'int main(void){return 0;}' >> netbudget_probe.c
-	@for v in 1 10 25; do \
+	@for v in 1 10 26; do \
 		if $(CC) -I../main -DCONFIG_LWIP_MAX_SOCKETS=$$v -c netbudget_probe.c \
 			-o /dev/null 2>/dev/null; then \
 			echo "FAIL: netbudget.h accepted CONFIG_LWIP_MAX_SOCKETS=$$v"; \
@@ -1094,7 +1104,7 @@ check-netbudget: $(NETBUDGET_H)
 		echo "FAIL: netbudget.h accepted an UNSET CONFIG_LWIP_MAX_SOCKETS"; \
 		rm -f netbudget_probe.c; exit 1; \
 	fi
-	@for v in 26 28 61; do \
+	@for v in 27 28 61; do \
 		if ! $(CC) -I../main -DCONFIG_LWIP_MAX_SOCKETS=$$v -c netbudget_probe.c \
 			-o /dev/null 2>/dev/null; then \
 			echo "FAIL: netbudget.h refused CONFIG_LWIP_MAX_SOCKETS=$$v"; \
